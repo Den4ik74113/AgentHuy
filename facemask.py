@@ -5211,13 +5211,24 @@ class FaceMaskPlugin(BasePlugin):
             self._log("детектор: " + str(self._call0("lastInfo")))
         except Exception:
             pass
+        det_sec = None
         if counters0 and counters1:
-            parts = []
-            for key, label in (("tEye", "глаза"), ("tSkin", "кожа"), ("tFuse", "слияние")):
+            c = {}
+            for key in ("tEye", "tSkin", "tFuse"):
                 if key in counters0 and key in counters1:
-                    parts.append("%s %.0f мс" % (label, max(0, counters1[key] - counters0[key]) / 1e6))
-            if parts:
-                self._log("детектор-этапы за круг: " + ", ".join(parts))
+                    c[key] = max(0, counters1[key] - counters0[key]) / 1e9
+            if "tSkin" in c or "tFuse" in c:
+                skin = c.get("tSkin", 0.0)
+                fuse = c.get("tFuse", 0.0)
+                eye = c.get("tEye", 0.0)
+                det_sec = skin + fuse
+                self._log("детектор-этапы за круг: кожа %.0f мс + слияние %.0f мс"
+                          " (включает глаза %.0f мс) = %.0f мс" % (
+                              skin * 1000, fuse * 1000, eye * 1000, det_sec * 1000))
+        det_name = self._cfg_val(cfg, "detector")
+        if det_sec is not None and native_dt > 0 and det_name in ("builtin", "skin"):
+            rest = max(0.0, native_dt - det_sec)
+            self._log("нативный вызов: детектор %.2f с, кодек+рендер %.2f с" % (det_sec, rest))
         self._log("этапы видео: подготовка %.2f с · запуск %.2f с · кадры %.2f с · финализация %.2f с · нативный вызов %.2f с" % (
             prep, startup, frames, finalize, native_dt))
         if duration > 0 and native_dt > 0:
