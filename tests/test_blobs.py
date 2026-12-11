@@ -27,5 +27,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.7.0"
+    assert fm.__version__ == "1.7.1"
     assert fm.DEX_VERSION == "1.6"  # dex не менялся — версия ядра прежняя
