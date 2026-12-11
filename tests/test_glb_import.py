@@ -1,5 +1,7 @@
+import gzip
 import json
 import struct
+import zipfile
 
 import pytest
 
@@ -88,6 +90,38 @@ def test_gltf_external_bin(tmp_path):
     p.write_text(json.dumps(g))
     st = fm.glb_import(str(p), str(tmp_path))
     assert st["triangles"] == 1
+
+
+def test_gzipped_glb(tmp_path):
+    g, bb = _gltf_dict()
+    p = tmp_path / "model.glb"
+    _write_glb(p, g, bb)
+    p.write_bytes(gzip.compress(p.read_bytes()))
+    st = fm.glb_import(str(p), str(tmp_path))
+    assert st["triangles"] == 1
+    assert (tmp_path / "model.obj").exists()
+
+
+def test_zip_named_as_glb(tmp_path):
+    g, bb = _gltf_dict()
+    inner = tmp_path / "inner.glb"
+    _write_glb(inner, g, bb)
+    zpath = tmp_path / "archive.glb"
+    with zipfile.ZipFile(zpath, "w") as z:
+        z.write(inner, "model/inner.glb")
+    out = tmp_path / "out"
+    out.mkdir()
+    st = fm.glb_import(str(zpath), str(out))
+    assert st["triangles"] == 1
+    assert (out / "model.obj").exists()
+    assert (out / "texture.png").exists()
+
+
+def test_binary_not_gltf_clear_error(tmp_path):
+    p = tmp_path / "bad.gltf"
+    p.write_bytes(b"0123456789ab" + b"\x8b\x00\x00\x00")
+    with pytest.raises(ValueError, match="ZIP|бинарные"):
+        fm.glb_import(str(p), str(tmp_path))
 
 
 def test_draco_rejected(tmp_path):

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import os
+import gzip
 import zlib
 import base64
 import shutil
@@ -3616,10 +3617,40 @@ def _m4_point(m, p):
             m[2] * x + m[6] * y + m[10] * z + m[14])
 
 
+def _glb_import_zip(path, out_dir):
+    """ZIP, ошибочно названный .glb/.gltf: распаковываем во временную папку
+    и конвертируем первый найденный GLB/glTF (текстуры и .bin тоже внутри)."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        with zipfile.ZipFile(path) as z:
+            z.extractall(td)
+        models = []
+        for dp, _dn, fns in os.walk(td):
+            for fn in fns:
+                if fn.lower().endswith((".glb", ".gltf")):
+                    models.append(os.path.join(dp, fn))
+        if not models:
+            raise ValueError("В ZIP нет GLB/glTF — импортируйте архив как .zip")
+        models.sort()
+        st = glb_import(models[0], td)
+        out = ["model.obj"] + ([st["texture"]] if st.get("texture") else [])
+        for fn in out:
+            shutil.copyfile(os.path.join(td, fn), os.path.join(out_dir, fn))
+        return st
+
+
 def glb_import(path, out_dir):
     """GLB/glTF → model.obj (+ texture.*). Статичные меши; скининг/анимации
-    игнорируются (маска — статичный объект). Draco/meshopt не поддерживаются."""
+    игнорируются (маска — статичный объект). Draco/meshopt не поддерживаются.
+    Понимает gzip и ZIP, ошибочно названные .glb/.gltf."""
     data = open(path, "rb").read()
+    if data[:4] in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"):
+        return _glb_import_zip(path, out_dir)
+    if data[:2] == b"\x1f\x8b":
+        try:
+            data = gzip.decompress(data)
+        except Exception as e:
+            raise ValueError("Файл сжат gzip, но распаковать не удалось: %s" % e)
     bin_chunk = None
     base_dir = os.path.dirname(os.path.abspath(path))
     if data[:4] == b"glTF":
@@ -3632,14 +3663,26 @@ def glb_import(path, out_dir):
             clen, ctype = struct.unpack_from("<II", data, pos)
             body = data[pos + 8:pos + 8 + clen]
             if ctype == 0x4E4F534A:
-                gltf = json.loads(body.decode("utf-8"))
+                try:
+                    gltf = json.loads(body.decode("utf-8"))
+                except UnicodeDecodeError:
+                    raise ValueError("JSON-чанк GLB повреждён (не UTF-8)")
             elif ctype == 0x004E4942:
                 bin_chunk = body
             pos += 8 + clen
         if gltf is None:
             raise ValueError("В GLB нет JSON-чанка")
     else:
-        gltf = json.loads(data.decode("utf-8"))
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError as e:
+            raise ValueError(
+                "Файл не является glTF/GLB: бинарные данные (0x%02x в позиции %d). "
+                "Если это ZIP — импортируйте как .zip; если gzip — распакуйте." % (data[e.start], e.start))
+        try:
+            gltf = json.loads(text)
+        except ValueError as e:
+            raise ValueError("Некорректный JSON glTF: %s" % e)
 
     buffers = {}
 
