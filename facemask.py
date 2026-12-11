@@ -4116,10 +4116,14 @@ class FaceMaskPlugin(BasePlugin):
             return
         mid = mid or self._mid()
         for k, _t, _d, _s in NUM_DEFAULTS:
-            legacy = str(self.get_setting(k, ""))
-            if legacy != "":
-                self.set_setting(self._pk(k, mid), legacy)
-        self.set_setting(self._pk("cull", mid), bool(self.get_setting("cull", True)))
+            key = self._pk(k, mid)
+            if self.get_setting(key, None) is None:   # уже заданное per-mask не трогаем
+                legacy = str(self.get_setting(k, ""))
+                if legacy != "":
+                    self.set_setting(key, legacy)
+        ck = self._pk("cull", mid)
+        if self.get_setting(ck, None) is None:
+            self.set_setting(ck, bool(self.get_setting("cull", True)))
         self.set_setting("per_mask_v1", True)
 
     def _migrate_mask_keys(self, old_mid, new_mid):
