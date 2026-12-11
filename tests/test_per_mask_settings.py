@@ -105,13 +105,20 @@ def test_video_fast_config(plugin):
     plugin.set_setting("cascadeEvery", "1")
     plugin.set_setting("detector_idx", 0)                  # auto
     cfg = plugin._cfg(video=True)
-    assert "detector=builtin" in cfg                       # auto -> быстрый LBP для кружка
+    assert "detector=auto" in cfg                          # dex сам выберет MediaPipe/LBP
     assert "detectSize=96" in cfg
     assert "aa=1" in cfg
-    assert "cascadeEvery=3" in cfg
-    # явно выбранный MediaPipe не подменяем
+    assert "cascadeEvery=4" in cfg                         # нейросеть раз в 4 кадра
+    # явно выбранный MediaPipe тоже перепроверяем раз в 4 кадра
     plugin.set_setting("detector_idx", 2)
-    assert "detector=mediapipe" in plugin._cfg(video=True)
+    cfg = plugin._cfg(video=True)
+    assert "detector=mediapipe" in cfg
+    assert "cascadeEvery=4" in cfg
+    # явно выбранный LBP остаётся на каскаде раз в 3 кадра
+    plugin.set_setting("detector_idx", 1)
+    cfg = plugin._cfg(video=True)
+    assert "detector=builtin" in cfg
+    assert "cascadeEvery=3" in cfg
     # режим реального времени можно выключить
     plugin.set_setting("detector_idx", 0)
     plugin.set_setting("video_fast", False)

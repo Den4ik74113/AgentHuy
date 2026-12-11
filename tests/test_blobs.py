@@ -1,6 +1,7 @@
 """Целостность встроенных dex/so: блобы не должны меняться при правках Python-кода."""
 import base64
 import hashlib
+import struct
 import zlib
 
 import facemask as fm
@@ -9,8 +10,12 @@ import facemask as fm
 def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
-    assert len(raw) == 108108
-    assert hashlib.sha256(raw).hexdigest() == "8a11a9937a97570c6892bfeb0e7643b2238860442dc02bf5bdc388740f905fd7"
+    assert len(raw) == 108224
+    assert hashlib.sha256(raw).hexdigest() == "c002efe1e124507266cd730b7c203960ac87dbd8d8447dd1eee85023f32da7f5"
+    # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
+    assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
+    assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
+    assert (zlib.adler32(raw[12:]) & 0xffffffff) == struct.unpack_from("<I", raw, 8)[0]
 
 
 def test_core_so_blob_intact():
@@ -27,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.7.1"
-    assert fm.DEX_VERSION == "1.6"  # dex не менялся — версия ядра прежняя
+    assert fm.__version__ == "1.8.0"
+    assert fm.DEX_VERSION == "1.7"  # dex с кэшем MediaPipe
