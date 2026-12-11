@@ -1,6 +1,8 @@
 """Настройки расположения сохраняются отдельно для каждой маски."""
 import os
 
+import facemask as fm
+
 
 def test_custom_masks_isolated(plugin, tmp_path):
     masks = tmp_path / "masks"
@@ -108,8 +110,16 @@ def test_video_fast_config(plugin):
     assert "detector=auto" in cfg                          # dex сам выберет MediaPipe/LBP
     assert "detectSize=96" in cfg
     assert "aa=1" in cfg
-    assert "cascadeEvery=4" in cfg                         # нейросеть раз в 4 кадра
-    # явно выбранный MediaPipe тоже перепроверяем раз в 4 кадра
+    assert "cascadeEvery=8" in cfg                         # авто-N: старт с 8
+    # выученное значение из прошлого кружка подставляется как есть
+    plugin.set_setting("auto_cascade_n", 9)
+    cfg = plugin._cfg(video=True)
+    assert "cascadeEvery=9" in cfg
+    plugin.set_setting("auto_cascade_n", 99)               # ограничение 4..12
+    cfg = plugin._cfg(video=True)
+    assert "cascadeEvery=12" in cfg
+    # авто-N можно выключить — тогда работает ручное значение с минимумом 4
+    plugin.set_setting("auto_cascade", False)
     plugin.set_setting("detector_idx", 2)
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe" in cfg
@@ -139,3 +149,11 @@ def test_optimize_mask_dir(plugin, tmp_path):
     bak = (d / "model.obj.bak").read_text()
     plugin._optimize_mask_dir(str(d))
     assert (d / "model.obj.bak").read_text() == bak
+
+
+def test_settings_labels_short():
+    """Подписи параметров должны помещаться в строку настроек."""
+    for _key, label, _default, _sub in fm.NUM_DEFAULTS + fm.TRACK_DEFAULTS + fm.PERF_DEFAULTS:
+        assert len(label) <= 20, label
+    for name in fm.DET_NAMES:
+        assert len(name) <= 28, name
