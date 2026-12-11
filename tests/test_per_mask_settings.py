@@ -1,0 +1,105 @@
+"""Настройки расположения сохраняются отдельно для каждой маски."""
+import os
+
+
+def test_custom_masks_isolated(plugin, tmp_path):
+    masks = tmp_path / "masks"
+    (masks / "alpha").mkdir()
+    (masks / "beta").mkdir()
+    # entries: 5 встроенных + alpha(idx 5) + beta(idx 6)
+    plugin.set_setting("mask_idx", 5)
+    plugin.set_setting(plugin._pk("scale"), "2.5")
+    plugin.set_setting(plugin._pk("offX"), "0.3")
+    cfg_a = plugin._cfg()
+    assert "mask=custom" in cfg_a and "scale=2.5" in cfg_a and "offX=0.3" in cfg_a
+
+    plugin.set_setting("mask_idx", 6)
+    cfg_b = plugin._cfg()
+    assert "scale=1.0" in cfg_b and "offX=0.0" in cfg_b   # у beta свои defaults
+
+    plugin.set_setting(plugin._pk("scale"), "0.7")
+    plugin.set_setting("mask_idx", 5)
+    assert "scale=2.5" in plugin._cfg()                   # alpha помнит своё
+    plugin.set_setting("mask_idx", 6)
+    assert "scale=0.7" in plugin._cfg()                   # beta помнит своё
+
+
+def test_builtin_masks_isolated(plugin):
+    plugin.set_setting("mask_idx", 0)                     # glasses
+    assert "mask=glasses" in plugin._cfg()
+    plugin.set_setting(plugin._pk("scale"), "1.9")
+    plugin.set_setting(plugin._pk("rotZ"), "15")
+    assert "scale=1.9" in plugin._cfg() and "rotZ=15.0" in plugin._cfg()
+    plugin.set_setting("mask_idx", 1)                     # cat
+    assert "mask=cat" in plugin._cfg()
+    assert "scale=1.0" in plugin._cfg() and "rotZ=0.0" in plugin._cfg()
+
+
+def test_cull_per_mask(plugin):
+    plugin.set_setting("mask_idx", 0)
+    plugin.set_setting(plugin._pk("cull"), False)
+    assert "cull=0" in plugin._cfg()
+    plugin.set_setting("mask_idx", 1)
+    assert "cull=1" in plugin._cfg()
+
+
+def test_legacy_globals_migrated_once(plugin):
+    plugin.set_setting("mask_idx", 0)
+    plugin.set_setting("scale", "1.8")                    # легаси-глобальные из v1.6
+    plugin.set_setting("offY", "0.2")
+    cfg = plugin._cfg()
+    assert "scale=1.8" in cfg and "offY=0.2" in cfg
+    assert plugin.get_setting("per_mask_v1") is True
+    plugin.set_setting("mask_idx", 1)                     # другая маска не наследует
+    assert "scale=1.0" in plugin._cfg()
+
+
+def test_rename_migrates_settings(plugin, tmp_path):
+    masks = tmp_path / "masks"
+    (masks / "alpha").mkdir()
+    plugin.set_setting("mask_idx", 5)
+    plugin.set_setting(plugin._pk("scale"), "3.0")
+    plugin._migrate_mask_keys("custom:alpha", "custom:gamma")
+    os.rename(masks / "alpha", masks / "gamma")
+    plugin.set_setting("mask_idx", 5)                     # gamma теперь единственная custom
+    cfg = plugin._cfg()
+    assert "maskDir=" in cfg and "scale=3.0" in cfg
+
+
+def test_page_look_uses_namespaced_keys(plugin):
+    plugin.set_setting("mask_idx", 0)
+    items = plugin._page_look()
+    inputs = [it for it in items if hasattr(it, "key")]
+    assert inputs, "страница должна содержать поля"
+    for it in inputs:
+        assert it.key.startswith("m.builtin:glasses.")
+
+
+def test_reset_mask(plugin):
+    plugin.set_setting("mask_idx", 0)
+    plugin.set_setting(plugin._pk("scale"), "5.0")
+    plugin._act_reset_mask()
+    assert "scale=1.0" in plugin._cfg()
+
+
+def test_presets(plugin):
+    plugin._preset("fast")
+    assert plugin.get_setting("detectSize") == "96"
+    assert plugin.get_setting("cascadeEvery") == "3"
+    plugin._preset("quality")
+    assert plugin.get_setting("detectSize") == "160"
+    assert plugin.get_setting("aa") == "2"
+
+
+def test_optimize_mask_dir(plugin, tmp_path):
+    d = tmp_path / "mask"
+    d.mkdir()
+    (d / "model.obj").write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nvn 0 0 1\nf 1//1 2//1 3//1\n")
+    rep = plugin._optimize_mask_dir(str(d))
+    assert "OBJ:" in rep
+    assert (d / "model.obj.bak").exists()                 # оригинал сохранён
+    assert "vn " not in (d / "model.obj").read_text()
+    # повторный прогон не затирает .bak
+    bak = (d / "model.obj.bak").read_text()
+    plugin._optimize_mask_dir(str(d))
+    assert (d / "model.obj.bak").read_text() == bak
