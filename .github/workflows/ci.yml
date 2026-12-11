@@ -26,7 +26,7 @@ jobs:
       - name: Tests (все тесты только здесь, в workflow)
         run: python -m pytest -q tests
 
-      - name: Pack plugin
+      - name: Build plugin (raw Python, not zip)
         run: python tools/pack_plugin.py
 
       - name: Upload facemask.plugin

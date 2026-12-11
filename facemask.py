@@ -3918,6 +3918,7 @@ class FaceMaskPlugin(BasePlugin):
         self._pending = None
         self._mcache = {}
         self._mcache_entry = None
+        self._last_render_sec = 0.0
         self._log("плагин загружен, версия " + __version__)
         try:
             self._hook_video_send()
@@ -4503,6 +4504,7 @@ class FaceMaskPlugin(BasePlugin):
 
     def _test_on_file(self, path):
         try:
+            t0 = time.time()
             low = path.lower()
             base = os.path.splitext(os.path.basename(path))[0]
             if low.endswith((".png", ".jpg", ".jpeg", ".webp")):
@@ -4510,14 +4512,15 @@ class FaceMaskPlugin(BasePlugin):
                 res = str(self._call("processImage", path, out, self._cfg()))
                 if os.path.exists(out):
                     res += "\n\nСохранено: " + self._export(out, "image/png")
-                self._dialog("Тест на фото", res)
+                self._dialog("Тест на фото", res + "\n\nОбщее время: %.2f с" % (time.time() - t0))
             else:
                 out = os.path.join(self._tmp_dir(), base + "_mask.mp4")
                 err = self._process_video(path, out, lambda p: self._info("Тест: %d%%" % p))
                 if err:
-                    self._dialog("Ошибка обработки", err[:900])
+                    self._dialog("Ошибка обработки", err[:900] + "\n\nОбщее время: %.2f с" % (time.time() - t0))
                 else:
-                    self._dialog("Готово", "Сохранено: " + self._export(out, "video/mp4"))
+                    self._dialog("Готово", "Сохранено: " + self._export(out, "video/mp4")
+                                 + "\n\nОбщее время: %.2f с" % (time.time() - t0))
         except Exception:
             self._log(traceback.format_exc())
             self._dialog("Ошибка", traceback.format_exc()[-900:])
@@ -4985,7 +4988,9 @@ class FaceMaskPlugin(BasePlugin):
 
     # ---------------- обработка видео ----------------
     def _process_video(self, src, dst, progress_cb=None):
-        """Блокирующая обработка в фоновом потоке. Возвращает '' при успехе или текст ошибки."""
+        """Блокирующая обработка в фоновом потоке. Возвращает '' при успехе или текст ошибки.
+        В конце пишет в лог общее время рендера (и сохраняет в self._last_render_sec)."""
+        t0 = time.time()
         holder = {}
 
         def run():
@@ -5011,6 +5016,8 @@ class FaceMaskPlugin(BasePlugin):
             self._log("детектор: " + str(self._call0("lastInfo")))
         except Exception:
             pass
+        self._last_render_sec = time.time() - t0
+        self._log("рендер: %.2f с" % self._last_render_sec)
         return holder.get("err", "нет результата")
 
     # ---------------- хук отправки кружка ----------------
@@ -5178,6 +5185,7 @@ class FaceMaskPlugin(BasePlugin):
 
         def work():
             tmp = path[:-4] + ".facemask.mp4"
+            t0 = time.time()
             self._busy = True
             try:
                 if not self._wait_ready(path):
@@ -5188,6 +5196,8 @@ class FaceMaskPlugin(BasePlugin):
                 err = traceback.format_exc()[-500:]
             finally:
                 self._busy = False
+            total = time.time() - t0
+            self._log("общее время обработки кружка: %.2f с (рендер %.2f с)" % (total, self._last_render_sec))
             if err or not os.path.exists(tmp) or os.path.getsize(tmp) < 1000:
                 self._log("обработка не удалась: " + (err or "пустой результат"))
                 self._error("Маска не наложена, отправляю как есть: " + (err or "")[:100])
@@ -5200,6 +5210,7 @@ class FaceMaskPlugin(BasePlugin):
                     except Exception:
                         pass
                     self._log("файл заменён, %d КБ" % (os.path.getsize(path) // 1024))
+                    self._info("Маска наложена за %.1f с" % total)
                 except Exception:
                     self._log("не удалось заменить файл: " + traceback.format_exc())
             run_on_ui_thread(lambda: self._resend(method, saved))

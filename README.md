@@ -57,13 +57,14 @@
 1. `py_compile` — проверка сборки плагина и pack-скрипта;
 2. `pytest` — юнит-тесты (Android-модули замоканы): целостность dex/so-блобов
    (sha256), OBJ-оптимизатор, GLB-конвертер, per-mask настройки, mp4-готовность;
-3. `tools/pack_plugin.py` — упаковка `dist/facemask.plugin`;
+3. `tools/pack_plugin.py` — сборка `dist/facemask.plugin` (обычный Python-текст, не zip);
 4. артефакт `facemask-plugin` доступен на странице запуска workflow.
 
 ## Установка
 
 1. Скачайте артефакт `facemask.plugin` из последнего успешного CI-запуска
-   (или возьмите `facemask.py` напрямую).
+   (или возьмите `facemask.py` напрямую). Внутри `.plugin` — обычный Python-код,
+   это не zip-архив.
 2. Положите в папку плагинов exteraGram, включите плагин.
 3. Настройки → Face Masks: выберите маску, импортируйте свою (`.zip/.obj/.glb/.gltf/.gif/.png`).
 
@@ -77,7 +78,7 @@
 
 ```
 facemask.py            # плагин целиком (включая встроенные dex и so)
-tools/pack_plugin.py   # сборка .plugin (запускается в CI)
+tools/pack_plugin.py   # сборка .plugin = копия facemask.py без zip (запускается в CI)
 tests/                 # юнит-тесты (запускаются в CI)
 .github/workflows/ci.yml
 ```
