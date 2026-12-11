@@ -23,7 +23,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.7.0"
+__version__ = "1.7.1"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -3411,7 +3411,11 @@ PERF_DEFAULTS = [
 ]
 
 DET_KEYS = ["auto", "builtin", "mediapipe", "system", "skin"]
-DET_NAMES = ["Авто (MediaPipe, если установлен)", "Встроенный (LBP + глаза)", "MediaPipe Face Landmarker (нейросеть)", "Системный FaceDetector (Android)", "Только цвет кожи"]
+DET_NAMES = ["Авто (MediaPipe, если установлен; в кружках — по режиму реального времени)",
+             "Встроенный (LBP + глаза) — быстрый",
+             "MediaPipe Face Landmarker (нейросеть) — точный, медленный",
+             "Системный FaceDetector (Android)",
+             "Только цвет кожи (самый быстрый)"]
 
 PICK_CODE = 0x4D41  # requestCode для системного выбора файлов
 
@@ -3919,6 +3923,7 @@ class FaceMaskPlugin(BasePlugin):
         self._mcache = {}
         self._mcache_entry = None
         self._last_render_sec = 0.0
+        self._last_stage = {}
         self._log("плагин загружен, версия " + __version__)
         try:
             self._hook_video_send()
@@ -4187,7 +4192,16 @@ class FaceMaskPlugin(BasePlugin):
         self.set_setting(self._pk("cull", mid), True)
         self._info("Настройки маски сброшены. Откройте страницу заново")
 
-    def _cfg(self, extra=""):
+    @staticmethod
+    def _cfg_val(cfg, key):
+        """Значение ключа из строки конфига dex (для логов/диагностики)."""
+        pref = key + "="
+        for part in str(cfg).split(";"):
+            if part.startswith(pref):
+                return part[len(pref):]
+        return ""
+
+    def _cfg(self, extra="", video=False):
         entries = self._mask_entries()
         idx = int(self.get_setting("mask_idx", 0))
         if idx < 0 or idx >= len(entries):
@@ -4203,12 +4217,29 @@ class FaceMaskPlugin(BasePlugin):
         self._migrate_per_mask(mid)
         for key, _t, d, _s in NUM_DEFAULTS:
             parts.append("%s=%s" % (key, self._num(self._pk(key, mid), d)))
+        # Режим реального времени для кружков: не трогаем явные настройки
+        # качества, но для видео ограничиваем самые дорогие параметры.
+        video_fast = bool(video and not extra and self.get_setting("video_fast", True))
         for key, _t, d, _s in TRACK_DEFAULTS + PERF_DEFAULTS:
-            parts.append("%s=%s" % (key, self._num(key, d)))
+            val = self._num(key, d)
+            if video_fast:
+                try:
+                    if key == "detectSize":
+                        val = str(min(int(round(float(val))), 96))
+                    elif key == "aa":
+                        val = "1"
+                    elif key == "cascadeEvery":
+                        val = str(max(3, int(round(float(val)))))
+                except Exception:
+                    pass
+            parts.append("%s=%s" % (key, val))
         parts.append("cull=%d" % (1 if self.get_setting(self._pk("cull", mid), True) else 0))
         parts.append("cascade=%d" % (1 if self.get_setting("cascade", True) else 0))
         di = int(self.get_setting("detector_idx", 0))
-        parts.append("detector=" + DET_KEYS[di if 0 <= di < len(DET_KEYS) else 0])
+        det = DET_KEYS[di if 0 <= di < len(DET_KEYS) else 0]
+        if video_fast and det == "auto":
+            det = "builtin"
+        parts.append("detector=" + det)
         parts.append("debug=%d" % (1 if self.get_setting("debug", False) else 0))
         if extra:
             parts.append(extra)
@@ -4273,15 +4304,19 @@ class FaceMaskPlugin(BasePlugin):
     def _page_detector(self):
         s = [
             Header(text="Скорость"),
+            Text(text="Пресет: турбо (реалтайм, встроенный LBP)", on_click=lambda v: self._preset("turbo")),
             Text(text="Пресет: максимальная скорость", on_click=lambda v: self._preset("fast")),
             Text(text="Пресет: максимальная точность", on_click=lambda v: self._preset("quality")),
-            Divider(text="Быстрый: сетка детектора 96, каскад раз в 3 кадра, меньше лага. Точный: сетка 160, суперсэмплинг ×2, каскад каждый кадр."),
+            Divider(text="Турбо: встроенный детектор, сетка 64, каскад раз в 8 кадров, AA=1. Быстрый: сетка 96, каскад раз в 3 кадра. Точный: MediaPipe (если установлен), сетка 160, AA=2, каскад каждый кадр."),
+            Switch(key="video_fast", text="Кружки: режим реального времени", default=True,
+                   subtext="Авто → встроенный LBP, сетка ≤96, AA=1, каскад ≥3. Выключите для максимального качества (MediaPipe медленнее, но точнее)"),
             Header(text="Детектор лица"),
             Selector(key="detector_idx", text="Детектор", default=0, items=DET_NAMES),
+            Text(text="Бенчмарк детекторов (мс на кадр 480×480)", on_click=lambda v: self._act_bench_detectors()),
             Text(text="Какие детекторы доступны сейчас", on_click=lambda v: self._act_backends()),
             Text(text="Проверить MediaPipe подробно (пошагово)", on_click=lambda v: self._act_mpcheck()),
             Text(text="Установить пакет MediaPipe (выбрать mediapipe_pack.zip)…", on_click=lambda v: self._pick_file("pack")),
-            Divider(text="Пакет собирается в Colab (последние ячейки ноутбука) и содержит классы MediaPipe, нативную библиотеку arm64 и модель. Без него «Авто» использует встроенный детектор."),
+            Divider(text="MediaPipe обрабатывает нейросетью каждый кадр и на видео обычно заметно медленнее встроенного LBP. Пакет собирается в Colab (последние ячейки ноутбука) и содержит классы MediaPipe, нативную библиотеку arm64 и модель. Без него «Авто» использует встроенный детектор."),
             Header(text="Встроенный детектор"),
             Switch(key="cascade", text="Обученный каскад лица (LBP)", default=True,
                    subtext="Надёжнее находит лицо; отключение ускорит, но детекция станет хуже"),
@@ -4437,6 +4472,44 @@ class FaceMaskPlugin(BasePlugin):
                 self._dialog("Ошибка", traceback.format_exc()[-900:])
         self._bg(work)
 
+    def _act_bench_detectors(self):
+        """Сравнивает детекторы на устройстве: мс на кадр 480×480 (детекция + рендер)."""
+        def work():
+            try:
+                variants = [
+                    ("Кружки: текущий режим", None),
+                    ("Авто (без режима кружков)", "detector=auto"),
+                    ("Встроенный, сетка 112", "detector=builtin;detectSize=112"),
+                    ("Встроенный, сетка 96", "detector=builtin;detectSize=96"),
+                    ("Встроенный, сетка 64", "detector=builtin;detectSize=64"),
+                    ("Встроенный, сетка 48", "detector=builtin;detectSize=48"),
+                    ("MediaPipe", "detector=mediapipe"),
+                    ("Системный Android", "detector=system"),
+                    ("Только кожа, сетка 64", "detector=skin;detectSize=64"),
+                ]
+                lines = ["480×480, 60 кадров, текущая маска; без кодека видео.\n"]
+                for i, (name, extra) in enumerate(variants):
+                    self._info("Бенчмарк %d/%d: %s" % (i + 1, len(variants), name))
+                    try:
+                        test_cfg = self._cfg(video=True) if extra is None else self._cfg(extra)
+                        res = str(self._call("selfTest", test_cfg))
+                        line = ""
+                        for ln in res.splitlines():
+                            if "Кадр" in ln or "мс" in ln:
+                                line = ln.strip()
+                                break
+                        if not line:
+                            tail = res.strip().splitlines()
+                            line = tail[-1][:180] if tail else "нет результата"
+                        lines.append("%s:\n  %s" % (name, line))
+                    except Exception:
+                        err = traceback.format_exc().strip().splitlines()
+                        lines.append("%s:\n  ошибка: %s" % (name, err[-1][:180] if err else "?"))
+                self._dialog("Бенчмарк детекторов", "\n".join(lines))
+            except Exception:
+                self._dialog("Ошибка бенчмарка", traceback.format_exc()[-900:])
+        self._bg(work)
+
     def _export(self, path, mime):
         """Копирует файл в Загрузки/FaceMasks через MediaStore (на Android 10+ без разрешений). Возвращает описание места."""
         name = os.path.basename(path)
@@ -4516,11 +4589,16 @@ class FaceMaskPlugin(BasePlugin):
             else:
                 out = os.path.join(self._tmp_dir(), base + "_mask.mp4")
                 err = self._process_video(path, out, lambda p: self._info("Тест: %d%%" % p))
+                st = self._last_stage or {}
+                dur = float(st.get("duration", 0.0) or 0.0)
+                nat = float(st.get("native", 0.0) or 0.0)
+                speed = ("\nСкорость: %.2f× реального времени (%.1f с видео за %.1f с)" % (dur / nat, dur, nat)
+                         if dur > 0 and nat > 0 else "")
                 if err:
-                    self._dialog("Ошибка обработки", err[:900] + "\n\nОбщее время: %.2f с" % (time.time() - t0))
+                    self._dialog("Ошибка обработки", err[:900] + "\n\nОбщее время: %.2f с" % (time.time() - t0) + speed)
                 else:
                     self._dialog("Готово", "Сохранено: " + self._export(out, "video/mp4")
-                                 + "\n\nОбщее время: %.2f с" % (time.time() - t0))
+                                 + "\n\nОбщее время: %.2f с" % (time.time() - t0) + speed)
         except Exception:
             self._log(traceback.format_exc())
             self._dialog("Ошибка", traceback.format_exc()[-900:])
@@ -4978,46 +5056,183 @@ class FaceMaskPlugin(BasePlugin):
         self._bg(work)
 
     def _preset(self, kind):
-        vals = ({"detectSize": "96", "aa": "1", "cascadeEvery": "3", "smooth": "0.45", "hold": "6"}
-                if kind == "fast" else
-                {"detectSize": "160", "aa": "2", "cascadeEvery": "1", "smooth": "0.6", "hold": "10"})
+        if kind == "turbo":
+            vals = {"detectSize": "64", "aa": "1", "cascadeEvery": "8", "smooth": "0.4", "hold": "5"}
+            self.set_setting("detector_idx", 1)
+            self.set_setting("video_fast", True)
+        elif kind == "fast":
+            vals = {"detectSize": "96", "aa": "1", "cascadeEvery": "3", "smooth": "0.45", "hold": "6"}
+            self.set_setting("detector_idx", 1)
+            self.set_setting("video_fast", True)
+        else:
+            vals = {"detectSize": "160", "aa": "2", "cascadeEvery": "1", "smooth": "0.6", "hold": "10"}
+            self.set_setting("detector_idx", 0)
+            self.set_setting("video_fast", False)
         for k, v in vals.items():
             self.set_setting(k, v)
-        self._info("Пресет «%s» применён: %s" % ("скорость" if kind == "fast" else "точность",
+        names = {"turbo": "турбо", "fast": "скорость", "quality": "точность"}
+        self._info("Пресет «%s» применён: %s" % (names.get(kind, kind),
                                                 ", ".join("%s=%s" % kv for kv in vals.items())))
 
     # ---------------- обработка видео ----------------
+    def _tracker_counters(self):
+        """Накопительные таймеры FaceTracker (наносекунды), если dex уже загружен.
+        tEye/tSkin/tFuse позволяют увидеть, сколько уходит на глаза, кожу и слияние."""
+        out = {}
+        try:
+            # dex загружен своим DexClassLoader, поэтому берём класс через него,
+            # а не через jclass (тот видит только classpath приложения).
+            cls = self._ensure_entry().getClassLoader().loadClass("wq.facemask.FaceTracker")
+            for name in ("tEye", "tSkin", "tFuse", "tCasc"):
+                try:
+                    out[name] = int(cls.getField(name).getLong(None))
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        return out
+
+    def _mp4_duration(self, path):
+        """Длительность видео из moov/mvhd (сек). 0.0, если не удалось прочитать."""
+        try:
+            size = os.path.getsize(path)
+
+            def boxes(start, end):
+                pos = start
+                with open(path, "rb") as f:
+                    while pos + 8 <= end:
+                        f.seek(pos)
+                        h = f.read(8)
+                        if len(h) < 8:
+                            break
+                        sz = int.from_bytes(h[:4], "big")
+                        typ = h[4:8]
+                        hdr = 8
+                        if sz == 1:
+                            h = f.read(8)
+                            if len(h) < 8:
+                                break
+                            sz = int.from_bytes(h, "big")
+                            hdr = 16
+                        elif sz == 0:
+                            sz = end - pos
+                        if sz < hdr:
+                            break
+                        yield pos, sz, typ, hdr
+                        pos += sz
+
+            for pos, sz, typ, hdr in boxes(0, size):
+                if typ != b"moov":
+                    continue
+                for p2, s2, t2, h2 in boxes(pos + hdr, pos + sz):
+                    if t2 != b"mvhd":
+                        continue
+                    with open(path, "rb") as f:
+                        f.seek(p2 + h2)
+                        data = f.read(min(s2 - h2, 40))
+                    if len(data) < 20:
+                        continue
+                    ver = data[0]
+                    if ver == 1 and len(data) >= 32:
+                        ts = int.from_bytes(data[20:24], "big")
+                        dur = int.from_bytes(data[24:32], "big")
+                    else:
+                        ts = int.from_bytes(data[12:16], "big")
+                        dur = int.from_bytes(data[16:20], "big")
+                    if ts > 0:
+                        return dur / float(ts)
+        except Exception:
+            pass
+        return 0.0
+
     def _process_video(self, src, dst, progress_cb=None):
         """Блокирующая обработка в фоновом потоке. Возвращает '' при успехе или текст ошибки.
-        В конце пишет в лог общее время рендера (и сохраняет в self._last_render_sec)."""
+        Пишет в лог поэтапные тайминги (ожидание, запуск кодека, кадры, финализация,
+        внутренние этапы детектора) и сохраняет общее время в self._last_render_sec."""
         t0 = time.time()
         holder = {}
+        timeline = []
+        cfg = self._cfg(video=True)
+        duration = self._mp4_duration(src)
+        try:
+            src_kb = os.path.getsize(src) // 1024
+        except Exception:
+            src_kb = 0
+        self._log("видео: %.1f с, %d КБ; детектор=%s, сетка=%s, AA=%s, каскад=%s, smooth=%s" % (
+            duration, src_kb, self._cfg_val(cfg, "detector"), self._cfg_val(cfg, "detectSize"),
+            self._cfg_val(cfg, "aa"), self._cfg_val(cfg, "cascadeEvery"), self._cfg_val(cfg, "smooth")))
+        try:
+            self._ensure_entry()
+        except Exception:
+            pass
+        counters0 = self._tracker_counters()
 
         def run():
             try:
-                holder["err"] = str(self._call("processVideo", src, dst, self._cfg()))
+                holder["native_t0"] = time.time()
+                holder["err"] = str(self._call("processVideo", src, dst, cfg))
             except Exception:
                 holder["err"] = traceback.format_exc()[-600:]
+            finally:
+                holder["native_end"] = time.time()
 
         t = threading.Thread(target=run)
         t.daemon = True
         t.start()
         last = -1
+        last_bucket = -10
         while t.is_alive():
-            t.join(1.5)
+            t.join(0.25)
             try:
                 p = int(float(str(self._call0("progress"))) * 100)
             except Exception:
                 p = 0
-            if progress_cb and p != last:
-                progress_cb(p)
+            if p != last:
+                now = time.time()
+                timeline.append((p, now))
+                if progress_cb:
+                    progress_cb(p)
                 last = p
+                bucket = (p // 10) * 10
+                if bucket > last_bucket:
+                    last_bucket = bucket
+                    self._log("  прогресс %d%%: %.2f с" % (p, now - t0))
+        native_t0 = holder.get("native_t0", t0)
+        native_end = holder.get("native_end", time.time())
+        native_dt = native_end - native_t0
+        prep = native_t0 - t0
+        first_tm = next((tm for p, tm in timeline if p > 0), None)
+        last_tm = timeline[-1][1] if timeline else None
+        startup = (first_tm - native_t0) if first_tm else 0.0
+        frames = (last_tm - first_tm) if first_tm and last_tm else 0.0
+        finalize = (native_end - last_tm) if last_tm else native_dt
+        counters1 = self._tracker_counters()
         try:
             self._log("детектор: " + str(self._call0("lastInfo")))
         except Exception:
             pass
+        if counters0 and counters1:
+            parts = []
+            for key, label in (("tEye", "глаза"), ("tSkin", "кожа"), ("tFuse", "слияние")):
+                if key in counters0 and key in counters1:
+                    parts.append("%s %.0f мс" % (label, max(0, counters1[key] - counters0[key]) / 1e6))
+            if parts:
+                self._log("детектор-этапы за круг: " + ", ".join(parts))
+        self._log("этапы видео: подготовка %.2f с · запуск %.2f с · кадры %.2f с · финализация %.2f с · нативный вызов %.2f с" % (
+            prep, startup, frames, finalize, native_dt))
+        if duration > 0 and native_dt > 0:
+            self._log("скорость: %.2f× реального времени (%.1f с видео за %.1f с)" % (
+                duration / native_dt, duration, native_dt))
+        try:
+            out_kb = os.path.getsize(dst) // 1024 if os.path.exists(dst) else 0
+        except Exception:
+            out_kb = 0
         self._last_render_sec = time.time() - t0
-        self._log("рендер: %.2f с" % self._last_render_sec)
+        self._last_stage = {
+            "duration": duration, "prep": prep, "native": native_dt, "startup": startup,
+            "frames": frames, "finalize": finalize, "out_kb": out_kb,
+        }
+        self._log("рендер: %.2f с, результат %d КБ" % (self._last_render_sec, out_kb))
         return holder.get("err", "нет результата")
 
     # ---------------- хук отправки кружка ----------------
@@ -5186,18 +5401,29 @@ class FaceMaskPlugin(BasePlugin):
         def work():
             tmp = path[:-4] + ".facemask.mp4"
             t0 = time.time()
+            wait_sec = 0.0
+            proc_sec = 0.0
             self._busy = True
             try:
+                tw = time.time()
                 if not self._wait_ready(path):
                     err = "запись кружка не завершилась (нет moov)"
                 else:
+                    wait_sec = time.time() - tw
+                    tp = time.time()
                     err = self._process_video(path, tmp, lambda p: self._info("Маска: %d%%" % p))
+                    proc_sec = time.time() - tp
             except Exception:
                 err = traceback.format_exc()[-500:]
             finally:
                 self._busy = False
             total = time.time() - t0
-            self._log("общее время обработки кружка: %.2f с (рендер %.2f с)" % (total, self._last_render_sec))
+            st = self._last_stage or {}
+            self._log("общее время обработки кружка: %.2f с = ожидание файла %.2f + обработка %.2f"
+                      " (подготовка %.2f + запуск %.2f + кадры %.2f + финализация %.2f, нативно %.2f)" % (
+                          total, wait_sec, proc_sec, st.get("prep", 0.0), st.get("startup", 0.0),
+                          st.get("frames", 0.0), st.get("finalize", 0.0),
+                          st.get("native", self._last_render_sec)))
             if err or not os.path.exists(tmp) or os.path.getsize(tmp) < 1000:
                 self._log("обработка не удалась: " + (err or "пустой результат"))
                 self._error("Маска не наложена, отправляю как есть: " + (err or "")[:100])
@@ -5210,7 +5436,12 @@ class FaceMaskPlugin(BasePlugin):
                     except Exception:
                         pass
                     self._log("файл заменён, %d КБ" % (os.path.getsize(path) // 1024))
-                    self._info("Маска наложена за %.1f с" % total)
+                    dur = float(st.get("duration", 0.0) or 0.0)
+                    nat = float(st.get("native", 0.0) or 0.0)
+                    if dur > 0 and nat > 0:
+                        self._info("Маска наложена за %.1f с (%.2f× реального времени)" % (total, dur / nat))
+                    else:
+                        self._info("Маска наложена за %.1f с" % total)
                 except Exception:
                     self._log("не удалось заменить файл: " + traceback.format_exc())
             run_on_ui_thread(lambda: self._resend(method, saved))

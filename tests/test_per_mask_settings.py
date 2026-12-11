@@ -86,9 +86,38 @@ def test_presets(plugin):
     plugin._preset("fast")
     assert plugin.get_setting("detectSize") == "96"
     assert plugin.get_setting("cascadeEvery") == "3"
+    assert plugin.get_setting("detector_idx") == 1
+    assert plugin.get_setting("video_fast") is True
+    plugin._preset("turbo")
+    assert plugin.get_setting("detectSize") == "64"
+    assert plugin.get_setting("cascadeEvery") == "8"
+    assert plugin.get_setting("detector_idx") == 1
     plugin._preset("quality")
     assert plugin.get_setting("detectSize") == "160"
     assert plugin.get_setting("aa") == "2"
+    assert plugin.get_setting("detector_idx") == 0
+    assert plugin.get_setting("video_fast") is False
+
+
+def test_video_fast_config(plugin):
+    plugin.set_setting("detectSize", "160")
+    plugin.set_setting("aa", "2")
+    plugin.set_setting("cascadeEvery", "1")
+    plugin.set_setting("detector_idx", 0)                  # auto
+    cfg = plugin._cfg(video=True)
+    assert "detector=builtin" in cfg                       # auto -> быстрый LBP для кружка
+    assert "detectSize=96" in cfg
+    assert "aa=1" in cfg
+    assert "cascadeEvery=3" in cfg
+    # явно выбранный MediaPipe не подменяем
+    plugin.set_setting("detector_idx", 2)
+    assert "detector=mediapipe" in plugin._cfg(video=True)
+    # режим реального времени можно выключить
+    plugin.set_setting("detector_idx", 0)
+    plugin.set_setting("video_fast", False)
+    cfg = plugin._cfg(video=True)
+    assert "detector=auto" in cfg
+    assert "detectSize=160.0" in cfg and "aa=2.0" in cfg
 
 
 def test_optimize_mask_dir(plugin, tmp_path):
