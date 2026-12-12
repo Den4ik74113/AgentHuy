@@ -1,7 +1,8 @@
 """Rebuild the embedded core dex with the MediaPipe GPU/CPU fixes.
 
-This is a maintainer tool. It is intentionally run in CI (see
-.github/workflows/dex-rebuild.yml), not on the user's machine.
+This is a maintainer tool. Run it with --tools pointing to a directory that
+contains smali-2.5.2.jar, baksmali-2.5.2.jar and their dependencies. CI remains
+the source of truth for tests and for the final raw-Python plugin.
 
 What it does:
   1. extracts DEX_B64 from facemask.py;
