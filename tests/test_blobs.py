@@ -11,7 +11,7 @@ def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
     assert len(raw) == 110004
-    assert hashlib.sha256(raw).hexdigest() == "08505154d52bea6f13eade4b778e3688ab41ee3c80973bb0ecc32d20dd400a60"
+    assert hashlib.sha256(raw).hexdigest() == "6c78f72c1d05b4f021ff8b781a9576fd8f052846a95d38d3e1be5c9883f0163b"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
@@ -32,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.8.9"
-    assert fm.DEX_VERSION == "2.4"  # dex: каскад для MediaPipe + верные метки GPU/CPU
+    assert fm.__version__ == "1.9.0"
+    assert fm.DEX_VERSION == "2.5"  # dex: рабочий каскад MediaPipe + auto на CPU

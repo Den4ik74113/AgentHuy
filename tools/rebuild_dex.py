@@ -7,11 +7,13 @@ the source of truth for tests and for the final raw-Python plugin.
 What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
-  3. fixes the inverted GPU/CPU labels in MpDetector.name();
-  4. lets MediaPipe results survive the per-frame cascade gate
-     (they have no eye points, so cascadeEvery was ignored);
+  3. fixes the cascade reuse gate (it was inverted and the network ran
+     on N-1 of every N frames);
+  4. makes "auto" prefer the fast CPU delegate (GPU is still selectable);
   5. assembles a new dex with smali;
   6. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
+
+The MpDetector.name() label fix from 1.8.9 is kept idempotently.
 """
 import argparse
 import base64
@@ -31,10 +33,10 @@ FACE = ROOT / "facemask.py"
 TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 
-OLD_VERSION = "1.8.8"
-NEW_VERSION = "1.8.9"
-OLD_DEX_VERSION = "2.3"
-NEW_DEX_VERSION = "2.4"
+OLD_VERSION = "1.8.9"
+NEW_VERSION = "1.9.0"
+OLD_DEX_VERSION = "2.4"
+NEW_DEX_VERSION = "2.5"
 
 
 def fail(msg):
@@ -104,6 +106,17 @@ def patch_entry(path):
 def patch_mp_detector(path):
     text = path.read_text(encoding="utf-8")
 
+    # Dex 2.4 already has the corrected name(); keep the patch idempotent.
+    start = text.find(".method public name()")
+    end = text.find(".end method", start)
+    block = text[start:end] if start >= 0 and end > start else ""
+    if (
+        "if-eqz v0, :cond_" in block
+        and block.find('"MediaPipe GPU"') >= 0
+        and block.find('"MediaPipe GPU"') < block.find('"MediaPipe CPU"')
+    ):
+        return
+
     # Dex 2.3 had the branches swapped: gpu=false returned "MediaPipe GPU"
     # and gpu=true returned the CPU label.  Fix the gate, keep the fallback
     # reason (lastGpuError) but only for the CPU side.
@@ -164,46 +177,66 @@ def patch_mp_detector(path):
 def patch_face_tracker(path):
     text = path.read_text(encoding="utf-8")
 
-    # MediaPipe results carry no eye points, so the old `hasEyes()` guard made
-    # the % cascadeEvery gate unreachable and detection ran on every frame.
+    # Dex 2.4 removed the hasEyes() guard but left the branch inverted:
+    # frameNo % N == 0 jumped to the reuse path, so detection still ran on
+    # N-1 of every N frames.  Jump to reuse when the remainder is non-zero,
+    # and fall through to detection on multiples of N.
+    pattern = re.compile(
+        r"(    rem-int v10, v2, v9\n\n    )if-eqz( v10, :cond_[0-9a-f]+)"
+    )
+    if "    rem-int v10, v2, v9\n\n    if-nez v10, :cond_" in text:
+        return
+    text, count = pattern.subn(r"\1if-nez\2", text, count=1)
+    if count != 1:
+        fail("FaceTracker cascade branch: expected 1 occurrence, found %d" % count)
+    path.write_text(text, encoding="utf-8")
+
+
+def patch_mask_engine(path):
+    text = path.read_text(encoding="utf-8")
+
+    # "auto" used to map to GPU-first MediaPipe.  On real devices the LiteRT
+    # GPU delegate starts ~8 s and is slower per frame than CPU, so auto now
+    # picks the CPU delegate; GPU stays available as an explicit mode.
+    if 'const-string v0, "mediapipe_cpu"' in text:
+        return
     old = (
-        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->extRes:Lwq/facemask/FaceBackend$Result;\n\n"
-        "    if-eqz v9, :cond_3c\n\n"
-        "    invoke-virtual {v9}, Lwq/facemask/FaceBackend$Result;->hasEyes()Z\n\n"
-        "    move-result v9\n\n"
-        "    if-eqz v9, :cond_3c\n\n"
-        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->cfg:Lwq/facemask/Config;"
+        '    if-eqz v1, :cond_37\n\n'
+        '    const-string v0, "mediapipe"\n\n'
+        "    :cond_37"
     )
     new = (
-        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->extRes:Lwq/facemask/FaceBackend$Result;\n\n"
-        "    if-eqz v9, :cond_3c\n\n"
-        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->cfg:Lwq/facemask/Config;"
+        '    if-eqz v1, :cond_37\n\n'
+        '    const-string v0, "mediapipe_cpu"\n\n'
+        "    :cond_37"
     )
-    text = replace_once(text, old, new, "FaceTracker cascade reuse without eyes")
+    text = replace_once(text, old, new, "MaskEngine auto detector")
     path.write_text(text, encoding="utf-8")
 
 
 
 def update_test_blobs(text, raw):
-    old_size = 110016
-    old_sha = "0c12162aa2970166b1d2099663131ab3c2a569a5ff857bf6ccab38b5d3ed3b26"
+    old_size = 110004
+    old_sha = "08505154d52bea6f13eade4b778e3688ab41ee3c80973bb0ecc32d20dd400a60"
     new_size = len(raw)
     new_sha = hashlib.sha256(raw).hexdigest()
     old = "    assert len(raw) == %d\n    assert hashlib.sha256(raw).hexdigest() == \"%s\"" % (old_size, old_sha)
     new = "    assert len(raw) == %d\n    assert hashlib.sha256(raw).hexdigest() == \"%s\"" % (new_size, new_sha)
     text = replace_once(text, old, new, "test_blobs dex size/hash")
 
-    old = (
-        '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: исправлен выбор GPU/CPU + причина fallback'
-        % (OLD_VERSION, OLD_DEX_VERSION)
+    pattern = re.compile(
+        r'    assert fm\.__version__ == "%s"\n'
+        r'    assert fm\.DEX_VERSION == "%s"[^\n]*'
+        % (re.escape(OLD_VERSION), re.escape(OLD_DEX_VERSION))
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: каскад для MediaPipe + верные метки GPU/CPU'
+        '    assert fm.DEX_VERSION == "%s"  # dex: рабочий каскад MediaPipe + auto на CPU'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
-    text = replace_once(text, old, new, "test_blobs versions")
+    text, count = pattern.subn(lambda m: new, text, count=1)
+    if count != 1:
+        fail("test_blobs versions: expected 1 occurrence, found %d" % count)
     return text
 
 
@@ -240,6 +273,7 @@ def main():
     patch_entry(smali_dir / "wq" / "facemask" / "Entry.smali")
     patch_mp_detector(smali_dir / "wq" / "facemask" / "MpDetector.smali")
     patch_face_tracker(smali_dir / "wq" / "facemask" / "FaceTracker.smali")
+    patch_mask_engine(smali_dir / "wq" / "facemask" / "MaskEngine.smali")
     print("smali patched")
 
     if args.dry_run:
