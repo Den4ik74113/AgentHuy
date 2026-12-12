@@ -23,7 +23,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.8.7"
+__version__ = "1.8.8"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -4052,6 +4052,16 @@ class FaceMaskPlugin(BasePlugin):
                     out[fn] = (score, p, rel)
         return {k: (v[1], v[2]) for k, v in out.items()}
 
+    @staticmethod
+    def _loader_tag(h, hs, hc, hj):
+        """Уникальный каталог native для связки dex+пакет.
+
+        Android запрещает открывать один и тот же .so по одному пути из двух
+        разных ClassLoader'ов. После обновления плагина dex меняется, поэтому
+        каталог библиотек тоже обязан меняться вместе с ним.
+        """
+        return "%s_%s_%s_%s" % (h, hs, hc, hj)
+
     def _ensure_entry(self):
         if self._entry is not None:
             return self._entry
@@ -4163,18 +4173,18 @@ class FaceMaskPlugin(BasePlugin):
                     os.chmod(flat_so, 0o555)
                 except Exception:
                     pass
-        reg_key = "facemask.loader.v3.%s.%s.%s.%s" % (h, hj, hs, hc)
+        reg_key = "facemask.loader.v4.%s.%s.%s.%s" % (h, hj, hs, hc)
         loader = props.get(reg_key)
         if loader is not None:
             self._log("переиспользую загрузчик классов (%s)" % reg_key)
             libdir = props.get("facemask.libdir." + reg_key)
             if not libdir:
-                libdir = os.path.join(libs_root, "%s_%s_%s" % (hs, hc, hj))
+                libdir = os.path.join(libs_root, self._loader_tag(h, hs, hc, hj))
                 os.makedirs(libdir, exist_ok=True)
                 props.put("facemask.libdir." + reg_key, libdir)
         else:
             if core_so is not None or so_map:
-                tag = "%s_%s_%s" % (hs, hc, hj)
+                tag = self._loader_tag(h, hs, hc, hj)
                 libdir = os.path.join(libs_root, tag)
                 os.makedirs(libdir, exist_ok=True)
                 if core_so is not None:
@@ -4208,7 +4218,7 @@ class FaceMaskPlugin(BasePlugin):
                     keys = props.keySet().toArray()
                     for i in range(len(keys)):
                         rk = str(keys[i])
-                        if rk.startswith("facemask.loader.v3."):
+                        if rk.startswith("facemask.loader.v4."):
                             ld = props.get("facemask.libdir." + rk)
                             if ld:
                                 keep.add(os.path.basename(str(ld)))
@@ -4224,6 +4234,7 @@ class FaceMaskPlugin(BasePlugin):
                 boot = jclass("java.lang.ClassLoader").getSystemClassLoader().getParent()
                 loader = jclass("dalvik.system.DexClassLoader")(path_list, code_dir, libdir, boot)
             props.put(reg_key, loader)
+            self._log("новый загрузчик классов: %s, libdir=%s" % (reg_key, libdir))
             if libdir:
                 props.put("facemask.libdir." + reg_key, libdir)
         if libdir:

@@ -54,3 +54,11 @@ def test_pack_so_map_keeps_both_jni_names(tmp_path):
     (lib / "libmediapipe_tasks_vision_jni.so").write_bytes(b"\x7fELF-old")
     m = fm.FaceMaskPlugin._pack_so_map(str(lib), ["arm64-v8a"])
     assert sorted(m) == ["libmediapipe_tasks_jni.so", "libmediapipe_tasks_vision_jni.so"]
+
+
+def test_loader_tag_changes_with_dex_hash():
+    a = fm.FaceMaskPlugin._loader_tag("aaaaaaaaaa", "11111111", "22222222", "3333333333")
+    b = fm.FaceMaskPlugin._loader_tag("bbbbbbbbbb", "11111111", "22222222", "3333333333")
+    assert a != b
+    assert a == "aaaaaaaaaa_11111111_22222222_3333333333"
+    assert b.startswith("bbbbbbbbbb_")

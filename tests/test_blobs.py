@@ -32,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.8.7"
+    assert fm.__version__ == "1.8.8"
     assert fm.DEX_VERSION == "2.3"  # dex: исправлен выбор GPU/CPU + причина fallback
