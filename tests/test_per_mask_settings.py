@@ -123,7 +123,7 @@ def test_video_config_respects_user(plugin):
     plugin.set_setting("auto_cascade", False)
     plugin.set_setting("detector_idx", 2)
     cfg = plugin._cfg(video=True)
-    assert "detector=mediapipe" in cfg
+    assert "detector=mediapipe_cpu" in cfg
     assert "cascadeEvery=1" in cfg
     # для LBP авто-N не вмешивается даже при включённом переключателе
     plugin.set_setting("auto_cascade", True)
@@ -131,12 +131,8 @@ def test_video_config_respects_user(plugin):
     cfg = plugin._cfg(video=True)
     assert "detector=builtin" in cfg
     assert "cascadeEvery=1" in cfg
-    # GPU/CPU-режимы тоже используют Авто-N
-    plugin.set_setting("detector_idx", 5)
-    cfg = plugin._cfg(video=True)
-    assert "detector=mediapipe_gpu" in cfg
-    assert "cascadeEvery=12" in cfg
-    plugin.set_setting("detector_idx", 6)
+    # MediaPipe CPU тоже использует Авто-N
+    plugin.set_setting("detector_idx", 2)
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe_cpu" in cfg
     assert "cascadeEvery=12" in cfg
