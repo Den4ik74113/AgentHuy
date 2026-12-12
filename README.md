@@ -15,7 +15,10 @@
 - **Проверка пакета стала строже**: если `mp.jar` вообще не содержит имени JNI
   MediaPipe, пакет не подключается. Старый пакет 0.10.14 в логе виден по
   `libmediapipe_tasks_vision_jni.so` и размеру `mp.jar` ~2234 КБ; актуальный
-  пакет 1.3.0 — `libmediapipe_tasks_jni.so` и `mp.jar` ~1671 КБ.
+  пакет 1.3.0 — `libmediapipe_tasks_jni.so` и `mp.jar` ~1674 КБ.
+- **Пакет пересобран без `invoke-custom`**: Java-лямбды десугарены D8
+  (`--min-api 24`). На Android 16 старый `mp.jar` падал с
+  `BootstrapMethodError` при инициализации `FaceLandmarksConnections`.
 - **В логе явно видно, какой JNI-файл подключён** — это позволяет сразу понять,
   что на устройстве остался старый пакет.
 
