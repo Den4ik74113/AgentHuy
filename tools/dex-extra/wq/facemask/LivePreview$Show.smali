@@ -27,15 +27,15 @@
 .method constructor <init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
     .registers 3
 
-    .line 206
+    .line 268
     iput-object p1, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 207
+    .line 269
     iput-object p2, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
-    .line 208
+    .line 270
     return-void
 .end method
 
@@ -44,35 +44,41 @@
 .method public run()V
     .registers 3
 
-    .line 212
+    .line 274
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v1, 0x0
 
-    invoke-static {v0, v1}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;Z)V
+    invoke-static {v0, v1}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;Z)V
 
-    .line 213
+    .line 275
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)Z
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_1f
+    if-eqz v0, :cond_25
 
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
-    if-nez v0, :cond_13
+    if-eqz v0, :cond_25
 
-    goto :goto_1f
+    invoke-virtual {v0}, Landroid/graphics/Bitmap;->isRecycled()Z
 
-    .line 216
-    :cond_13
+    move-result v0
+
+    if-eqz v0, :cond_19
+
+    goto :goto_25
+
+    .line 278
+    :cond_19
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$6(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$9(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
 
     move-result-object v0
 
@@ -80,11 +86,11 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 217
+    .line 279
     return-void
 
-    .line 214
-    :cond_1f
-    :goto_1f
+    .line 276
+    :cond_25
+    :goto_25
     return-void
 .end method

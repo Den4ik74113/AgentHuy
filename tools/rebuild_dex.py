@@ -7,10 +7,10 @@ the source of truth for tests and for the final raw-Python plugin.
 What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
-  3. merges the helper classes from tools/dex-extra (AsyncBackend,
+  3. merges the helper classes from tools/dex-extra (MpFastBackend,
      LivePreview) that are compiled from tools/java;
-  4. forces MediaPipe CPU, wraps video detection in AsyncBackend and keeps
-     the live-preview engine synchronous;
+  4. forces MediaPipe CPU, builds the fast two-stage backend and keeps the
+     live-preview engine in sync with the final render;
   5. fixes the cascade reuse gate and raises the I-frame interval;
   6. assembles a new dex with smali;
   7. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
@@ -37,10 +37,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.9.0"
-NEW_VERSION = "1.10.0"
-OLD_DEX_VERSION = "2.5"
-NEW_DEX_VERSION = "2.6"
+OLD_VERSION = "1.10.0"
+NEW_VERSION = "1.10.1"
+OLD_DEX_VERSION = "2.6"
+NEW_DEX_VERSION = "2.7"
 
 
 def fail(msg):
@@ -137,30 +137,48 @@ def patch_entry(path):
             1,
         )
 
-    # Async MediaPipe: the preview engine uses a sentinel detector name and
-    # stays synchronous; normal video processing gets the worker wrapper.
-    if "Lwq/facemask/AsyncBackend;-><init>" not in text:
-        old_open = (
-            "    invoke-static {v2, v0, v1}, Lwq/facemask/MpDetector;->open"
-            "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
-            "    move-result-object v0\n\n"
-            "    return-object v0\n"
-        )
-        new_open = (
-            "    invoke-static {v2, v0, v1}, Lwq/facemask/MpDetector;->open"
-            "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
-            "    move-result-object v0\n\n"
+    # MediaPipe: every variant (recorded circles and the live preview) goes
+    # through the two-stage backend.  It keeps one BlazeFace pass per call and
+    # refreshes the heavy landmark model on its own worker thread.
+    if "Lwq/facemask/MpFastBackend;-><init>" not in text:
+        old_wrap = (
             '    const-string v1, "mediapipe_cpu_live"\n\n'
             "    invoke-virtual {p0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
             "    move-result v1\n\n"
-            "    if-nez v1, :cond_async_wrap\n\n"
+            "    if-nez v1, :cond_3b\n\n"
             "    return-object v0\n\n"
-            "    :cond_async_wrap\n\n"
+            "    :cond_3b\n"
             "    new-instance v1, Lwq/facemask/AsyncBackend;\n\n"
             "    invoke-direct {v1, v0}, Lwq/facemask/AsyncBackend;-><init>(Lwq/facemask/FaceBackend;)V\n\n"
             "    return-object v1\n"
         )
-        text = replace_once(text, old_open, new_open, "Entry async backend")
+        new_wrap = (
+            "    move-object v4, v0\n\n"
+            "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
+            "    move-result-object v2\n\n"
+            "    new-instance v0, Ljava/io/File;\n\n"
+            "    sget-object v1, Lwq/facemask/Entry;->packDir:Ljava/lang/String;\n\n"
+            '    const-string v3, "face_landmarker.task"\n\n'
+            "    invoke-direct {v0, v1, v3}, Ljava/io/File;-><init>(Ljava/lang/String;Ljava/lang/String;)V\n\n"
+            '    const-string v3, "mediapipe_cpu_live"\n\n'
+            "    invoke-virtual {p0, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+            "    move-result v3\n\n"
+            "    new-instance v1, Lwq/facemask/MpFastBackend;\n\n"
+            "    invoke-direct {v1, v4, v2, v0, v3}, Lwq/facemask/MpFastBackend;-><init>"
+            "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;Z)V\n\n"
+            "    return-object v1\n"
+        )
+        text = replace_once(text, old_wrap, new_wrap, "Entry fast backend")
+        text = replace_once(
+            text,
+            ".method static synthetic lambda$ensureBackends$0"
+            "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
+            "    .registers 5\n",
+            ".method static synthetic lambda$ensureBackends$0"
+            "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
+            "    .registers 7\n",
+            "Entry fast backend registers",
+        )
 
     path.write_text(text, encoding="utf-8")
 
@@ -327,7 +345,7 @@ def update_test_blobs(text, raw):
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: async MediaPipe CPU + live preview'
+        '    assert fm.DEX_VERSION == "%s"  # dex: two-stage MediaPipe + matching live preview'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text, count = pattern.subn(lambda m: new, text, count=1)
@@ -366,7 +384,12 @@ def main():
     smali_dir = BUILD / "smali"
     java(args.tools, "org.jf.baksmali.Main", ["d", str(old_dex), "-o", str(smali_dir)])
 
-    # Hand-written/decompiled helper classes (AsyncBackend, LivePreview).
+    # 1.10.0 embedded the old AsyncBackend wrapper; Entry no longer references
+    # it and it must not stay in the dex as dead, broken code.
+    for stale in (smali_dir / "wq" / "facemask").glob("AsyncBackend*.smali"):
+        stale.unlink()
+
+    # Hand-written/decompiled helper classes (MpFastBackend, LivePreview).
     if EXTRA_SMALI.is_dir():
         for src in EXTRA_SMALI.rglob("*.smali"):
             dst = smali_dir / src.relative_to(EXTRA_SMALI)

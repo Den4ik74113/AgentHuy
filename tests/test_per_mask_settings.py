@@ -111,12 +111,12 @@ def test_video_config_respects_user(plugin):
     assert "detector=auto" in cfg                          # dex сам выберет MediaPipe/LBP
     assert "detectSize=160" in cfg                         # без скрытых ограничений
     assert "aa=2" in cfg
-    assert "cascadeEvery=8" in cfg                         # авто-N: старт с 8
+    assert "cascadeEvery=2" in cfg                         # авто-N: старт с 2
     # выученное значение из прошлого кружка подставляется как есть
     plugin.set_setting("auto_cascade_n", 9)
     cfg = plugin._cfg(video=True)
     assert "cascadeEvery=9" in cfg
-    plugin.set_setting("auto_cascade_n", 99)               # ограничение 4..12
+    plugin.set_setting("auto_cascade_n", 99)               # ограничение 1..12
     cfg = plugin._cfg(video=True)
     assert "cascadeEvery=12" in cfg
     # авто-N выключен — работает ручное значение, без минимума 4
@@ -136,6 +136,9 @@ def test_video_config_respects_user(plugin):
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe_cpu" in cfg
     assert "cascadeEvery=12" in cfg
+    plugin.set_setting("auto_cascade_n", 0)                # low clamp: min 1
+    cfg = plugin._cfg(video=True)
+    assert "cascadeEvery=1" in cfg
     # значения ограничиваются безопасными диапазонами
     plugin.set_setting("auto_cascade", False)
     plugin.set_setting("detectSize", "999")
@@ -168,3 +171,14 @@ def test_settings_labels_short():
         assert len(label) <= 20, label
     for name in fm.DET_NAMES:
         assert len(name) <= 28, name
+
+
+def test_preview_uses_video_cadence(plugin):
+    plugin.set_setting("detector_idx", 0)
+    plugin.set_setting("auto_cascade", True)
+    plugin.set_setting("aa", "2")
+    plugin.set_setting("auto_cascade_n", "2")
+    cfg = plugin._cfg(extra="detector=mediapipe_cpu_live", video=True)
+    assert "detector=mediapipe_cpu_live" in cfg
+    assert "aa=2" in cfg
+    assert "cascadeEvery=2" in cfg
