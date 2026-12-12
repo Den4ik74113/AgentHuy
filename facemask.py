@@ -4218,8 +4218,10 @@ class FaceMaskPlugin(BasePlugin):
                     keys = props.keySet().toArray()
                     for i in range(len(keys)):
                         rk = str(keys[i])
-                        if rk.startswith("facemask.loader.v4."):
-                            ld = props.get("facemask.libdir." + rk)
+                        # Старые загрузчики (v3) могут быть ещё живы в этом
+                        # процессе — их каталоги трогать нельзя.
+                        if rk.startswith("facemask.libdir."):
+                            ld = props.get(rk)
                             if ld:
                                 keep.add(os.path.basename(str(ld)))
                     for d in sorted(os.listdir(libs_root)):
