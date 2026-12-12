@@ -4,9 +4,25 @@
 постобработкой. Детектор лица и рендер — в преbuilt-ядре (Java-dex `wq.facemask.Entry` +
 нативная Rust-библиотека `libfacemask_core.so`), встроенном прямо в `facemask.py`.
 
-**Версия плагина: 1.8.6** (ядро dex 2.2 — MediaPipe 1.3.0, GPU/CPU-делегаты).
+**Версия плагина: 1.8.7** (ядро dex 2.3 — MediaPipe 1.3.0, исправлен выбор GPU).
 
-## Что нового в 1.8.6
+## Что нового в 1.8.7
+
+- **Исправлен перепутанный GPU/CPU-флаг**: раньше режим `mediapipe_cpu` передавал
+  `true` (GPU), а `mediapipe`, `mediapipe_gpu` и `auto` передавали `false` (CPU).
+  Именно поэтому при выбранном GPU в логе был CPU. Теперь `mediapipe_gpu`,
+  `mediapipe` и `auto` действительно создают GPU-делегат, а `mediapipe_cpu` — CPU.
+- **Причина отката GPU→CPU теперь видна**: если GPU-делегат не создался, плагин
+  по-прежнему пробует CPU, но имя бэкенда и `mpCheck` показывают
+  `MediaPipe CPU (GPU: <ошибка>)` вместо молчаливого «MediaPipe CPU».
+- **Про Vulkan**: MediaPipe Tasks в этом пакете использует GPU-делегат через
+  **OpenGL ES/EGL**, а не Vulkan. Настройка Vulkan в Telegram относится к
+  интерфейсу и на MediaPipe не влияет. В установленном пакете нет
+  `libLiteRtVulkanAccelerator.so`, поэтому отдельного Vulkan-режима здесь нет.
+  Если после 1.8.7 в логе снова CPU — пришлите строку `MediaPipe CPU (GPU: ...)`,
+  по ней будет видна настоящая причина (EGL/OpenGL, драйвер, нехватка памяти и т.п.).
+
+## Что было в 1.8.6
 
 - **Исправлен `VerifyError` в `MpDetector.<init>`**: логический параметр `gpu`
   сохранялся из регистра загрузчика классов (`ClassLoader`), из-за чего ART
