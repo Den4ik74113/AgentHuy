@@ -7,8 +7,9 @@ the source of truth for tests and for the final raw-Python plugin.
 What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
-  3. fixes Entry.lambda$ensureBackends$0 (GPU flag was inverted);
-  4. records a GPU->CPU fallback reason in MpDetector.name();
+  3. fixes the inverted GPU/CPU labels in MpDetector.name();
+  4. lets MediaPipe results survive the per-frame cascade gate
+     (they have no eye points, so cascadeEvery was ignored);
   5. assembles a new dex with smali;
   6. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
 """
@@ -30,10 +31,10 @@ FACE = ROOT / "facemask.py"
 TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 
-OLD_VERSION = "1.8.6"
-NEW_VERSION = "1.8.7"
-OLD_DEX_VERSION = "2.2"
-NEW_DEX_VERSION = "2.3"
+OLD_VERSION = "1.8.8"
+NEW_VERSION = "1.8.9"
+OLD_DEX_VERSION = "2.3"
+NEW_DEX_VERSION = "2.4"
 
 
 def fail(msg):
@@ -86,39 +87,15 @@ def update_dex_blob(source, raw):
 def patch_entry(path):
     text = path.read_text(encoding="utf-8")
 
-    # mediapipe_cpu used to pass true (= GPU), while every other MediaPipe
-    # mode passed false (= CPU).  That is the reported "GPU selected, CPU used".
-    old = (
-        '    const-string v1, "mediapipe_cpu"\n\n'
-        "    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
-        "    move-result v1\n\n"
-        "    if-eqz v1, :cond_29\n\n"
-        "    const/4 v1, 0x1\n\n"
-        "    goto :goto_2a\n\n"
-        "    :cond_29\n"
-        "    const/4 v1, 0x0\n"
-    )
-    new = (
-        '    const-string v1, "mediapipe_cpu"\n\n'
-        "    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
-        "    move-result v1\n\n"
-        "    if-eqz v1, :cond_29\n\n"
-        "    const/4 v1, 0x0\n\n"
-        "    goto :goto_2a\n\n"
-        "    :cond_29\n"
-        "    const/4 v1, 0x1\n"
-    )
-    text = replace_once(text, old, new, "Entry GPU flag")
-
     old = (
         ".method public static version()Ljava/lang/String;\n"
         "    .registers 1\n\n"
-        '    const-string v0, "2.2"'
+        '    const-string v0, "%s"' % OLD_DEX_VERSION
     )
     new = (
         ".method public static version()Ljava/lang/String;\n"
         "    .registers 1\n\n"
-        '    const-string v0, "2.3"'
+        '    const-string v0, "%s"' % NEW_DEX_VERSION
     )
     text = replace_once(text, old, new, "Entry.version")
     path.write_text(text, encoding="utf-8")
@@ -127,68 +104,31 @@ def patch_entry(path):
 def patch_mp_detector(path):
     text = path.read_text(encoding="utf-8")
 
-    old = '.field private static final P:Ljava/lang/String; = "com.google.mediapipe."'
-    new = old + "\n\n.field private static lastGpuError:Ljava/lang/String;"
-    text = replace_once(text, old, new, "MpDetector.lastGpuError field")
-
-    old = (
-        ".method static open(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n"
-        "    .registers 15\n"
-        "    .annotation system Ldalvik/annotation/Throws;\n"
-        "        value = {\n"
-        "            Ljava/lang/Exception;\n"
-        "        }\n"
-        "    .end annotation\n\n"
-        "    .line 24"
-    )
-    new = (
-        ".method static open(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n"
-        "    .registers 15\n"
-        "    .annotation system Ldalvik/annotation/Throws;\n"
-        "        value = {\n"
-        "            Ljava/lang/Exception;\n"
-        "        }\n"
-        "    .end annotation\n\n"
-        "    const/4 v0, 0x0\n\n"
-        "    sput-object v0, Lwq/facemask/MpDetector;->lastGpuError:Ljava/lang/String;\n\n"
-        "    .line 24"
-    )
-    text = replace_once(text, old, new, "MpDetector.open clear lastGpuError")
-
-    # Preserve CPU fallback, but record why it happened.  The exception text is
-    # stored after the recursive CPU open so the recursive call cannot clear it.
-    old = (
-        "    :catchall_140\n"
-        "    move-exception v8\n\n"
-        "    if-eqz p2, :cond_149\n\n"
-        "    const/4 v9, 0x0\n\n"
-        "    invoke-static {p0, v11, v9}, Lwq/facemask/MpDetector;->open(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
-        "    move-result-object v8\n\n"
-        "    return-object v8"
-    )
-    new = (
-        "    :catchall_140\n"
-        "    move-exception v8\n\n"
-        "    if-eqz p2, :cond_149\n\n"
-        "    invoke-virtual {v8}, Ljava/lang/Throwable;->toString()Ljava/lang/String;\n\n"
-        "    move-result-object v8\n\n"
-        "    const/4 v9, 0x0\n\n"
-        "    invoke-static {p0, v11, v9}, Lwq/facemask/MpDetector;->open(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
-        "    move-result-object v9\n\n"
-        "    sput-object v8, Lwq/facemask/MpDetector;->lastGpuError:Ljava/lang/String;\n\n"
-        "    return-object v9"
-    )
-    text = replace_once(text, old, new, "MpDetector GPU fallback diagnostic")
-
+    # Dex 2.3 had the branches swapped: gpu=false returned "MediaPipe GPU"
+    # and gpu=true returned the CPU label.  Fix the gate, keep the fallback
+    # reason (lastGpuError) but only for the CPU side.
     old = (
         ".method public name()Ljava/lang/String;\n"
-        "    .registers 2\n\n"
+        "    .registers 3\n\n"
         "    iget-boolean v0, p0, Lwq/facemask/MpDetector;->gpu:Z\n\n"
-        "    if-eqz v0, :cond_7\n\n"
-        '    const-string v0, "MediaPipe GPU"\n\n'
+        "    if-eqz v0, :cond_22\n\n"
+        "    sget-object v0, Lwq/facemask/MpDetector;->lastGpuError:Ljava/lang/String;\n\n"
+        "    if-eqz v0, :cond_1f\n\n"
+        "    new-instance v1, Ljava/lang/StringBuilder;\n\n"
+        "    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V\n\n"
+        '    const-string p0, "MediaPipe CPU (GPU: "\n\n'
+        "    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n"
+        "    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n"
+        '    const-string p0, ")"\n\n'
+        "    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n\n"
+        "    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n\n"
+        "    move-result-object v0\n\n"
         "    return-object v0\n\n"
-        "    :cond_7\n"
+        "    :cond_1f\n"
         '    const-string v0, "MediaPipe CPU"\n\n'
+        "    return-object v0\n\n"
+        "    :cond_22\n"
+        '    const-string v0, "MediaPipe GPU"\n\n'
         "    return-object v0\n"
         ".end method"
     )
@@ -196,9 +136,12 @@ def patch_mp_detector(path):
         ".method public name()Ljava/lang/String;\n"
         "    .registers 3\n\n"
         "    iget-boolean v0, p0, Lwq/facemask/MpDetector;->gpu:Z\n\n"
-        "    if-eqz v0, :cond_gpu\n\n"
-        "    sget-object v0, Lwq/facemask/MpDetector;->lastGpuError:Ljava/lang/String;\n\n"
         "    if-eqz v0, :cond_cpu\n\n"
+        '    const-string v0, "MediaPipe GPU"\n\n'
+        "    return-object v0\n\n"
+        "    :cond_cpu\n"
+        "    sget-object v0, Lwq/facemask/MpDetector;->lastGpuError:Ljava/lang/String;\n\n"
+        "    if-eqz v0, :cond_cpu2\n\n"
         "    new-instance v1, Ljava/lang/StringBuilder;\n\n"
         "    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V\n\n"
         '    const-string v2, "MediaPipe CPU (GPU: "\n\n'
@@ -209,11 +152,8 @@ def patch_mp_detector(path):
         "    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n\n"
         "    move-result-object v0\n\n"
         "    return-object v0\n\n"
-        "    :cond_cpu\n"
+        "    :cond_cpu2\n"
         '    const-string v0, "MediaPipe CPU"\n\n'
-        "    return-object v0\n\n"
-        "    :cond_gpu\n"
-        '    const-string v0, "MediaPipe GPU"\n\n'
         "    return-object v0\n"
         ".end method"
     )
@@ -221,9 +161,32 @@ def patch_mp_detector(path):
     path.write_text(text, encoding="utf-8")
 
 
+def patch_face_tracker(path):
+    text = path.read_text(encoding="utf-8")
+
+    # MediaPipe results carry no eye points, so the old `hasEyes()` guard made
+    # the % cascadeEvery gate unreachable and detection ran on every frame.
+    old = (
+        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->extRes:Lwq/facemask/FaceBackend$Result;\n\n"
+        "    if-eqz v9, :cond_3c\n\n"
+        "    invoke-virtual {v9}, Lwq/facemask/FaceBackend$Result;->hasEyes()Z\n\n"
+        "    move-result v9\n\n"
+        "    if-eqz v9, :cond_3c\n\n"
+        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->cfg:Lwq/facemask/Config;"
+    )
+    new = (
+        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->extRes:Lwq/facemask/FaceBackend$Result;\n\n"
+        "    if-eqz v9, :cond_3c\n\n"
+        "    iget-object v9, v8, Lwq/facemask/FaceTracker;->cfg:Lwq/facemask/Config;"
+    )
+    text = replace_once(text, old, new, "FaceTracker cascade reuse without eyes")
+    path.write_text(text, encoding="utf-8")
+
+
+
 def update_test_blobs(text, raw):
-    old_size = 109880
-    old_sha = "55b2ae1d77e57dee54098297e609883e52b3baf7ab351f8953f1fe28be728186"
+    old_size = 110016
+    old_sha = "0c12162aa2970166b1d2099663131ab3c2a569a5ff857bf6ccab38b5d3ed3b26"
     new_size = len(raw)
     new_sha = hashlib.sha256(raw).hexdigest()
     old = "    assert len(raw) == %d\n    assert hashlib.sha256(raw).hexdigest() == \"%s\"" % (old_size, old_sha)
@@ -232,12 +195,12 @@ def update_test_blobs(text, raw):
 
     old = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: исправлен VerifyError в MpDetector.<init>'
+        '    assert fm.DEX_VERSION == "%s"  # dex: исправлен выбор GPU/CPU + причина fallback'
         % (OLD_VERSION, OLD_DEX_VERSION)
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: исправлен выбор GPU/CPU + причина fallback'
+        '    assert fm.DEX_VERSION == "%s"  # dex: каскад для MediaPipe + верные метки GPU/CPU'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text = replace_once(text, old, new, "test_blobs versions")
@@ -276,6 +239,7 @@ def main():
 
     patch_entry(smali_dir / "wq" / "facemask" / "Entry.smali")
     patch_mp_detector(smali_dir / "wq" / "facemask" / "MpDetector.smali")
+    patch_face_tracker(smali_dir / "wq" / "facemask" / "FaceTracker.smali")
     print("smali patched")
 
     if args.dry_run:
