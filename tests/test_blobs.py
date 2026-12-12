@@ -11,7 +11,7 @@ def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
     assert len(raw) == 108336
-    assert hashlib.sha256(raw).hexdigest() == "c5638bdd2e88f9fb1a8f3953b3fa26cbb72e71ededcbf91ca813f04d71c27bfe"
+    assert hashlib.sha256(raw).hexdigest() == "ac5bbaa4a8d133daff5c0609a16a1b24a983ffece2b0677055a3cf0b05d8e6f7"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
@@ -32,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.8.1"
-    assert fm.DEX_VERSION == "1.8"  # dex: счётчики вызовов и кадров
+    assert fm.__version__ == "1.8.2"
+    assert fm.DEX_VERSION == "1.9"  # dex: исправлен верификатор счётчиков

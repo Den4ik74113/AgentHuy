@@ -89,27 +89,28 @@ def test_presets(plugin):
     assert plugin.get_setting("detectSize") == "96"
     assert plugin.get_setting("cascadeEvery") == "3"
     assert plugin.get_setting("detector_idx") == 1
-    assert plugin.get_setting("video_fast") is True
+    assert plugin.get_setting("auto_cascade") is False
     plugin._preset("turbo")
     assert plugin.get_setting("detectSize") == "64"
     assert plugin.get_setting("cascadeEvery") == "8"
     assert plugin.get_setting("detector_idx") == 1
+    assert plugin.get_setting("auto_cascade") is False
     plugin._preset("quality")
     assert plugin.get_setting("detectSize") == "160"
     assert plugin.get_setting("aa") == "2"
     assert plugin.get_setting("detector_idx") == 0
-    assert plugin.get_setting("video_fast") is False
+    assert plugin.get_setting("auto_cascade") is False
 
 
-def test_video_fast_config(plugin):
+def test_video_config_respects_user(plugin):
     plugin.set_setting("detectSize", "160")
     plugin.set_setting("aa", "2")
     plugin.set_setting("cascadeEvery", "1")
     plugin.set_setting("detector_idx", 0)                  # auto
     cfg = plugin._cfg(video=True)
     assert "detector=auto" in cfg                          # dex сам выберет MediaPipe/LBP
-    assert "detectSize=96" in cfg
-    assert "aa=1" in cfg
+    assert "detectSize=160" in cfg                         # без скрытых ограничений
+    assert "aa=2" in cfg
     assert "cascadeEvery=8" in cfg                         # авто-N: старт с 8
     # выученное значение из прошлого кружка подставляется как есть
     plugin.set_setting("auto_cascade_n", 9)
@@ -118,23 +119,28 @@ def test_video_fast_config(plugin):
     plugin.set_setting("auto_cascade_n", 99)               # ограничение 4..12
     cfg = plugin._cfg(video=True)
     assert "cascadeEvery=12" in cfg
-    # авто-N можно выключить — тогда работает ручное значение с минимумом 4
+    # авто-N выключен — работает ручное значение, без минимума 4
     plugin.set_setting("auto_cascade", False)
     plugin.set_setting("detector_idx", 2)
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe" in cfg
-    assert "cascadeEvery=4" in cfg
-    # явно выбранный LBP остаётся на каскаде раз в 3 кадра
+    assert "cascadeEvery=1" in cfg
+    # для LBP авто-N не вмешивается даже при включённом переключателе
+    plugin.set_setting("auto_cascade", True)
     plugin.set_setting("detector_idx", 1)
     cfg = plugin._cfg(video=True)
     assert "detector=builtin" in cfg
-    assert "cascadeEvery=3" in cfg
-    # режим реального времени можно выключить
-    plugin.set_setting("detector_idx", 0)
-    plugin.set_setting("video_fast", False)
+    assert "cascadeEvery=1" in cfg
+    # значения ограничиваются безопасными диапазонами
+    plugin.set_setting("auto_cascade", False)
+    plugin.set_setting("detectSize", "999")
+    plugin.set_setting("aa", "0")
+    plugin.set_setting("cascadeEvery", "99")
     cfg = plugin._cfg(video=True)
-    assert "detector=auto" in cfg
-    assert "detectSize=160.0" in cfg and "aa=2.0" in cfg
+    assert "detectSize=192" in cfg and "aa=1" in cfg and "cascadeEvery=12" in cfg
+    # per-mask числовые параметры тоже не ломают конфиг
+    plugin.set_setting(plugin._pk("scale"), "99")
+    assert "scale=5" in plugin._cfg()
 
 
 def test_optimize_mask_dir(plugin, tmp_path):
