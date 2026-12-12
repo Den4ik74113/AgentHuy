@@ -1,4 +1,4 @@
-"""Rebuild the embedded core dex with the MediaPipe GPU/CPU fixes.
+"""Rebuild the embedded core dex with the speed/preview changes.
 
 This is a maintainer tool. Run it with --tools pointing to a directory that
 contains smali-2.5.2.jar, baksmali-2.5.2.jar and their dependencies. CI remains
@@ -7,13 +7,16 @@ the source of truth for tests and for the final raw-Python plugin.
 What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
-  3. fixes the cascade reuse gate (it was inverted and the network ran
-     on N-1 of every N frames);
-  4. makes "auto" prefer the fast CPU delegate (GPU is still selectable);
-  5. assembles a new dex with smali;
-  6. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
+  3. merges the helper classes from tools/dex-extra (AsyncBackend,
+     LivePreview) that are compiled from tools/java;
+  4. forces MediaPipe CPU, wraps video detection in AsyncBackend and keeps
+     the live-preview engine synchronous;
+  5. fixes the cascade reuse gate and raises the I-frame interval;
+  6. assembles a new dex with smali;
+  7. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
 
-The MpDetector.name() label fix from 1.8.9 is kept idempotently.
+The patches are idempotent, so the tool can also be used for a maintenance
+rebuild without a version bump (set OLD/NEW versions equal first).
 """
 import argparse
 import base64
@@ -32,11 +35,12 @@ ROOT = Path(__file__).resolve().parents[1]
 FACE = ROOT / "facemask.py"
 TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
+EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.8.9"
-NEW_VERSION = "1.9.0"
-OLD_DEX_VERSION = "2.4"
-NEW_DEX_VERSION = "2.5"
+OLD_VERSION = "1.9.0"
+NEW_VERSION = "1.10.0"
+OLD_DEX_VERSION = "2.5"
+NEW_DEX_VERSION = "2.6"
 
 
 def fail(msg):
@@ -100,6 +104,64 @@ def patch_entry(path):
         '    const-string v0, "%s"' % NEW_DEX_VERSION
     )
     text = replace_once(text, old, new, "Entry.version")
+
+    # LivePreview runs in the plugin dex and needs the loaders installed.
+    if ".method private static ensureLoader()V" in text:
+        text = text.replace(
+            ".method private static ensureLoader()V",
+            ".method public static ensureLoader()V",
+            1,
+        )
+
+    # GPU is gone from the UI: every MediaPipe mode uses the CPU delegate.
+    # The old equality test selected the GPU delegate for mediapipe_gpu and
+    # for the legacy "mediapipe" value; drop it entirely.
+    old_gpu = (
+        '    const-string v1, "mediapipe_cpu"\n\n'
+        "    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+        "    move-result v1\n\n"
+        "    if-eqz v1, :cond_29\n\n"
+        "    const/4 v1, 0x0\n\n"
+        "    goto :goto_2a\n\n"
+        "    :cond_29\n\n"
+        "    const/4 v1, 0x1\n\n"
+        "    :goto_2a\n\n"
+    )
+    if old_gpu in text:
+        text = text.replace(old_gpu, "    const/4 v1, 0x0\n\n", 1)
+    elif "const/4 v1, 0x1\n\n    .line 37" in text:
+        # Older shape: keep it from ever selecting the GPU delegate.
+        text = text.replace(
+            "const/4 v1, 0x1\n\n    .line 37",
+            "const/4 v1, 0x0\n\n    .line 37",
+            1,
+        )
+
+    # Async MediaPipe: the preview engine uses a sentinel detector name and
+    # stays synchronous; normal video processing gets the worker wrapper.
+    if "Lwq/facemask/AsyncBackend;-><init>" not in text:
+        old_open = (
+            "    invoke-static {v2, v0, v1}, Lwq/facemask/MpDetector;->open"
+            "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
+            "    move-result-object v0\n\n"
+            "    return-object v0\n"
+        )
+        new_open = (
+            "    invoke-static {v2, v0, v1}, Lwq/facemask/MpDetector;->open"
+            "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
+            "    move-result-object v0\n\n"
+            '    const-string v1, "mediapipe_cpu_live"\n\n'
+            "    invoke-virtual {p0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+            "    move-result v1\n\n"
+            "    if-nez v1, :cond_async_wrap\n\n"
+            "    return-object v0\n\n"
+            "    :cond_async_wrap\n\n"
+            "    new-instance v1, Lwq/facemask/AsyncBackend;\n\n"
+            "    invoke-direct {v1, v0}, Lwq/facemask/AsyncBackend;-><init>(Lwq/facemask/FaceBackend;)V\n\n"
+            "    return-object v1\n"
+        )
+        text = replace_once(text, old_open, new_open, "Entry async backend")
+
     path.write_text(text, encoding="utf-8")
 
 
@@ -197,7 +259,7 @@ def patch_mask_engine(path):
 
     # "auto" used to map to GPU-first MediaPipe.  On real devices the LiteRT
     # GPU delegate starts ~8 s and is slower per frame than CPU, so auto now
-    # picks the CPU delegate; GPU stays available as an explicit mode.
+    # picks the CPU delegate; GPU is no longer selectable at all.
     if 'const-string v0, "mediapipe_cpu"' in text:
         return
     old = (
@@ -214,15 +276,49 @@ def patch_mask_engine(path):
     path.write_text(text, encoding="utf-8")
 
 
+def patch_video_pipeline(path):
+    text = path.read_text(encoding="utf-8")
+
+    # A keyframe every second is needlessly expensive for a 9 s round video.
+    # Five seconds keeps seeking acceptable and removes most of the keyframe
+    # encode cost; the encoder configure flags must stay 1, so restore v5.
+    if 'const/4 v5, 0x5' in text:
+        return
+    old = (
+        '    const-string v3, "i-frame-interval"\n\n'
+        "    const/4 v5, 0x1\n\n"
+        "    .line 82\n"
+        "    invoke-virtual {v0, v3, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V\n\n"
+        "    .line 83\n"
+    )
+    new = (
+        '    const-string v3, "i-frame-interval"\n\n'
+        "    const/4 v5, 0x5\n\n"
+        "    .line 82\n"
+        "    invoke-virtual {v0, v3, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V\n\n"
+        "    const/4 v5, 0x1\n\n"
+        "    .line 83\n"
+    )
+    text = replace_once(text, old, new, "VideoPipeline i-frame interval")
+    path.write_text(text, encoding="utf-8")
+
+
 
 def update_test_blobs(text, raw):
-    old_size = 110004
-    old_sha = "08505154d52bea6f13eade4b778e3688ab41ee3c80973bb0ecc32d20dd400a60"
     new_size = len(raw)
     new_sha = hashlib.sha256(raw).hexdigest()
-    old = "    assert len(raw) == %d\n    assert hashlib.sha256(raw).hexdigest() == \"%s\"" % (old_size, old_sha)
-    new = "    assert len(raw) == %d\n    assert hashlib.sha256(raw).hexdigest() == \"%s\"" % (new_size, new_sha)
-    text = replace_once(text, old, new, "test_blobs dex size/hash")
+    pattern = re.compile(
+        r'    assert len\(raw\) == \d+\n'
+        r'    assert hashlib\.sha256\(raw\)\.hexdigest\(\) == "[0-9a-f]{64}"'
+    )
+    replacement = (
+        '    assert len(raw) == %d\n'
+        '    assert hashlib.sha256(raw).hexdigest() == "%s"'
+        % (new_size, new_sha)
+    )
+    text, count = pattern.subn(lambda m: replacement, text, count=1)
+    if count != 1:
+        fail("test_blobs dex size/hash: expected 1 occurrence, found %d" % count)
 
     pattern = re.compile(
         r'    assert fm\.__version__ == "%s"\n'
@@ -231,7 +327,7 @@ def update_test_blobs(text, raw):
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: рабочий каскад MediaPipe + auto на CPU'
+        '    assert fm.DEX_VERSION == "%s"  # dex: async MediaPipe CPU + live preview'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text, count = pattern.subn(lambda m: new, text, count=1)
@@ -270,10 +366,18 @@ def main():
     smali_dir = BUILD / "smali"
     java(args.tools, "org.jf.baksmali.Main", ["d", str(old_dex), "-o", str(smali_dir)])
 
+    # Hand-written/decompiled helper classes (AsyncBackend, LivePreview).
+    if EXTRA_SMALI.is_dir():
+        for src in EXTRA_SMALI.rglob("*.smali"):
+            dst = smali_dir / src.relative_to(EXTRA_SMALI)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+
     patch_entry(smali_dir / "wq" / "facemask" / "Entry.smali")
     patch_mp_detector(smali_dir / "wq" / "facemask" / "MpDetector.smali")
     patch_face_tracker(smali_dir / "wq" / "facemask" / "FaceTracker.smali")
     patch_mask_engine(smali_dir / "wq" / "facemask" / "MaskEngine.smali")
+    patch_video_pipeline(smali_dir / "wq" / "facemask" / "VideoPipeline.smali")
     print("smali patched")
 
     if args.dry_run:

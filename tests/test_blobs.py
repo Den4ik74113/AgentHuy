@@ -10,8 +10,8 @@ import facemask as fm
 def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
-    assert len(raw) == 110004
-    assert hashlib.sha256(raw).hexdigest() == "6c78f72c1d05b4f021ff8b781a9576fd8f052846a95d38d3e1be5c9883f0163b"
+    assert len(raw) == 119096
+    assert hashlib.sha256(raw).hexdigest() == "87f8e5263dec5c2eb4d62b4e5a73a4fa1b131d9437374406835946fe509d7cc2"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
@@ -32,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.9.0"
-    assert fm.DEX_VERSION == "2.5"  # dex: рабочий каскад MediaPipe + auto на CPU
+    assert fm.__version__ == "1.10.0"
+    assert fm.DEX_VERSION == "2.6"  # dex: async MediaPipe CPU + live preview
