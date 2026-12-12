@@ -23,7 +23,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.8.4"
+__version__ = "1.8.5"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -4014,6 +4014,44 @@ class FaceMaskPlugin(BasePlugin):
                 pass
         return None
 
+    @staticmethod
+    def _mp_jni_name(mpjar):
+        """Какое имя JNI-библиотеки ожидает mp.jar (MediaPipe 0.10.14 или 1.3.0)."""
+        try:
+            with zipfile.ZipFile(mpjar) as z:
+                dex = z.read("classes.dex")
+        except Exception:
+            return None
+        if b"mediapipe_tasks_vision_jni" in dex:
+            return "libmediapipe_tasks_vision_jni.so"
+        if b"mediapipe_tasks_jni" in dex:
+            return "libmediapipe_tasks_jni.so"
+        return None
+
+    @staticmethod
+    def _pack_so_map(lib_src, abis):
+        """Все .so из pack/lib, включая раскладку lib/<abi>/. Выбирает лучший ABI."""
+        out = {}
+        if not os.path.isdir(lib_src):
+            return out
+        for root, _dirs, files in os.walk(lib_src):
+            for fn in files:
+                if not fn.endswith(".so"):
+                    continue
+                p = os.path.join(root, fn)
+                rel = os.path.relpath(p, lib_src)
+                parent = os.path.basename(os.path.dirname(p))
+                if parent in abis:
+                    score = 100 - abis.index(parent)
+                elif os.sep not in rel:
+                    score = 50
+                else:
+                    continue                    # .so для чужого ABI
+                old = out.get(fn)
+                if old is None or score > old[0]:
+                    out[fn] = (score, p, rel)
+        return {k: (v[1], v[2]) for k, v in out.items()}
+
     def _ensure_entry(self):
         if self._entry is not None:
             return self._entry
@@ -4041,8 +4079,52 @@ class FaceMaskPlugin(BasePlugin):
         libdir = None
         pack = self._pack_dir()
         mpjar = os.path.join(pack, "mp.jar")
+        lib_src = os.path.join(pack, "lib")
+        try:
+            Build = jclass("android.os.Build")
+            arr = Build.SUPPORTED_ABIS
+            abis = [str(arr[i]) for i in range(len(arr))]
+        except Exception:
+            abis = []
+        jar_exists = os.path.isfile(mpjar)
+        expected = self._mp_jni_name(mpjar) if jar_exists else None
+        so_map = self._pack_so_map(lib_src, abis)
+        # В пакете должна быть ровно та JNI-библиотека, которую ждёт mp.jar.
+        # Иначе FaceLandmarker падает с UnsatisfiedLinkError на loadLibrary.
+        pack_err = None
+        if jar_exists:
+            if not expected:
+                pack_err = "mp.jar не похож на MediaPipe (не найдено имя JNI)"
+            elif not so_map:
+                pack_err = "в пакете нет lib/**/*.so"
+            elif expected not in so_map:
+                pack_err = ("mp.jar ожидает %s, а в lib: %s"
+                            % (expected, ", ".join(sorted(so_map))))
+        if jar_exists and not pack_err:
+            so_map = {expected: so_map[expected]}
+            for root, _dirs, files in os.walk(lib_src):
+                for fn in files:
+                    if fn in ("libmediapipe_tasks_jni.so", "libmediapipe_tasks_vision_jni.so") and fn != expected:
+                        stale = os.path.join(root, fn)
+                        try:
+                            os.rename(stale, stale + ".disabled")
+                        except Exception:
+                            pass
+        elif pack_err:
+            self._log("MediaPipe: пакет несовместим — %s. Переустановите mediapipe_pack.zip." % pack_err)
+        hs = "noso"
+        if so_map:
+            m = hashlib.md5()
+            for fn in sorted(so_map):
+                p, rel = so_map[fn]
+                m.update(rel.replace(os.sep, "/").encode())
+                m.update(b"\0")
+                with open(p, "rb") as f:
+                    for chunk in iter(lambda: f.read(1048576), b""):
+                        m.update(chunk)
+            hs = m.hexdigest()[:8]
         hj = "nopack"
-        if os.path.isfile(mpjar):
+        if jar_exists and not pack_err:
             with open(mpjar, "rb") as f:
                 hj = hashlib.md5(f.read()).hexdigest()[:10]
             ro = os.path.join(code_dir, "facemask_mp_%s.jar" % hj)
@@ -4053,15 +4135,6 @@ class FaceMaskPlugin(BasePlugin):
         cblob = CORE_SO_B64.strip()
         core_so = _blob("core", cblob)[0] if (cblob and not cblob.startswith("__CORE")) else None
         hc = hashlib.md5(core_so).hexdigest()[:8] if core_so is not None else "nocore"
-        lib_src = os.path.join(pack, "lib")
-        hs = "noso"
-        if os.path.isdir(lib_src):
-            m = hashlib.md5()
-            for fn in sorted(os.listdir(lib_src)):
-                if fn.endswith(".so"):
-                    with open(os.path.join(lib_src, fn), "rb") as f:
-                        m.update(f.read())
-                    hs = m.hexdigest()[:8]
         System = jclass("java.lang.System")
         props = System.getProperties()
         libs_root = os.path.join(self._root(), "libs")
@@ -4080,25 +4153,28 @@ class FaceMaskPlugin(BasePlugin):
                                     pass
         except Exception:
             pass
-        if os.path.isdir(lib_src):
-            for fn in os.listdir(lib_src):
-                if fn.endswith(".so"):
-                    try:
-                        os.chmod(os.path.join(lib_src, fn), 0o555)
-                    except Exception:
-                        pass
+        if so_map:
+            for fn in sorted(so_map):
+                src_so, _rel = so_map[fn]
+                flat_so = os.path.join(lib_src, fn)
+                try:
+                    if os.path.abspath(src_so) != os.path.abspath(flat_so):
+                        shutil.copyfile(src_so, flat_so)
+                    os.chmod(flat_so, 0o555)
+                except Exception:
+                    pass
         reg_key = "facemask.loader.v3.%s.%s.%s.%s" % (h, hj, hs, hc)
         loader = props.get(reg_key)
         if loader is not None:
             self._log("переиспользую загрузчик классов (%s)" % reg_key)
             libdir = props.get("facemask.libdir." + reg_key)
             if not libdir:
-                libdir = os.path.join(libs_root, "%s_%s" % (hs, hc))
+                libdir = os.path.join(libs_root, "%s_%s_%s" % (hs, hc, hj))
                 os.makedirs(libdir, exist_ok=True)
                 props.put("facemask.libdir." + reg_key, libdir)
         else:
-            if core_so is not None or os.path.isdir(lib_src):
-                tag = "%s_%s" % (hs, hc)
+            if core_so is not None or so_map:
+                tag = "%s_%s_%s" % (hs, hc, hj)
                 libdir = os.path.join(libs_root, tag)
                 os.makedirs(libdir, exist_ok=True)
                 if core_so is not None:
@@ -4107,13 +4183,26 @@ class FaceMaskPlugin(BasePlugin):
                         with open(cpath, "wb") as f:
                             f.write(core_so)
                     os.chmod(cpath, 0o555)
-                if os.path.isdir(lib_src):
-                    for fn in os.listdir(lib_src):
-                        if fn.endswith(".so"):
-                            dst_so = os.path.join(libdir, fn)
-                            if not os.path.exists(dst_so):
-                                shutil.copyfile(os.path.join(lib_src, fn), dst_so)
-                            os.chmod(dst_so, 0o555)
+                for fn in sorted(so_map):
+                    src_so, _rel = so_map[fn]
+                    dst_so = os.path.join(libdir, fn)
+                    if not os.path.exists(dst_so):
+                        shutil.copyfile(src_so, dst_so)
+                    os.chmod(dst_so, 0o555)
+                # Оба имени MediaPipe ведут на одну и ту же библиотеку: разные
+                # версии mp.jar вызывают loadLibrary с разными именами.
+                if expected and os.path.isfile(os.path.join(libdir, expected)):
+                    other = ("libmediapipe_tasks_vision_jni.so"
+                             if expected == "libmediapipe_tasks_jni.so"
+                             else "libmediapipe_tasks_jni.so")
+                    alias = os.path.join(libdir, other)
+                    real = os.path.join(libdir, expected)
+                    if not os.path.exists(alias):
+                        try:
+                            os.link(real, alias)
+                        except Exception:
+                            shutil.copyfile(real, alias)
+                        os.chmod(alias, 0o555)
                 try:
                     keep = {os.path.basename(libdir)}
                     keys = props.keySet().toArray()
@@ -4155,8 +4244,12 @@ class FaceMaskPlugin(BasePlugin):
                 "Поставьте facemask.plugin, собранный в Colab (в нём dex встроен), и удалите старые classes.dex / facemask.dex "
                 "из папки плагинов и из Загрузок." % (ver, DEX_VERSION, src))
         self._entry = entry
-        has_pack = hs != "noso" and os.path.isfile(mpjar)
-        self._log("dex загружен (%s, %d КБ, версия %s)%s" % (src, len(data) // 1024, ver, ", пакет MediaPipe подключён" if has_pack else ""))
+        has_pack = hj != "nopack" and bool(so_map) and os.path.isfile(mpjar)
+        pack_desc = ""
+        if has_pack:
+            _p, rel = so_map[expected]
+            pack_desc = ", пакет MediaPipe: %s (%s)" % (expected, rel.replace(os.sep, "/"))
+        self._log("dex загружен (%s, %d КБ, версия %s)%s" % (src, len(data) // 1024, ver, pack_desc))
         try:
             self._entry.getMethod("configure", self._String).invoke(None, pack)
         except Exception:
@@ -4993,6 +5086,13 @@ class FaceMaskPlugin(BasePlugin):
                 jar_names = set(jz.namelist())
             if "classes.dex" not in jar_names:
                 raise RuntimeError("mp.jar не содержит classes.dex (это JAR из .class, а не dex-архив)")
+            expected = self._mp_jni_name(jar)
+            if not expected:
+                raise RuntimeError("mp.jar не содержит JNI MediaPipe (ни tasks_jni, ни vision_jni). "
+                                   "Скачайте mediapipe_pack.zip заново.")
+            if so_name and expected != so_name:
+                raise RuntimeError("пакет несовместим: mp.jar ожидает %s, а в архиве %s. "
+                                   "Скачайте mediapipe_pack.zip заново." % (expected, so_name))
             os.chmod(so, 0o555)                    # Android 17+: .so должны быть read-only
             self._entry = None                     # перезагрузим dex уже с пакетом
             self._log("пакет MediaPipe установлен: %s, ABI %s, %s %.1f МБ, mp.jar %.0f КБ"
