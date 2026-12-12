@@ -11,7 +11,7 @@ def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
     assert len(raw) == 109880
-    assert hashlib.sha256(raw).hexdigest() == "469a18e856af94a2bf4c5adfb80b57b68a1de266fa4aa94d9f85f41f9d50fc3b"
+    assert hashlib.sha256(raw).hexdigest() == "55b2ae1d77e57dee54098297e609883e52b3baf7ab351f8953f1fe28be728186"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
@@ -32,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.8.5"
-    assert fm.DEX_VERSION == "2.1"  # dex: GPU/CPU-делегаты, исправлен выбор делегата
+    assert fm.__version__ == "1.8.6"
+    assert fm.DEX_VERSION == "2.2"  # dex: исправлен VerifyError в MpDetector.<init>
