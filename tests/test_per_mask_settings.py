@@ -86,66 +86,51 @@ def test_reset_mask(plugin):
 
 def test_presets(plugin):
     plugin._preset("fast")
-    assert plugin.get_setting("detectSize") == "96"
-    assert plugin.get_setting("cascadeEvery") == "3"
     assert plugin.get_setting("detector_idx") == 1
-    assert plugin.get_setting("auto_cascade") is False
+    assert plugin.get_setting("aa") == "1"
+    assert plugin.get_setting("ovCap") == "224"
+    assert plugin.get_setting("ovEvery") == "1"
+    assert plugin.get_setting("ovRefresh") == "0"
     plugin._preset("turbo")
-    assert plugin.get_setting("detectSize") == "64"
-    assert plugin.get_setting("cascadeEvery") == "8"
     assert plugin.get_setting("detector_idx") == 1
-    assert plugin.get_setting("auto_cascade") is False
+    assert plugin.get_setting("ovCap") == "192"
+    assert plugin.get_setting("ovEvery") == "2"
+    assert plugin.get_setting("ovRefresh") == "33"
     plugin._preset("quality")
-    assert plugin.get_setting("detectSize") == "160"
+    assert plugin.get_setting("detector_idx") == 2
     assert plugin.get_setting("aa") == "2"
-    assert plugin.get_setting("detector_idx") == 0
-    assert plugin.get_setting("auto_cascade") is False
+    assert plugin.get_setting("ovCap") == "256"
+    assert plugin.get_setting("ovEvery") == "1"
+    assert plugin.get_setting("ovRefresh") == "0"
 
 
 def test_video_config_respects_user(plugin):
-    plugin.set_setting("detectSize", "160")
-    plugin.set_setting("aa", "2")
-    plugin.set_setting("cascadeEvery", "1")
     plugin.set_setting("detector_idx", 0)                  # auto
+    plugin.set_setting("aa", "2")
+    plugin.set_setting("ovCap", "160")
+    plugin.set_setting("ovEvery", "2")
+    plugin.set_setting("ovRefresh", "40")
     cfg = plugin._cfg(video=True)
-    assert "detector=auto" in cfg                          # dex сам выберет MediaPipe/LBP
-    assert "detectSize=160" in cfg                         # без скрытых ограничений
-    assert "aa=2" in cfg
-    assert "cascadeEvery=3" in cfg                         # авто-N: старт с 3
-    # выученное значение из прошлого кружка подставляется как есть
-    plugin.set_setting("auto_cascade_n", 9)
-    cfg = plugin._cfg(video=True)
-    assert "cascadeEvery=9" in cfg
-    plugin.set_setting("auto_cascade_n", 99)               # ограничение 1..12
-    cfg = plugin._cfg(video=True)
-    assert "cascadeEvery=12" in cfg
-    # авто-N выключен — работает ручное значение, без минимума 4
-    plugin.set_setting("auto_cascade", False)
+    assert "detector=auto" in cfg
+    assert "aa=2" in cfg and "ovCap=160" in cfg
+    assert "ovEvery=2" in cfg and "ovRefresh=40" in cfg
+    # Удалённые legacy-поля больше не попадают в конфиг dex.
+    for legacy in ("detectSize=", "cascadeEvery=", "sensitivity=", "cascade="):
+        assert legacy not in cfg
+    # detector выбирается строго из нового списка
     plugin.set_setting("detector_idx", 2)
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe_cpu" in cfg
-    assert "cascadeEvery=1" in cfg
-    # для LBP авто-N не вмешивается даже при включённом переключателе
-    plugin.set_setting("auto_cascade", True)
     plugin.set_setting("detector_idx", 1)
-    cfg = plugin._cfg(video=True)
-    assert "detector=builtin" in cfg
-    assert "cascadeEvery=1" in cfg
-    # MediaPipe CPU тоже использует Авто-N
-    plugin.set_setting("detector_idx", 2)
-    cfg = plugin._cfg(video=True)
-    assert "detector=mediapipe_cpu" in cfg
-    assert "cascadeEvery=12" in cfg
-    plugin.set_setting("auto_cascade_n", 0)                # low clamp: min 3 для авто
-    cfg = plugin._cfg(video=True)
-    assert "cascadeEvery=3" in cfg
+    assert "detector=mediapipe_fast" in plugin._cfg(video=True)
     # значения ограничиваются безопасными диапазонами
-    plugin.set_setting("auto_cascade", False)
-    plugin.set_setting("detectSize", "999")
     plugin.set_setting("aa", "0")
-    plugin.set_setting("cascadeEvery", "99")
+    plugin.set_setting("ovCap", "999")
+    plugin.set_setting("ovEvery", "99")
+    plugin.set_setting("ovRefresh", "999")
     cfg = plugin._cfg(video=True)
-    assert "detectSize=192" in cfg and "aa=1" in cfg and "cascadeEvery=12" in cfg
+    assert "aa=1" in cfg and "ovCap=384" in cfg
+    assert "ovEvery=4" in cfg and "ovRefresh=100" in cfg
     # per-mask числовые параметры тоже не ломают конфиг
     plugin.set_setting(plugin._pk("scale"), "99")
     assert "scale=5" in plugin._cfg()
@@ -202,9 +187,10 @@ def test_overlay_class_finds_methods_without_primitive_classes(plugin):
             return self.result
 
     methods = [
-        _Method("configure", 4),
+        _Method("configure", 3),
         _Method("onFrame", 1),
         _Method("release", 0),
+        _Method("reset", 0),
         _Method("resetStats", 0),
         _Method("isReady", 0, True),
         _Method("stats", 0, "overlay on"),
@@ -258,13 +244,13 @@ def test_encoder_surface_uses_primitive_wrappers(plugin):
 
     assert plugin._overlay_used is True
     args = calls["args"]
-    # jint/jboolean, not Integer/Long: Chaquopy keeps the primitive type.
+    # jint, not Integer/Long: Chaquopy keeps the primitive type.
     assert (args[0].sig, args[0].value) == ("I", 720)
     assert (args[1].sig, args[1].value) == ("I", 720)
     # The overlay appends the encoder tracker's heavy-landmark cadence.
     assert args[2].startswith("mask=cat")
     assert ";ovHeavy=" in args[2]
-    assert (args[3].sig, args[3].value) == ("Z", False)  # overlay_mirror выключен
+    assert len(args) == 3                                # mirror parameter removed
 
 
 def test_preview_presets_are_sane():
@@ -393,9 +379,9 @@ def test_resend_falls_back_to_direct_call(plugin, monkeypatch):
 def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
     assert items["overlay_send"].default is True
-    assert items["overlay_mirror"].default is False
-    # Звук синхронизируется всегда, камера определяется автоматически:
-    # лишних переключателей в настройках быть не должно.
+    # Звук синхронизируется всегда, камера определяется автоматически,
+    # зеркалирование маски удалено: лишних переключателей быть не должно.
+    assert "overlay_mirror" not in items
     assert "audio_sync" not in items
     assert "swap_cameras" not in items
 
@@ -412,6 +398,47 @@ def test_camera_allowed_respects_settings(plugin):
     # Даже старое сохранённое значение не должно инвертировать автоопределение.
     plugin.set_setting("swap_cameras", True)
     assert plugin._effective_front() is False
+
+
+def test_camera_switch_to_disabled_stops_overlay(plugin, monkeypatch):
+    calls = []
+    plugin._recording = True
+    plugin._camera_blocked = False
+    plugin._front = True
+    plugin.set_setting("use_front", False)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
+    monkeypatch.setattr(plugin, "_reset_overlay", lambda: calls.append(True))
+
+    plugin._on_camera_switch(object())
+
+    assert plugin._camera_blocked is True
+    assert calls == [True]
+    # Новая запись снова разрешает маску.
+    plugin.set_setting("use_front", True)
+    plugin._recording = False
+    plugin._camera_blocked = False
+    calls.clear()
+    plugin._on_camera_switch(object())
+    assert plugin._camera_blocked is False
+    assert calls == []
+
+
+def test_camera_switch_uses_setfrontface_hint(plugin, monkeypatch):
+    # Если поля view не удалось прочитать, setFrontface(boolean) — источник истины.
+    calls = []
+    plugin._recording = True
+    plugin._camera_blocked = False
+    plugin._front = None
+    plugin._dual_camera = False
+    plugin.set_setting("use_back", False)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
+    monkeypatch.setattr(plugin, "_reset_overlay", lambda: calls.append(True))
+
+    plugin._on_camera_switch(object(), front=False)
+
+    assert plugin._front is False
+    assert plugin._camera_blocked is True
+    assert calls == [True]
 
 
 def test_logs_are_separate_page(plugin):
@@ -438,10 +465,15 @@ def test_live_preview_entry_and_page_order(plugin):
 
 def test_preview_uses_video_cadence(plugin):
     plugin.set_setting("detector_idx", 0)
-    plugin.set_setting("auto_cascade", True)
     plugin.set_setting("aa", "2")
-    plugin.set_setting("auto_cascade_n", "2")
+    plugin.set_setting("ovCap", "256")
     cfg = plugin._cfg(extra="detector=mediapipe_cpu_live", video=True)
     assert "detector=mediapipe_cpu_live" in cfg
     assert "aa=2" in cfg
-    assert "cascadeEvery=3" in cfg
+    assert "ovCap=256" in cfg
+    assert "cascadeEvery=" not in cfg
+    # Extra-параметры заменяют одноимённые значения, а не дублируют их:
+    # парсеры dex расходятся в том, какое вхождение считать главным.
+    cfg = plugin._cfg(extra="detector=mediapipe_fast;ovCap=160")
+    assert cfg.count("ovCap=") == 1 and "ovCap=160" in cfg
+    assert cfg.count("detector=") == 1 and "detector=mediapipe_fast" in cfg

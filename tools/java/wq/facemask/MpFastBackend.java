@@ -56,6 +56,7 @@ final class MpFastBackend implements FaceBackend {
     private final Object context;
     private final File taskFile;
     private final int landmarkEvery;
+    private final boolean fastOnly;
 
     private final Object lock = new Object();
     private final Object heavyLock = new Object();
@@ -103,16 +104,25 @@ final class MpFastBackend implements FaceBackend {
     private Method kpXM;
     private Method kpYM;
 
-    MpFastBackend(MpDetector landmarks, Object context, File taskFile, boolean live) {
+    MpFastBackend(MpDetector landmarks, Object context, File taskFile, boolean live,
+                  boolean fastOnly) {
         this.landmarks = landmarks;
         this.context = context;
         this.taskFile = taskFile;
+        this.fastOnly = fastOnly;
         int every = live && liveLandmarkEvery > 0 ? liveLandmarkEvery : LIVE_LANDMARK_EVERY;
         this.landmarkEvery = live ? every : VIDEO_LANDMARK_EVERY;
-        this.heavyThread = new Thread(new HeavyWorker());
-        this.heavyThread.setName("facemask-mp-landmarks");
-        this.heavyThread.setDaemon(true);
-        this.heavyThread.start();
+        if (fastOnly) {
+            // BlazeFace-only mode: no landmark worker, no heavy refresh.  The
+            // detector is still the same neural network, just without the
+            // per-frame 478-point model that made the precise mode expensive.
+            this.heavyThread = null;
+        } else {
+            this.heavyThread = new Thread(new HeavyWorker());
+            this.heavyThread.setName("facemask-mp-landmarks");
+            this.heavyThread.setDaemon(true);
+            this.heavyThread.start();
+        }
     }
 
     @Override
@@ -152,6 +162,32 @@ final class MpFastBackend implements FaceBackend {
             } catch (Throwable t) {
                 noteFastFailure(t);
             }
+        }
+
+        if (fastOnly) {
+            // Fast neural mode: one BlazeFace pass per frame, no landmark
+            // model in the loop.  If BlazeFace itself is unavailable, use the
+            // precise model as a synchronous fallback so the mask still works.
+            Result out = sample != null ? sample.toResult() : null;
+            if (out == null && fastBroken) {
+                out = heavyCall(rgba, buffer, srcW, srcH, outW, outH, timestamp);
+            }
+            Result stale;
+            long goodAge;
+            synchronized (lock) {
+                stale = lastResult;
+                goodAge = call - lastGoodCall;
+            }
+            if (out == null && stale != null && goodAge <= FAIL_BRIDGE) {
+                out = stale;
+            }
+            if (out != null) {
+                synchronized (lock) {
+                    lastResult = out;
+                    lastGoodCall = call;
+                }
+            }
+            return out;
         }
 
         // MediaPipe could not provide the cheap stage: fall back to the
@@ -301,13 +337,18 @@ final class MpFastBackend implements FaceBackend {
 
     private Result heavyCall(int[] rgba, ByteBuffer buffer, int srcW, int srcH,
                              int outW, int outH, float timestamp) {
+        MpDetector detector = landmarks;
+        if (detector == null) {
+            // BlazeFace-only mode: there is no landmark model to fall back to.
+            return null;
+        }
         synchronized (heavyLock) {
             try {
                 if (buffer != null) {
                     buffer.rewind();
-                    return landmarks.detectBuffer(buffer, srcW, srcH, outW, outH, timestamp);
+                    return detector.detectBuffer(buffer, srcW, srcH, outW, outH, timestamp);
                 }
-                return landmarks.detect(rgba, srcW, srcH, timestamp);
+                return detector.detect(rgba, srcW, srcH, timestamp);
             } catch (Throwable t) {
                 Log.e(TAG, "landmark detection failed", t);
                 return null;
@@ -562,6 +603,18 @@ final class MpFastBackend implements FaceBackend {
         sample.roll = (float) Math.atan2(dy, dx);
         sample.dist = dist;
         sample.conf = bestScore < 0f ? 1f : bestScore;
+        // BlazeFace keypoints are [right eye, left eye, nose, mouth, ears].
+        // The nose offset from the eye midpoint is a cheap, stable yaw cue;
+        // it is enough to turn the mask with the head in the fast mode.
+        if (bestKeypoints.size() >= 3) {
+            try {
+                float nx = ((Number) kpXM.invoke(bestKeypoints.get(2))).floatValue() * outW;
+                float mid = (lx + rx) * 0.5f;
+                sample.yaw = (float) -Math.atan2(nx - mid, Math.max(1f, dist * 0.65f));
+            } catch (Throwable ignored) {
+                sample.yaw = 0f;
+            }
+        }
         if (bestBox != null && srcW > 0 && srcH > 0) {
             sample.bx = bestBox.centerX() * outW / srcW;
             sample.by = bestBox.centerY() * outH / srcH;
@@ -618,6 +671,9 @@ final class MpFastBackend implements FaceBackend {
 
     @Override
     public String name() {
+        if (fastOnly) {
+            return fastBroken ? "BlazeFace (fallback: " + fastError + ")" : "BlazeFace fast";
+        }
         String base = landmarks.name();
         if (fastBroken) {
             return base + " (fast: " + fastError + ")";
@@ -635,16 +691,20 @@ final class MpFastBackend implements FaceBackend {
             jobReady = false;
             lock.notifyAll();
         }
-        try {
-            heavyThread.join(1500);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        synchronized (heavyLock) {
+        if (heavyThread != null) {
             try {
-                landmarks.close();
-            } catch (Throwable t) {
-                Log.e(TAG, "landmark close", t);
+                heavyThread.join(1500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        if (landmarks != null) {
+            synchronized (heavyLock) {
+                try {
+                    landmarks.close();
+                } catch (Throwable t) {
+                    Log.e(TAG, "landmark close", t);
+                }
             }
         }
         if (fast != null) {
@@ -670,6 +730,7 @@ final class MpFastBackend implements FaceBackend {
         float by;
         float bw;
         float conf;
+        float yaw;
 
         Result toResult() {
             Result out = new Result();
@@ -683,6 +744,7 @@ final class MpFastBackend implements FaceBackend {
             out.by = by;
             out.bw = bw;
             out.conf = conf;
+            out.yaw = yaw;
             return out;
         }
     }

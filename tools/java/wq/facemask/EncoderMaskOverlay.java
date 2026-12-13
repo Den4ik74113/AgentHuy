@@ -46,15 +46,13 @@ public final class EncoderMaskOverlay {
     private static final String VERTEX =
             "attribute vec2 aPos;\n" +
             "uniform mat3 uWarp;\n" +
-            "uniform float uMirror;\n" +
             "varying vec2 vUv;\n" +
             "void main() {\n" +
             "  vec2 q = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);\n" +
             "  vec2 p = (uWarp * vec3(q, 1.0)).xy;\n" +
-            "  float u = mix(p.x, 1.0 - p.x, uMirror);\n" +
             // q and the pose use image coordinates with y growing down, and
             // the mask texture stores its top row at v=0.
-            "  vUv = vec2(u, p.y);\n" +
+            "  vUv = vec2(p.x, p.y);\n" +
             "  gl_Position = vec4(aPos, 0.0, 1.0);\n" +
             "}\n";
 
@@ -91,7 +89,7 @@ public final class EncoderMaskOverlay {
             "  gl_FragColor = texture2D(uTex, vUv);\n" +
             "}\n";
 
-    private static boolean enabled;
+    private static volatile boolean enabled;
     private static volatile String error = "";
     private static volatile int generation;
     private static int videoW;
@@ -102,8 +100,6 @@ public final class EncoderMaskOverlay {
     private static int uTex;
     private static int uAlpha;
     private static int uWarp;
-    private static int uMirror;
-    private static boolean mirrorX;
     private static int texture;
     private static boolean texAllocated;
     private static int uploadedVersion = -1;
@@ -113,7 +109,7 @@ public final class EncoderMaskOverlay {
     private static final float[] drawPose = new float[7];
     private static final float[] warp = new float[9];
     private static FloatBuffer quad;
-    private static Worker worker;
+    private static volatile Worker worker;
 
     // Encoder-frame capture (headless tracking).
     private static volatile boolean captureReady;
@@ -144,6 +140,14 @@ public final class EncoderMaskOverlay {
     private static Field fStMatrix;
     private static Field fMvpMatrix;
     private static Field fTextureCoords;
+    private static final float[] IDENTITY4 = {
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f};
+    private static final float[] DEFAULT_UV = {0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f};
+    private static int captureFailures;
+    private static String lastCaptureError = "";
 
     private static volatile long drawnFrames;
     private static volatile long renderedPoses;
@@ -169,7 +173,7 @@ public final class EncoderMaskOverlay {
      * Called after the encoder surface was created.  Must run on the encoder
      * thread (the EGL context is current there).
      */
-    public static void configure(int width, int height, String cfg, boolean mirrorX) {
+    public static void configure(int width, int height, String cfg) {
         release();
         resetStats();
         error = "";
@@ -212,9 +216,8 @@ public final class EncoderMaskOverlay {
         renderIntervalMs = Math.max(0, Math.min(100, cfgInt(cfg, "ovRefresh", 0)));
         wantCapture = true;
         skipFrames = 0;
-        EncoderMaskOverlay.mirrorX = mirrorX;
         try {
-            initGl(mirrorX);
+            initGl();
         } catch (Throwable t) {
             error = "gl " + t;
             enabled = false;
@@ -243,8 +246,7 @@ public final class EncoderMaskOverlay {
         worker.setDaemon(true);
         worker.start();
         Diag.log("overlay: surface " + width + "x" + height + " tex=" + texSize
-                + " capture=" + captureSize + " mode=" + (cap ? "encoder" : "preview")
-                + " mirror=" + mirrorX);
+                + " capture=" + captureSize + " mode=" + (cap ? "encoder" : "preview"));
     }
 
     /**
@@ -336,6 +338,52 @@ public final class EncoderMaskOverlay {
         }
     }
 
+    /**
+     * Stops drawing immediately without touching GL resources.
+     *
+     * <p>Called when the camera switches to one that is disabled in the
+     * settings.  The encoder EGL context is not current on the settings/UI
+     * thread, so this method must not delete textures or programs; the next
+     * {@link #configure(int, int, String)} (or {@link #release()}) does that on
+     * the encoder thread.</p>
+     */
+    public static void reset() {
+        enabled = false;
+        headless = false;
+        captureReady = false;
+        wantCapture = false;
+        generation++;
+        Worker w = worker;
+        if (w != null) {
+            // Keep the reference: the next configure()/release() joins it.
+            w.running = false;
+            w.interrupt();
+        }
+        // Let the live preview own the pose history again.
+        MaskPose.releaseEncoder();
+        synchronized (LOCK) {
+            ready = null;
+            readyVersion = -1;
+            readyAlpha = 0.0f;
+            readyVisible = false;
+        }
+        synchronized (CAP_LOCK) {
+            if (captures != null) {
+                for (Capture c : captures) {
+                    if (c != null) {
+                        c.state = 0;
+                    }
+                }
+            }
+            CAP_LOCK.notifyAll();
+        }
+        uploadedVersion = -1;
+        uploadedAlpha = 0.0f;
+        uploadedVisible = false;
+        Arrays.fill(uploadedPose, 0f);
+        Arrays.fill(readyPose, 0f);
+    }
+
     /** Called after the encoder surface was destroyed, on the encoder thread. */
     public static void release() {
         enabled = false;
@@ -425,6 +473,8 @@ public final class EncoderMaskOverlay {
         capturedFrames = 0;
         droppedCaptures = 0;
         processedFrames = 0;
+        captureFailures = 0;
+        lastCaptureError = "";
         latestFrameMs = 0;
         lastCaptureMs = 0;
         encoderTracking = false;
@@ -516,7 +566,7 @@ public final class EncoderMaskOverlay {
         return def;
     }
 
-    private static void initGl(boolean mirrorX) {
+    private static void initGl() {
         int vs = compile(GLES20.GL_VERTEX_SHADER, VERTEX);
         int fs = compile(GLES20.GL_FRAGMENT_SHADER, FRAGMENT);
         if (vs == 0 || fs == 0) {
@@ -540,7 +590,6 @@ public final class EncoderMaskOverlay {
         uTex = GLES20.glGetUniformLocation(program, "uTex");
         uAlpha = GLES20.glGetUniformLocation(program, "uAlpha");
         uWarp = GLES20.glGetUniformLocation(program, "uWarp");
-        uMirror = GLES20.glGetUniformLocation(program, "uMirror");
 
         int[] tex = new int[1];
         GLES20.glGenTextures(1, tex, 0);
@@ -688,7 +737,17 @@ public final class EncoderMaskOverlay {
                 CAP_LOCK.notifyAll();
             }
         } catch (Throwable t) {
-            failHeadless(t);
+            // A single unreadable frame (or an OEM field rename) must not
+            // disable encoder tracking for the whole recording.  Only give up
+            // after several consecutive failures, and then fall back to the
+            // preview pose history instead of blanking the mask.
+            captureFailures++;
+            lastCaptureError = String.valueOf(t);
+            if (captureFailures >= 8) {
+                failHeadless(t);
+            } else {
+                wantCapture = true;
+            }
         } finally {
             if (!posted) {
                 synchronized (CAP_LOCK) {
@@ -720,25 +779,70 @@ public final class EncoderMaskOverlay {
     private static int readSnapshot(Object frame) throws Exception {
         Class<?> cls = frame.getClass();
         if (snapshotClass != cls) {
-            fTextureId = cls.getField("textureId");
-            fStMatrix = cls.getField("stMatrix");
-            fMvpMatrix = cls.getField("mvpMatrix");
-            fTextureCoords = cls.getField("textureCoords");
+            // FrameSnapshot is app-private and differs between exteraGram
+            // builds.  Look the fields up by several known names and walk the
+            // superclass chain instead of assuming the 1.10.8 layout.
+            fTextureId = findField(cls, "textureId", "texId", "texture");
+            fStMatrix = findField(cls, "stMatrix", "transformMatrix",
+                    "texMatrix", "surfaceTransform", "surfaceTextureMatrix");
+            fMvpMatrix = findField(cls, "mvpMatrix", "mvp", "vertexMatrix",
+                    "transform");
+            fTextureCoords = findField(cls, "textureCoords", "texCoords",
+                    "textureCoordinates", "uv", "uvCoords");
             snapshotClass = cls;
         }
+        if (fTextureId == null) {
+            throw new NoSuchFieldException("textureId");
+        }
         int tex = fTextureId.getInt(frame);
-        float[] st = (float[]) fStMatrix.get(frame);
-        float[] mvp = (float[]) fMvpMatrix.get(frame);
-        float[] uv = (float[]) fTextureCoords.get(frame);
-        if (st == null || mvp == null || uv == null || uv.length < 8) {
-            throw new IllegalStateException("empty frame snapshot");
+        if (tex <= 0) {
+            return 0;
+        }
+        float[] st = readFloatArray(fStMatrix, frame, 16);
+        float[] mvp = readFloatArray(fMvpMatrix, frame, 16);
+        float[] uv = readFloatArray(fTextureCoords, frame, 8);
+        // A missing transform is not fatal.  Identity keeps the capture alive;
+        // a mirrored or rotated frame is still far better than a mask that
+        // disappears for the rest of the recording.
+        capStData = st != null && st.length >= 16 ? st : IDENTITY4;
+        capMvpData = mvp != null && mvp.length >= 16 ? mvp : IDENTITY4;
+        if (uv == null || uv.length < 8) {
+            uv = DEFAULT_UV;
         }
         capUvBuffer.clear();
         capUvBuffer.put(uv, 0, 8);
         capUvBuffer.position(0);
-        capMvpData = mvp;
-        capStData = st;
+        captureFailures = 0;
         return tex;
+    }
+
+    private static Field findField(Class<?> cls, String... names) {
+        for (String name : names) {
+            Class<?> c = cls;
+            while (c != null && c != Object.class) {
+                try {
+                    Field f = c.getDeclaredField(name);
+                    f.setAccessible(true);
+                    return f;
+                } catch (Throwable ignored) {
+                }
+                c = c.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    private static float[] readFloatArray(Field field, Object target, int min)
+            throws Exception {
+        if (field == null) {
+            return null;
+        }
+        Object value = field.get(target);
+        if (value instanceof float[]) {
+            float[] data = (float[]) value;
+            return data.length >= min ? data : null;
+        }
+        return null;
     }
 
     private static float[] capMvpData;
@@ -809,7 +913,7 @@ public final class EncoderMaskOverlay {
         if (headless) {
             headless = false;
             captureReady = false;
-            error = "capture " + t;
+            error = "capture " + (lastCaptureError.length() > 0 ? lastCaptureError : t);
             Diag.log("overlay: " + error);
             MaskPose.releaseEncoder();
         }
@@ -921,7 +1025,6 @@ public final class EncoderMaskOverlay {
             GLES20.glUniform1i(uTex, 0);
             GLES20.glUniform1f(uAlpha, alpha);
             GLES20.glUniformMatrix3fv(uWarp, 1, false, warp, 0);
-            GLES20.glUniform1f(uMirror, mirrorX ? 1f : 0f);
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
 
             quad.position(0);
@@ -1322,24 +1425,45 @@ public final class EncoderMaskOverlay {
 
     private static Capture takeCapture(long waitMs) {
         synchronized (CAP_LOCK) {
-            for (Capture c : captures != null ? captures : new Capture[0]) {
-                if (c != null && c.state == 2) {
-                    c.state = 3;
-                    return c;
-                }
+            Capture shot = newestCaptureLocked();
+            if (shot != null) {
+                return shot;
             }
             try {
                 CAP_LOCK.wait(waitMs);
             } catch (InterruptedException ignored) {
             }
-            for (Capture c : captures != null ? captures : new Capture[0]) {
-                if (c != null && c.state == 2) {
-                    c.state = 3;
-                    return c;
-                }
-            }
+            return newestCaptureLocked();
+        }
+    }
+
+    /**
+     * Picks the freshest completed readback.  The old code took the first one
+     * in pool order; when the worker fell behind, it processed a backlog of
+     * two-to-three old frames and the mask visibly trailed the head.
+     */
+    private static Capture newestCaptureLocked() {
+        Capture best = null;
+        Capture[] pool = captures;
+        if (pool == null) {
             return null;
         }
+        for (Capture c : pool) {
+            if (c != null && c.state == 2
+                    && (best == null || c.stampMs > best.stampMs)) {
+                best = c;
+            }
+        }
+        if (best != null) {
+            for (Capture c : pool) {
+                if (c != null && c != best && c.state == 2) {
+                    c.state = 0;
+                    droppedCaptures++;
+                }
+            }
+            best.state = 3;
+        }
+        return best;
     }
 
     private static void releaseCapture(Capture c) {

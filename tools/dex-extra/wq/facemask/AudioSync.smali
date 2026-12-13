@@ -122,15 +122,15 @@
     .line 63
     const-wide/32 v6, -0x2faf080
 
-    cmp-long v8, v4, v6
+    cmp-long v6, v4, v6
 
-    if-ltz v8, :cond_80
+    if-ltz v6, :cond_80
 
     const-wide/32 v6, 0x3b9aca00
 
-    cmp-long v8, v4, v6
+    cmp-long v6, v4, v6
 
-    if-lez v8, :cond_40
+    if-lez v6, :cond_40
 
     goto :goto_80
 
@@ -172,9 +172,9 @@
 
     .line 75
     :goto_57
-    long-to-int v3, v2
+    long-to-int v2, v2
 
-    sput v3, Lwq/facemask/AudioSync;->leadMs:I
+    sput v2, Lwq/facemask/AudioSync;->leadMs:I
 
     .line 77
     :cond_5a

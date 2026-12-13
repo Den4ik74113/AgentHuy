@@ -38,10 +38,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.10.9"
-NEW_VERSION = "1.10.9"
-OLD_DEX_VERSION = "2.11"
-NEW_DEX_VERSION = "2.11"
+OLD_VERSION = "1.10.10"
+NEW_VERSION = "1.10.10"
+OLD_DEX_VERSION = "2.12"
+NEW_DEX_VERSION = "2.12"
 
 
 def fail(msg):
@@ -138,48 +138,93 @@ def patch_entry(path):
             1,
         )
 
-    # MediaPipe: every variant (recorded circles and the live preview) goes
-    # through the two-stage backend.  It keeps one BlazeFace pass per call and
-    # refreshes the heavy landmark model on its own worker thread.
-    if "Lwq/facemask/MpFastBackend;-><init>" not in text:
-        old_wrap = (
-            '    const-string v1, "mediapipe_cpu_live"\n\n'
-            "    invoke-virtual {p0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
-            "    move-result v1\n\n"
-            "    if-nez v1, :cond_3b\n\n"
-            "    return-object v0\n\n"
-            "    :cond_3b\n"
-            "    new-instance v1, Lwq/facemask/AsyncBackend;\n\n"
-            "    invoke-direct {v1, v0}, Lwq/facemask/AsyncBackend;-><init>(Lwq/facemask/FaceBackend;)V\n\n"
-            "    return-object v1\n"
-        )
-        new_wrap = (
-            "    move-object v4, v0\n\n"
-            "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
-            "    move-result-object v2\n\n"
-            "    new-instance v0, Ljava/io/File;\n\n"
-            "    sget-object v1, Lwq/facemask/Entry;->packDir:Ljava/lang/String;\n\n"
-            '    const-string v3, "face_landmarker.task"\n\n'
-            "    invoke-direct {v0, v1, v3}, Ljava/io/File;-><init>(Ljava/lang/String;Ljava/lang/String;)V\n\n"
-            '    const-string v3, "mediapipe_cpu_live"\n\n'
-            "    invoke-virtual {p0, v3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
-            "    move-result v3\n\n"
-            "    new-instance v1, Lwq/facemask/MpFastBackend;\n\n"
-            "    invoke-direct {v1, v4, v2, v0, v3}, Lwq/facemask/MpFastBackend;-><init>"
-            "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;Z)V\n\n"
-            "    return-object v1\n"
-        )
-        text = replace_once(text, old_wrap, new_wrap, "Entry fast backend")
-        text = replace_once(
-            text,
-            ".method static synthetic lambda$ensureBackends$0"
-            "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
-            "    .registers 5\n",
-            ".method static synthetic lambda$ensureBackends$0"
-            "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
-            "    .registers 7\n",
-            "Entry fast backend registers",
-        )
+    # MediaPipe backend selection.  Replace the whole generated method: the
+    # patch stays idempotent across rebuilds, and "mediapipe_fast" must not
+    # open the heavy landmark model at all.  Auto/precise modes keep the
+    # two-stage backend (BlazeFace every call + landmark worker).
+    new_backend = (
+        ".method static synthetic lambda$ensureBackends$0"
+        "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
+        "    .registers 9\n\n"
+        "    .annotation system Ldalvik/annotation/Throws;\n"
+        "        value = {\n"
+        "            Ljava/lang/Exception;\n"
+        "        }\n"
+        "    .end annotation\n\n"
+        '    const-string v0, "mediapipe"\n\n'
+        "    invoke-virtual {p0, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z\n\n"
+        "    move-result v0\n\n"
+        "    if-eqz v0, :cond_not_mp\n\n"
+        "    new-instance v0, Ljava/io/File;\n\n"
+        "    sget-object v1, Lwq/facemask/Entry;->packDir:Ljava/lang/String;\n\n"
+        '    const-string v2, "face_landmarker.task"\n\n'
+        "    invoke-direct {v0, v1, v2}, Ljava/io/File;-><init>(Ljava/lang/String;Ljava/lang/String;)V\n\n"
+        "    sget-object v1, Lwq/facemask/Entry;->packDir:Ljava/lang/String;\n\n"
+        "    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z\n\n"
+        "    move-result v1\n\n"
+        "    if-nez v1, :cond_missing\n\n"
+        "    invoke-virtual {v0}, Ljava/io/File;->exists()Z\n\n"
+        "    move-result v1\n\n"
+        "    if-eqz v1, :cond_missing\n\n"
+        '    const-string v1, "mediapipe_fast"\n\n'
+        "    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+        "    move-result v1\n\n"
+        "    if-eqz v1, :cond_heavy\n\n"
+        "    move-object v3, v0\n\n"
+        "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
+        "    move-result-object v2\n\n"
+        "    new-instance v0, Lwq/facemask/MpFastBackend;\n\n"
+        "    const/4 v1, 0x0\n\n"
+        "    const/4 v4, 0x0\n\n"
+        "    const/4 v5, 0x1\n\n"
+        "    invoke-direct/range {v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>"
+        "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V\n\n"
+        "    return-object v0\n\n"
+        "    :cond_heavy\n"
+        "    move-object v3, v0\n\n"
+        "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
+        "    move-result-object v2\n\n"
+        "    const/4 v1, 0x0\n\n"
+        "    invoke-static {v2, v3, v1}, Lwq/facemask/MpDetector;->open"
+        "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
+        "    move-result-object v1\n\n"
+        '    const-string v4, "mediapipe_cpu_live"\n\n'
+        "    invoke-virtual {p0, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+        "    move-result v4\n\n"
+        "    const/4 v5, 0x0\n\n"
+        "    new-instance v0, Lwq/facemask/MpFastBackend;\n\n"
+        "    invoke-direct/range {v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>"
+        "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V\n\n"
+        "    return-object v0\n\n"
+        "    :cond_missing\n"
+        "    new-instance v0, Ljava/lang/IllegalStateException;\n\n"
+        '    const-string v1, "\\u043f\\u0430\\u043a\\u0435\\u0442 MediaPipe '
+        '\\u043d\\u0435 \\u0443\\u0441\\u0442\\u0430\\u043d\\u043e\\u0432\\u043b\\u0435\\u043d"\n\n'
+        "    invoke-direct {v0, v1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V\n\n"
+        "    throw v0\n\n"
+        "    :cond_not_mp\n"
+        '    const-string v0, "system"\n\n'
+        "    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
+        "    move-result v0\n\n"
+        "    if-eqz v0, :cond_none\n\n"
+        "    new-instance v0, Lwq/facemask/SysDetector;\n\n"
+        "    invoke-direct {v0}, Lwq/facemask/SysDetector;-><init>()V\n\n"
+        "    return-object v0\n\n"
+        "    :cond_none\n"
+        "    const/4 v0, 0x0\n\n"
+        "    return-object v0\n"
+        ".end method"
+    )
+    text, count = re.subn(
+        r"\.method static synthetic lambda\$ensureBackends\$0"
+        r".*?\.end method",
+        lambda m: new_backend,
+        text,
+        count=1,
+        flags=re.S,
+    )
+    if count != 1:
+        fail("Entry backend method: expected 1 occurrence, found %d" % count)
 
     path.write_text(text, encoding="utf-8")
 
@@ -258,18 +303,61 @@ def patch_mp_detector(path):
 def patch_face_tracker(path):
     text = path.read_text(encoding="utf-8")
 
-    # Dex 2.4 removed the hasEyes() guard but left the branch inverted:
-    # frameNo % N == 0 jumped to the reuse path, so detection still ran on
-    # N-1 of every N frames.  Jump to reuse when the remainder is non-zero,
-    # and fall through to detection on multiples of N.
-    pattern = re.compile(
-        r"(    rem-int v10, v2, v9\n\n    )if-eqz( v10, :cond_[0-9a-f]+)"
+    # The heavy landmark cadence is now owned by MpFastBackend's worker, and
+    # the per-frame fast stage must run on every camera frame.  Turn the old
+    # cascadeEvery gate into an unconditional jump to its fall-through label
+    # in both entry points: array frames (track) and buffers (trackSession).
+    # Labels are regenerated by baksmali on every rebuild, so capture the
+    # label that follows the branch instead of hard-coding its name.
+    for marker, reg, label in (
+            ("    rem-int v4, v2, v3\n\n", "v4", "track"),
+            ("    rem-int v10, v2, v9\n\n", "v10", "trackSession")):
+        if marker + "    goto " in text:
+            continue
+        pattern = re.compile(
+            re.escape(marker)
+            + r"    if-(?:eqz|nez) " + reg + r", :[^\n]+\n\n"
+            + r"    (:[0-9a-zA-Z_]+)\n"
+        )
+        replacement = marker + "    goto %s\n\n    %s\n"
+        text, count = pattern.subn(
+            lambda m: replacement % (m.group(1), m.group(1)), text, count=1)
+        if count != 1:
+            fail("FaceTracker.%s cascade gate not found" % label)
+
+    path.write_text(text, encoding="utf-8")
+
+
+def patch_config(path):
+    text = path.read_text(encoding="utf-8")
+
+    # LBP fusion and the skin pre-filter are no longer used: the neural fast
+    # stage supplies every frame.  Keep the fields (the dex is binary
+    # compatible) but make the defaults inert.
+    old = (
+        "    .line 21\n"
+        "    iput-boolean v0, p0, Lwq/facemask/Config;->useSkin:Z\n\n"
+        "    .line 22\n"
+        "    iput-boolean v0, p0, Lwq/facemask/Config;->cascade:Z\n\n"
+        "    const/4 v0, 0x2\n\n"
+        "    .line 23\n"
+        "    iput v0, p0, Lwq/facemask/Config;->cascadeEvery:I\n"
     )
-    if "    rem-int v10, v2, v9\n\n    if-nez v10, :cond_" in text:
-        return
-    text, count = pattern.subn(r"\1if-nez\2", text, count=1)
-    if count != 1:
-        fail("FaceTracker cascade branch: expected 1 occurrence, found %d" % count)
+    new = (
+        "    .line 21\n"
+        "    const/4 v1, 0x0\n\n"
+        "    iput-boolean v1, p0, Lwq/facemask/Config;->useSkin:Z\n\n"
+        "    .line 22\n"
+        "    iput-boolean v1, p0, Lwq/facemask/Config;->cascade:Z\n\n"
+        "    const/4 v0, 0x1\n\n"
+        "    .line 23\n"
+        "    iput v0, p0, Lwq/facemask/Config;->cascadeEvery:I\n"
+    )
+    if old in text:
+        text = text.replace(old, new, 1)
+    elif new not in text:
+        fail("Config defaults block not found")
+
     path.write_text(text, encoding="utf-8")
 
 
@@ -402,6 +490,7 @@ def main():
     patch_entry(smali_dir / "wq" / "facemask" / "Entry.smali")
     patch_mp_detector(smali_dir / "wq" / "facemask" / "MpDetector.smali")
     patch_face_tracker(smali_dir / "wq" / "facemask" / "FaceTracker.smali")
+    patch_config(smali_dir / "wq" / "facemask" / "Config.smali")
     patch_mask_engine(smali_dir / "wq" / "facemask" / "MaskEngine.smali")
     patch_video_pipeline(smali_dir / "wq" / "facemask" / "VideoPipeline.smali")
     print("smali patched")
@@ -415,7 +504,9 @@ def main():
     raw_new = new_dex.read_bytes()
     validate_dex(raw_new)
 
-    if raw_new == raw:
+    version_changed = (OLD_VERSION != NEW_VERSION
+                       or OLD_DEX_VERSION != NEW_DEX_VERSION)
+    if raw_new == raw and version_changed:
         fail("rebuilt dex is identical to the old one")
 
     text = update_dex_blob(legacy, raw_new)

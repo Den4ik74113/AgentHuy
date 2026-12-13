@@ -808,9 +808,9 @@
 
     const/4 v3, 0x0
 
-    if-eqz v2, :cond_1f5
+    if-eqz v2, :cond_1e7
 
-    if-eqz v0, :cond_1f5
+    if-eqz v0, :cond_1e7
 
     array-length v2, v0
 
@@ -818,7 +818,7 @@
 
     if-ge v2, v4, :cond_12
 
-    goto/16 :goto_1f5
+    goto/16 :goto_1e7
 
     .line 201
     :cond_12
@@ -848,15 +848,15 @@
 
     aget-wide v7, v6, v2
     :try_end_27
-    .catchall {:try_start_5 .. :try_end_27} :catchall_1f7
+    .catchall {:try_start_5 .. :try_end_27} :catchall_1e9
 
     sub-long v6, p0, v7
 
     const-wide/16 v8, 0x12c
 
-    cmp-long v10, v6, v8
+    cmp-long v6, v6, v8
 
-    if-lez v10, :cond_31
+    if-lez v6, :cond_31
 
     .line 206
     monitor-exit v1
@@ -873,17 +873,17 @@
     .line 211
     const/4 v6, -0x1
 
-    const/4 v7, 0x0
+    move v7, v3
 
-    const/4 v8, -0x1
+    move v8, v6
 
-    const/4 v9, -0x1
+    move v9, v8
 
     :goto_37
     :try_start_37
     sget v10, Lwq/facemask/MaskPose;->count:I
 
-    if-lt v7, v10, :cond_1d9
+    if-lt v7, v10, :cond_1cb
 
     .line 221
     if-ne v8, v6, :cond_46
@@ -896,7 +896,7 @@
 
     move-result v0
     :try_end_44
-    .catchall {:try_start_37 .. :try_end_44} :catchall_1f7
+    .catchall {:try_start_37 .. :try_end_44} :catchall_1e9
 
     monitor-exit v1
 
@@ -912,7 +912,7 @@
 
     const/4 v13, 0x2
 
-    if-ne v9, v6, :cond_120
+    if-ne v9, v6, :cond_119
 
     .line 226
     add-int/lit8 v6, v2, -0x1
@@ -943,23 +943,23 @@
     .line 229
     sget v5, Lwq/facemask/MaskPose;->count:I
 
-    if-lt v5, v13, :cond_117
+    if-lt v5, v13, :cond_110
 
     const-wide/16 v20, 0x10
 
     cmp-long v5, v8, v20
 
-    if-ltz v5, :cond_117
+    if-ltz v5, :cond_110
 
     const-wide/16 v20, 0xb4
 
     cmp-long v5, v8, v20
 
-    if-gez v5, :cond_117
+    if-gez v5, :cond_110
 
     cmp-long v5, v14, v11
 
-    if-lez v5, :cond_117
+    if-lez v5, :cond_110
 
     .line 233
     sget-wide v11, Lwq/facemask/MaskPose;->maxPredictMs:J
@@ -1000,7 +1000,7 @@
 
     sub-float/2addr v9, v11
 
-    mul-float v9, v9, v5
+    mul-float/2addr v9, v5
 
     add-float/2addr v8, v9
 
@@ -1021,7 +1021,7 @@
 
     sub-float/2addr v8, v9
 
-    mul-float v8, v8, v5
+    mul-float/2addr v8, v5
 
     add-float/2addr v3, v8
 
@@ -1042,7 +1042,7 @@
 
     sub-float/2addr v4, v8
 
-    mul-float v4, v4, v5
+    mul-float/2addr v4, v5
 
     add-float/2addr v3, v4
 
@@ -1063,7 +1063,7 @@
 
     sub-float/2addr v4, v8
 
-    mul-float v4, v4, v5
+    mul-float/2addr v4, v5
 
     add-float/2addr v3, v4
 
@@ -1084,7 +1084,7 @@
 
     sub-float/2addr v4, v8
 
-    mul-float v4, v4, v5
+    mul-float/2addr v4, v5
 
     add-float/2addr v3, v4
 
@@ -1105,7 +1105,7 @@
 
     sub-float/2addr v4, v7
 
-    mul-float v4, v4, v5
+    mul-float/2addr v4, v5
 
     add-float/2addr v3, v4
 
@@ -1128,7 +1128,7 @@
 
     sub-float/2addr v2, v4
 
-    mul-float v2, v2, v5
+    mul-float/2addr v2, v5
 
     add-float/2addr v3, v2
 
@@ -1143,61 +1143,61 @@
 
     cmpg-float v3, v3, v4
 
-    if-gez v3, :cond_111
+    if-gez v3, :cond_10a
 
     .line 245
     aput v4, v0, v2
 
     .line 247
-    :cond_111
+    :cond_10a
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_115
-    .catchall {:try_start_51 .. :try_end_115} :catchall_1f7
+    :try_end_10e
+    .catchall {:try_start_51 .. :try_end_10e} :catchall_1e9
 
     monitor-exit v1
 
     return v0
 
     .line 249
-    :cond_117
-    :try_start_117
+    :cond_110
+    :try_start_110
     invoke-static {v2, v0}, Lwq/facemask/MaskPose;->copy(I[F)V
 
     .line 250
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_11e
-    .catchall {:try_start_117 .. :try_end_11e} :catchall_1f7
+    :try_end_117
+    .catchall {:try_start_110 .. :try_end_117} :catchall_1e9
 
     monitor-exit v1
 
     return v0
 
     .line 252
-    :cond_120
-    if-ne v8, v9, :cond_12b
+    :cond_119
+    if-ne v8, v9, :cond_124
 
     .line 253
-    :try_start_122
+    :try_start_11b
     invoke-static {v8, v0}, Lwq/facemask/MaskPose;->copy(I[F)V
 
     .line 254
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_129
-    .catchall {:try_start_122 .. :try_end_129} :catchall_1f7
+    :try_end_122
+    .catchall {:try_start_11b .. :try_end_122} :catchall_1e9
 
     monitor-exit v1
 
     return v0
 
     .line 257
-    :cond_12b
-    :try_start_12b
+    :cond_124
+    :try_start_124
     sget-object v2, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v5, v2, v9
@@ -1211,7 +1211,7 @@
     .line 258
     cmp-long v2, v5, v11
 
-    if-lez v2, :cond_142
+    if-lez v2, :cond_13b
 
     sget-object v2, Lwq/facemask/MaskPose;->TIME:[J
 
@@ -1225,43 +1225,43 @@
 
     div-float/2addr v2, v5
 
-    goto :goto_143
+    goto :goto_13c
 
-    :cond_142
+    :cond_13b
     const/4 v2, 0x0
 
     .line 259
-    :goto_143
+    :goto_13c
     const/4 v5, 0x0
 
     cmpg-float v6, v2, v5
 
-    if-gez v6, :cond_14b
+    if-gez v6, :cond_144
 
     .line 260
     nop
 
     .line 261
-    const/4 v15, 0x0
+    move v15, v5
 
-    goto :goto_153
+    goto :goto_14c
 
-    :cond_14b
+    :cond_144
     const/high16 v15, 0x3f800000    # 1.0f
 
     cmpl-float v5, v2, v15
 
-    if-lez v5, :cond_152
+    if-lez v5, :cond_14b
 
     .line 262
-    goto :goto_153
+    goto :goto_14c
 
     .line 261
-    :cond_152
+    :cond_14b
     move v15, v2
 
     .line 264
-    :goto_153
+    :goto_14c
     sget-object v2, Lwq/facemask/MaskPose;->CX:[F
 
     aget v2, v2, v8
@@ -1276,7 +1276,7 @@
 
     sub-float/2addr v5, v6
 
-    mul-float v5, v5, v15
+    mul-float/2addr v5, v15
 
     add-float/2addr v2, v5
 
@@ -1297,7 +1297,7 @@
 
     sub-float/2addr v3, v5
 
-    mul-float v3, v3, v15
+    mul-float/2addr v3, v15
 
     add-float/2addr v2, v3
 
@@ -1318,7 +1318,7 @@
 
     sub-float/2addr v3, v4
 
-    mul-float v3, v3, v15
+    mul-float/2addr v3, v15
 
     add-float/2addr v2, v3
 
@@ -1339,7 +1339,7 @@
 
     sub-float/2addr v3, v4
 
-    mul-float v3, v3, v15
+    mul-float/2addr v3, v15
 
     add-float/2addr v2, v3
 
@@ -1360,7 +1360,7 @@
 
     sub-float/2addr v3, v4
 
-    mul-float v3, v3, v15
+    mul-float/2addr v3, v15
 
     add-float/2addr v2, v3
 
@@ -1381,7 +1381,7 @@
 
     sub-float/2addr v3, v4
 
-    mul-float v3, v3, v15
+    mul-float/2addr v3, v15
 
     add-float/2addr v2, v3
 
@@ -1404,7 +1404,7 @@
 
     sub-float/2addr v3, v4
 
-    mul-float v3, v3, v15
+    mul-float/2addr v3, v15
 
     add-float/2addr v2, v3
 
@@ -1416,18 +1416,18 @@
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_1d7
-    .catchall {:try_start_12b .. :try_end_1d7} :catchall_1f7
+    :try_end_1c9
+    .catchall {:try_start_124 .. :try_end_1c9} :catchall_1e9
 
     monitor-exit v1
 
     return v0
 
     .line 212
-    :cond_1d9
+    :cond_1cb
     add-int v10, v5, v7
 
-    :try_start_1db
+    :try_start_1cd
     rem-int/lit8 v10, v10, 0x8
 
     .line 213
@@ -1437,43 +1437,43 @@
 
     cmp-long v11, v12, p0
 
-    if-gtz v11, :cond_1e6
+    if-gtz v11, :cond_1d8
 
     .line 214
     move v8, v10
 
     .line 216
-    :cond_1e6
+    :cond_1d8
     sget-object v11, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v12, v11, v10
-    :try_end_1ea
-    .catchall {:try_start_1db .. :try_end_1ea} :catchall_1f7
+    :try_end_1dc
+    .catchall {:try_start_1cd .. :try_end_1dc} :catchall_1e9
 
     cmp-long v11, v12, p0
 
-    if-ltz v11, :cond_1f1
+    if-ltz v11, :cond_1e3
 
-    if-ne v9, v6, :cond_1f1
+    if-ne v9, v6, :cond_1e3
 
     .line 217
     move v9, v10
 
     .line 211
-    :cond_1f1
+    :cond_1e3
     add-int/lit8 v7, v7, 0x1
 
     goto/16 :goto_37
 
     .line 199
-    :cond_1f5
-    :goto_1f5
+    :cond_1e7
+    :goto_1e7
     monitor-exit v1
 
     return v3
 
     .line 197
-    :catchall_1f7
+    :catchall_1e9
     move-exception v0
 
     monitor-exit v1

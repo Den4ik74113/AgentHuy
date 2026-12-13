@@ -52,85 +52,85 @@
 .method constructor <init>(Lwq/facemask/FaceBackend$Result;Lwq/facemask/MpFastBackend$FastSample;II)V
     .registers 6
 
-    .line 708
+    .line 770
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 709
+    .line 771
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->lx:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->heavyLx:F
 
-    .line 710
+    .line 772
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->ly:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->heavyLy:F
 
-    .line 711
+    .line 773
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->rx:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->heavyRx:F
 
-    .line 712
+    .line 774
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->ry:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->heavyRy:F
 
-    .line 713
+    .line 775
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->roll:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->heavyRoll:F
 
-    .line 714
+    .line 776
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->hw:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->heavyHw:F
 
-    .line 715
+    .line 777
     iget v0, p1, Lwq/facemask/FaceBackend$Result;->yaw:F
 
     iput v0, p0, Lwq/facemask/MpFastBackend$Anchor;->yaw:F
 
-    .line 716
+    .line 778
     iget p1, p1, Lwq/facemask/FaceBackend$Result;->pitch:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->pitch:F
 
-    .line 717
+    .line 779
     iget p1, p2, Lwq/facemask/MpFastBackend$FastSample;->lx:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->fastLx:F
 
-    .line 718
+    .line 780
     iget p1, p2, Lwq/facemask/MpFastBackend$FastSample;->ly:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->fastLy:F
 
-    .line 719
+    .line 781
     iget p1, p2, Lwq/facemask/MpFastBackend$FastSample;->rx:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->fastRx:F
 
-    .line 720
+    .line 782
     iget p1, p2, Lwq/facemask/MpFastBackend$FastSample;->ry:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->fastRy:F
 
-    .line 721
+    .line 783
     iget p1, p2, Lwq/facemask/MpFastBackend$FastSample;->roll:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->fastRoll:F
 
-    .line 722
+    .line 784
     iget p1, p2, Lwq/facemask/MpFastBackend$FastSample;->dist:F
 
     iput p1, p0, Lwq/facemask/MpFastBackend$Anchor;->fastDist:F
 
-    .line 723
+    .line 785
     iput p3, p0, Lwq/facemask/MpFastBackend$Anchor;->outW:I
 
-    .line 724
+    .line 786
     iput p4, p0, Lwq/facemask/MpFastBackend$Anchor;->outH:I
 
-    .line 725
+    .line 787
     return-void
 .end method
