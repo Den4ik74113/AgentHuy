@@ -27,15 +27,15 @@
 .method constructor <init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
     .registers 3
 
-    .line 268
+    .line 306
     iput-object p1, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 269
+    .line 307
     iput-object p2, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
-    .line 270
+    .line 308
     return-void
 .end method
 
@@ -44,14 +44,14 @@
 .method public run()V
     .registers 3
 
-    .line 274
+    .line 312
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v1, 0x0
 
-    invoke-static {v0, v1}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;Z)V
+    invoke-static {v0, v1}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;Z)V
 
-    .line 275
+    .line 313
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
@@ -73,12 +73,12 @@
 
     goto :goto_25
 
-    .line 278
+    .line 316
     :cond_19
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$9(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
 
     move-result-object v0
 
@@ -86,10 +86,10 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 279
+    .line 317
     return-void
 
-    .line 276
+    .line 314
     :cond_25
     :goto_25
     return-void

@@ -10,6 +10,11 @@ public class MaskEngine {
         return null;
     }
 
+    public void renderAt(int[] rgba, int width, int height,
+                         float cx, float cy, float hw,
+                         float roll, float yaw, float pitch, float time) {
+    }
+
     public void close() {
     }
 }

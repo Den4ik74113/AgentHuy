@@ -34,7 +34,7 @@ public final class LivePreview implements Runnable {
 
     private static final String TAG = "facemask-preview";
     private static final int SIZE = 192;
-    private static final int INTERVAL_MS = 66;
+    private static final int INTERVAL_MS = 50;
 
     private static LivePreview current;
 
@@ -42,7 +42,7 @@ public final class LivePreview implements Runnable {
     private final ViewGroup parent;
     private final ImageView view;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final ArrayBlockingQueue<Bitmap> queue = new ArrayBlockingQueue<Bitmap>(1);
+    private final ArrayBlockingQueue<Frame> queue = new ArrayBlockingQueue<Frame>(1);
     private final String config;
     private final Thread worker;
     private final Bitmap[] buffers = new Bitmap[2];
@@ -52,10 +52,14 @@ public final class LivePreview implements Runnable {
     private volatile boolean busy;
     private int bufferIndex;
     private boolean logged;
+    private long processed;
+    private long lastStatsMs;
+    private long lastStampMs;
 
     private LivePreview(TextureView textureView, ViewGroup fallback, String cfg) {
         texture = textureView;
         config = cfg;
+        MaskPose.configure(SIZE, cfg);
         ViewGroup actual = null;
         if (textureView.getParent() instanceof ViewGroup) {
             actual = (ViewGroup) textureView.getParent();
@@ -116,6 +120,7 @@ public final class LivePreview implements Runnable {
 
     private void shutdown() {
         running = false;
+        MaskPose.clear();
         ui.removeCallbacks(this);
         queue.clear();
         worker.interrupt();
@@ -147,10 +152,12 @@ public final class LivePreview implements Runnable {
         }
         if (!logged) {
             logged = true;
-            Log.i(TAG, "overlay parent=" + parent.getClass().getName()
+            String line = "preview: parent=" + parent.getClass().getName()
                     + " parentSize=" + parent.getWidth() + "x" + parent.getHeight()
                     + " textureSize=" + texture.getWidth() + "x" + texture.getHeight()
-                    + " sample=" + SIZE);
+                    + " sample=" + SIZE + " interval=" + INTERVAL_MS + "ms";
+            Log.i(TAG, line);
+            Diag.log(line);
         }
         if (!busy && engine != null) {
             Bitmap target = buffers[bufferIndex];
@@ -173,7 +180,7 @@ public final class LivePreview implements Runnable {
                 Log.e(TAG, "sample", t);
             }
             if (ok) {
-                if (queue.offer(target)) {
+                if (queue.offer(new Frame(target, SystemClock.uptimeMillis()))) {
                     busy = true;
                 }
             }
@@ -186,6 +193,16 @@ public final class LivePreview implements Runnable {
         paint.setFilterBitmap(true);
         paint.setDither(true);
         return paint;
+    }
+
+    private static final class Frame {
+        final Bitmap bitmap;
+        final long stampMs;
+
+        Frame(Bitmap bitmap, long stampMs) {
+            this.bitmap = bitmap;
+            this.stampMs = stampMs;
+        }
     }
 
     private final class Worker implements Runnable {
@@ -205,26 +222,47 @@ public final class LivePreview implements Runnable {
                 }
                 engine = local;
                 while (running) {
-                    Bitmap frame;
+                    Frame item;
                     try {
-                        frame = queue.poll(200, TimeUnit.MILLISECONDS);
+                        item = queue.poll(200, TimeUnit.MILLISECONDS);
                     } catch (InterruptedException e) {
                         break;
                     }
-                    if (frame == null) {
+                    if (item == null) {
                         continue;
                     }
                     if (!running) {
                         break;
                     }
+                    Bitmap frame = item.bitmap;
+                    long began = SystemClock.uptimeMillis();
                     try {
                         frame.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
-                        float timestamp = (SystemClock.uptimeMillis() - startMs) / 1000f;
-                        local.process(pixels, SIZE, SIZE, timestamp);
+                        float timestamp = (item.stampMs - startMs) / 1000f;
+                        FaceTracker.Pose pose = local.process(pixels, SIZE, SIZE, timestamp);
                         frame.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
+                        if (pose != null) {
+                            MaskPose.publish(pose.cx, pose.cy, pose.hw,
+                                    pose.roll, pose.yaw, pose.pitch,
+                                    pose.fade, item.stampMs);
+                        } else {
+                            MaskPose.clear();
+                        }
                         ui.post(new Show(frame));
+                        processed++;
+                        lastStampMs = item.stampMs;
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastStatsMs >= 2000) {
+                            lastStatsMs = now;
+                            String line = "preview: poses=" + processed
+                                    + " process=" + (now - began) + "ms"
+                                    + " age=" + (now - item.stampMs) + "ms";
+                            Log.i(TAG, line);
+                            Diag.log(line);
+                        }
                     } catch (Throwable t) {
                         Log.e(TAG, "process", t);
+                        Diag.log("preview: process " + t);
                         ui.post(new Show(null));
                     }
                 }

@@ -1,0 +1,178 @@
+package wq.facemask;
+
+/**
+ * Latest face pose from the live preview, shared with the encoder overlay.
+ *
+ * <p>The preview engine works on a square sample (192x192 by default).  Its
+ * returned pose is already anchored and smoothed, so the encoder only has to
+ * scale the coordinates to its own square frame.  A short history is kept to
+ * hide the sampling interval: the encoder runs at 30 fps while the preview
+ * produces a pose roughly every 50-66 ms.</p>
+ */
+public final class MaskPose {
+
+    private static final int CAP = 8;
+    private static final float[] CX = new float[CAP];
+    private static final float[] CY = new float[CAP];
+    private static final float[] HW = new float[CAP];
+    private static final float[] ROLL = new float[CAP];
+    private static final float[] YAW = new float[CAP];
+    private static final float[] PITCH = new float[CAP];
+    private static final float[] FADE = new float[CAP];
+    private static final long[] TIME = new long[CAP];
+
+    private static int count;
+    private static int head;
+    private static int source = 192;
+    private static long originMs = android.os.SystemClock.uptimeMillis();
+    private static String config = "";
+    private static int drawablePublished;
+    private static volatile int version;
+
+    private MaskPose() {
+    }
+
+    public static synchronized void configure(int sourceSize, String cfg) {
+        source = sourceSize > 0 ? sourceSize : 192;
+        config = cfg != null ? cfg : "";
+        originMs = android.os.SystemClock.uptimeMillis();
+        count = 0;
+        head = 0;
+        drawablePublished = 0;
+        version = 0;
+    }
+
+    public static synchronized String config() {
+        return config;
+    }
+
+    public static synchronized int sourceSize() {
+        return source;
+    }
+
+    public static synchronized int version() {
+        return version;
+    }
+
+    /** Number of published poses that actually carried a visible mask. */
+    public static synchronized int drawablePublished() {
+        return drawablePublished;
+    }
+
+    public static synchronized float animationTime() {
+        return (android.os.SystemClock.uptimeMillis() - originMs) / 1000.0f;
+    }
+
+    /** Drops the history so the encoder stops drawing the previous pose. */
+    public static synchronized void clear() {
+        count = 0;
+        head = 0;
+        version++;
+    }
+
+    public static synchronized void publish(float cx, float cy, float hw,
+                                            float roll, float yaw, float pitch,
+                                            float fade, long stampMs) {
+        int i = head;
+        CX[i] = cx;
+        CY[i] = cy;
+        HW[i] = hw;
+        ROLL[i] = roll;
+        YAW[i] = yaw;
+        PITCH[i] = pitch;
+        FADE[i] = fade;
+        TIME[i] = stampMs;
+        head = (head + 1) % CAP;
+        if (count < CAP) {
+            count++;
+        }
+        if (hw > 1.0f && fade > 0.001f) {
+            drawablePublished++;
+        }
+        version++;
+    }
+
+    /**
+     * Fills {@code out} with cx, cy, hw, roll, yaw, pitch, fade.
+     * Returns 1 when the pose can be drawn, 0 otherwise.
+     */
+    public static synchronized int sample(long nowMs, float[] out) {
+        if (count == 0 || out == null || out.length < 7) {
+            return 0;
+        }
+        int newest = (head - 1 + CAP) % CAP;
+        int oldest = (head - count + CAP) % CAP;
+
+        int before = -1;
+        int after = -1;
+        for (int k = 0; k < count; k++) {
+            int idx = (oldest + k) % CAP;
+            if (TIME[idx] <= nowMs) {
+                before = idx;
+            }
+            if (TIME[idx] >= nowMs && after == -1) {
+                after = idx;
+            }
+        }
+
+        if (before == -1) {
+            copy(oldest, out);
+            return drawable(out) ? 1 : 0;
+        }
+        if (after == -1) {
+            int prev = (newest - 1 + CAP) % CAP;
+            long dt = TIME[newest] - TIME[prev];
+            long ahead = nowMs - TIME[newest];
+            if (count >= 2 && dt > 0 && dt < 160 && ahead > 0 && ahead <= 60) {
+                float f = ahead / (float) dt;
+                out[0] = CX[newest] + (CX[newest] - CX[prev]) * f;
+                out[1] = CY[newest] + (CY[newest] - CY[prev]) * f;
+                out[2] = HW[newest] + (HW[newest] - HW[prev]) * f;
+                out[3] = ROLL[newest] + (ROLL[newest] - ROLL[prev]) * f;
+                out[4] = YAW[newest] + (YAW[newest] - YAW[prev]) * f;
+                out[5] = PITCH[newest] + (PITCH[newest] - PITCH[prev]) * f;
+                out[6] = FADE[newest] + (FADE[newest] - FADE[prev]) * f;
+                if (out[6] < 0) {
+                    out[6] = 0;
+                }
+                return drawable(out) ? 1 : 0;
+            }
+            copy(newest, out);
+            return drawable(out) ? 1 : 0;
+        }
+        if (before == after) {
+            copy(before, out);
+            return drawable(out) ? 1 : 0;
+        }
+
+        long dt = TIME[after] - TIME[before];
+        float t = dt > 0 ? (nowMs - TIME[before]) / (float) dt : 0.0f;
+        if (t < 0.0f) {
+            t = 0.0f;
+        } else if (t > 1.0f) {
+            t = 1.0f;
+        }
+        out[0] = CX[before] + (CX[after] - CX[before]) * t;
+        out[1] = CY[before] + (CY[after] - CY[before]) * t;
+        out[2] = HW[before] + (HW[after] - HW[before]) * t;
+        out[3] = ROLL[before] + (ROLL[after] - ROLL[before]) * t;
+        out[4] = YAW[before] + (YAW[after] - YAW[before]) * t;
+        out[5] = PITCH[before] + (PITCH[after] - PITCH[before]) * t;
+        out[6] = FADE[before] + (FADE[after] - FADE[before]) * t;
+        return drawable(out) ? 1 : 0;
+    }
+
+    private static void copy(int idx, float[] out) {
+        out[0] = CX[idx];
+        out[1] = CY[idx];
+        out[2] = HW[idx];
+        out[3] = ROLL[idx];
+        out[4] = YAW[idx];
+        out[5] = PITCH[idx];
+        out[6] = FADE[idx];
+    }
+
+    private static boolean drawable(float[] out) {
+        return out[2] > 1.0f && out[6] > 0.001f;
+    }
+}

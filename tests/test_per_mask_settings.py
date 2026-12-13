@@ -111,7 +111,7 @@ def test_video_config_respects_user(plugin):
     assert "detector=auto" in cfg                          # dex сам выберет MediaPipe/LBP
     assert "detectSize=160" in cfg                         # без скрытых ограничений
     assert "aa=2" in cfg
-    assert "cascadeEvery=2" in cfg                         # авто-N: старт с 2
+    assert "cascadeEvery=3" in cfg                         # авто-N: старт с 3
     # выученное значение из прошлого кружка подставляется как есть
     plugin.set_setting("auto_cascade_n", 9)
     cfg = plugin._cfg(video=True)
@@ -136,9 +136,9 @@ def test_video_config_respects_user(plugin):
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe_cpu" in cfg
     assert "cascadeEvery=12" in cfg
-    plugin.set_setting("auto_cascade_n", 0)                # low clamp: min 1
+    plugin.set_setting("auto_cascade_n", 0)                # low clamp: min 3 для авто
     cfg = plugin._cfg(video=True)
-    assert "cascadeEvery=1" in cfg
+    assert "cascadeEvery=3" in cfg
     # значения ограничиваются безопасными диапазонами
     plugin.set_setting("auto_cascade", False)
     plugin.set_setting("detectSize", "999")
@@ -173,6 +173,21 @@ def test_settings_labels_short():
         assert len(name) <= 28, name
 
 
+def test_overlay_settings_defaults(plugin):
+    items = {getattr(it, "key", None): it for it in plugin.create_settings()}
+    assert items["overlay_send"].default is True
+    assert items["overlay_mirror"].default is False
+
+
+def test_camera_allowed_respects_settings(plugin):
+    plugin._front = True
+    assert plugin._camera_allowed(plugin._effective_front())
+    plugin.set_setting("use_front", False)
+    assert not plugin._camera_allowed(plugin._effective_front())
+    plugin.set_setting("swap_cameras", True)               # теперь это задняя
+    assert plugin._camera_allowed(plugin._effective_front())
+
+
 def test_preview_uses_video_cadence(plugin):
     plugin.set_setting("detector_idx", 0)
     plugin.set_setting("auto_cascade", True)
@@ -181,4 +196,4 @@ def test_preview_uses_video_cadence(plugin):
     cfg = plugin._cfg(extra="detector=mediapipe_cpu_live", video=True)
     assert "detector=mediapipe_cpu_live" in cfg
     assert "aa=2" in cfg
-    assert "cascadeEvery=2" in cfg
+    assert "cascadeEvery=3" in cfg

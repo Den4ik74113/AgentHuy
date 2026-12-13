@@ -1,0 +1,38 @@
+.class final Lwq/facemask/LivePreview$Frame;
+.super Ljava/lang/Object;
+.source "LivePreview.java"
+
+
+# annotations
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lwq/facemask/LivePreview;
+.end annotation
+
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x1a
+    name = "Frame"
+.end annotation
+
+
+# instance fields
+.field final bitmap:Landroid/graphics/Bitmap;
+
+.field final stampMs:J
+
+
+# direct methods
+.method constructor <init>(Landroid/graphics/Bitmap;J)V
+    .registers 4
+
+    .line 202
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 203
+    iput-object p1, p0, Lwq/facemask/LivePreview$Frame;->bitmap:Landroid/graphics/Bitmap;
+
+    .line 204
+    iput-wide p2, p0, Lwq/facemask/LivePreview$Frame;->stampMs:J
+
+    .line 205
+    return-void
+.end method

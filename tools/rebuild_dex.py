@@ -37,10 +37,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.10.0"
-NEW_VERSION = "1.10.1"
-OLD_DEX_VERSION = "2.6"
-NEW_DEX_VERSION = "2.7"
+OLD_VERSION = "1.10.1"
+NEW_VERSION = "1.10.2"
+OLD_DEX_VERSION = "2.7"
+NEW_DEX_VERSION = "2.8"
 
 
 def fail(msg):
@@ -345,7 +345,7 @@ def update_test_blobs(text, raw):
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: two-stage MediaPipe + matching live preview'
+        '    assert fm.DEX_VERSION == "%s"  # dex: two-stage MediaPipe + encoder mask overlay'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text, count = pattern.subn(lambda m: new, text, count=1)
@@ -385,9 +385,11 @@ def main():
     java(args.tools, "org.jf.baksmali.Main", ["d", str(old_dex), "-o", str(smali_dir)])
 
     # 1.10.0 embedded the old AsyncBackend wrapper; Entry no longer references
-    # it and it must not stay in the dex as dead, broken code.
-    for stale in (smali_dir / "wq" / "facemask").glob("AsyncBackend*.smali"):
-        stale.unlink()
+    # it and it must not stay in the dex as dead, broken code.  The preview no
+    # longer has the old Detach inner class either.
+    for pattern in ("AsyncBackend*.smali", "LivePreview$Detach.smali"):
+        for stale in (smali_dir / "wq" / "facemask").glob(pattern):
+            stale.unlink()
 
     # Hand-written/decompiled helper classes (MpFastBackend, LivePreview).
     if EXTRA_SMALI.is_dir():
