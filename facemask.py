@@ -17,13 +17,13 @@ from base_plugin import BasePlugin, MethodHook
 from ui.settings import Header, Switch, Input, Selector, Divider, Text
 from ui.bulletin import BulletinHelper
 from android_utils import run_on_ui_thread, log
-from java import jclass
+from java import jboolean, jclass, jdouble, jfloat, jint, jlong
 
 __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.10.5"
+__version__ = "1.10.6"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -6332,12 +6332,12 @@ class FaceMaskPlugin(BasePlugin):
             w = int(param.args[0])
             h = int(param.args[1])
             mirror = bool(self.get_setting("overlay_mirror", False))
-            # Method.invoke takes an Object[]: box primitives explicitly so
-            # reflection does not have to guess Integer vs Boolean.
-            Int = jclass("java.lang.Integer")
-            Bool = jclass("java.lang.Boolean")
+            # java.jint/jboolean keep the primitive type through Chaquopy's
+            # conversion.  Integer.valueOf() is unboxed back to a Python int,
+            # and Method.invoke then boxes a plain int as Long, which does
+            # not match the Java `int` parameter.
             self._overlay_configure.invoke(
-                None, Int.valueOf(w), Int.valueOf(h), cfg, Bool.valueOf(mirror))
+                None, jint(w), jint(h), cfg, jboolean(mirror))
             self._overlay_used = True
             self._log("overlay: включён %dx%d, камера=%s, mirror=%s" % (
                 w, h, {True: "front", False: "back", None: "?"}[front], mirror))
@@ -6549,16 +6549,18 @@ class FaceMaskPlugin(BasePlugin):
 
     def _box(self, tname, v):
         try:
+            # The java.j* wrappers are essential: Integer.valueOf() returns a
+            # Python int, which Chaquopy would box as Long for Method.invoke.
             if tname in ("long", "java.lang.Long"):
-                return jclass("java.lang.Long").valueOf(int(v))
+                return jlong(int(v))
             if tname in ("int", "java.lang.Integer"):
-                return jclass("java.lang.Integer").valueOf(int(v))
+                return jint(int(v))
             if tname in ("boolean", "java.lang.Boolean"):
-                return jclass("java.lang.Boolean").valueOf(bool(v))
+                return jboolean(bool(v))
             if tname in ("float", "java.lang.Float"):
-                return jclass("java.lang.Float").valueOf(float(v))
+                return jfloat(float(v))
             if tname in ("double", "java.lang.Double"):
-                return jclass("java.lang.Double").valueOf(float(v))
+                return jdouble(float(v))
         except Exception:
             self._log("боксинг %s не удался: %s" % (tname, traceback.format_exc()[-200:]))
         return v

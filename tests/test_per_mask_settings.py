@@ -227,21 +227,8 @@ def test_overlay_class_finds_methods_without_primitive_classes(plugin):
     assert stats == "overlay on"
 
 
-def test_encoder_surface_boxes_primitive_args(plugin, monkeypatch):
+def test_encoder_surface_uses_primitive_wrappers(plugin):
     calls = {}
-
-    class _Integer:
-        @staticmethod
-        def valueOf(v):
-            return ("int", v)
-
-    class _Boolean:
-        @staticmethod
-        def valueOf(v):
-            return ("bool", v)
-
-    monkeypatch.setattr(fm, "jclass", lambda name: _Integer
-                        if name.endswith("Integer") else _Boolean)
 
     class _Method:
         def invoke(self, obj, *args):
@@ -261,10 +248,26 @@ def test_encoder_surface_boxes_primitive_args(plugin, monkeypatch):
 
     assert plugin._overlay_used is True
     args = calls["args"]
-    assert args[0] == ("int", 720)
-    assert args[1] == ("int", 720)
+    # jint/jboolean, not Integer/Long: Chaquopy keeps the primitive type.
+    assert (args[0].sig, args[0].value) == ("I", 720)
+    assert (args[1].sig, args[1].value) == ("I", 720)
     assert args[2] == "mask=cat"
-    assert args[3] == ("bool", False)          # overlay_mirror по умолчанию выключен
+    assert (args[3].sig, args[3].value) == ("Z", False)  # overlay_mirror выключен
+
+
+def test_box_uses_primitive_wrappers(plugin):
+    cases = {
+        "int": ("I", 7),
+        "java.lang.Integer": ("I", 7),
+        "long": ("J", 8),
+        "boolean": ("Z", True),
+        "float": ("F", 1.5),
+        "double": ("D", 2.5),
+    }
+    for tname, (sig, value) in cases.items():
+        boxed = plugin._box(tname, value)
+        assert (boxed.sig, boxed.value) == (sig, value)
+    assert plugin._box("java.lang.String", "x") == "x"
 
 
 def test_resend_prefers_cached_method(plugin, monkeypatch):

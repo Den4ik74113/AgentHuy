@@ -44,12 +44,21 @@ def _jclass(name):
     raise RuntimeError("Android недоступен в тестах: " + name)
 
 
+class _Prim:
+    def __init__(self, value, sig):
+        self.value = value
+        self.sig = sig
+
+
 _mod("base_plugin", BasePlugin=_FakeBasePlugin, MethodHook=_FakeMethodHook)
 _ui = _mod("ui")
 _ui.settings = _mod("ui.settings", Header=_UI, Switch=_UI, Input=_UI, Selector=_UI, Divider=_UI, Text=_UI)
 _ui.bulletin = _mod("ui.bulletin", BulletinHelper=types.SimpleNamespace(show_info=lambda *a: None, show_error=lambda *a: None))
 _mod("android_utils", run_on_ui_thread=lambda fn: fn(), log=lambda *a: None)
-_mod("java", jclass=_jclass, jarray=lambda *a: None, jbyte=None, dynamic_proxy=lambda *a: object)
+_mod("java", jclass=_jclass, jarray=lambda *a: None, jbyte=None,
+     jint=lambda v: _Prim(v, "I"), jboolean=lambda v: _Prim(v, "Z"),
+     jlong=lambda v: _Prim(v, "J"), jfloat=lambda v: _Prim(v, "F"),
+     jdouble=lambda v: _Prim(v, "D"), dynamic_proxy=lambda *a: object)
 _mod("client_utils", get_last_fragment=lambda: None)
 
 _spec = importlib.util.spec_from_file_location("facemask", ROOT / "facemask.py")
