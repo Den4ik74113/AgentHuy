@@ -94,33 +94,24 @@ def test_detector_presets_and_guide_removed(plugin):
 
 
 def test_video_config_respects_user(plugin):
-    plugin.set_setting("detector_idx", 0)                  # hybrid
+    plugin.set_setting("detector_idx", 0)
     plugin.set_setting("aa", "2")
-    plugin.set_setting("ovCap", "160")
-    plugin.set_setting("ovEvery", "2")
     plugin.set_setting("ovRefresh", "40")
     cfg = plugin._cfg(video=True)
-    assert "detector=mediapipe_hybrid" in cfg
-    assert "aa=2" in cfg and "ovCap=160" in cfg
-    assert "ovEvery=2" in cfg and "ovRefresh=40" in cfg
-    # Удалённые legacy-поля больше не попадают в конфиг dex.
-    for legacy in ("detectSize=", "cascadeEvery=", "sensitivity=", "cascade="):
-        assert legacy not in cfg
-    # detector выбирается строго из нового списка
-    plugin.set_setting("detector_idx", 1)
-    cfg = plugin._cfg(video=True)
     assert "detector=mediapipe_cpu" in cfg
-    # Out-of-range persisted values fall back to the hybrid detector.
+    assert "aa=2" in cfg and "ovRefresh=40" in cfg
+    # Удалённые legacy-поля больше не попадают в конфиг dex.
+    for legacy in ("detectSize=", "cascadeEvery=", "sensitivity=", "cascade=",
+                   "ovCap=", "ovEvery=", "ovHeavy="):
+        assert legacy not in cfg
+    # Любое persisted-значение списка сводится к единственному детектору.
     plugin.set_setting("detector_idx", 9)
-    assert "detector=mediapipe_hybrid" in plugin._cfg(video=True)
+    assert "detector=mediapipe_cpu" in plugin._cfg(video=True)
     # значения ограничиваются безопасными диапазонами
     plugin.set_setting("aa", "0")
-    plugin.set_setting("ovCap", "999")
-    plugin.set_setting("ovEvery", "99")
     plugin.set_setting("ovRefresh", "999")
     cfg = plugin._cfg(video=True)
-    assert "aa=1" in cfg and "ovCap=384" in cfg
-    assert "ovEvery=4" in cfg and "ovRefresh=100" in cfg
+    assert "aa=1" in cfg and "ovRefresh=100" in cfg
     # per-mask числовые параметры тоже не ломают конфиг
     plugin.set_setting(plugin._pk("scale"), "99")
     assert "scale=5" in plugin._cfg()
@@ -245,9 +236,8 @@ def test_encoder_surface_uses_primitive_wrappers(plugin):
     # jint, not Integer/Long: Chaquopy keeps the primitive type.
     assert (args[0].sig, args[0].value) == ("I", 720)
     assert (args[1].sig, args[1].value) == ("I", 720)
-    # The overlay appends the encoder tracker's heavy-landmark cadence.
-    assert args[2].startswith("mask=cat")
-    assert ";ovHeavy=" in args[2]
+    # The overlay uses the preview config verbatim: same poses, same mask.
+    assert args[2] == "mask=cat"
     assert len(args) == 3                                # mirror parameter removed
     assert calls["gate"][0].value is True
 
@@ -321,10 +311,9 @@ def test_preview_presets_are_sane():
     intervals = [p[2] for p in fm.PREVIEW_PRESETS]
     assert sizes == sorted(sizes)
     assert intervals == sorted(intervals, reverse=True)
-    for _label, size, interval, heavy in fm.PREVIEW_PRESETS:
+    for _label, size, interval in fm.PREVIEW_PRESETS:
         assert 160 <= size <= 384
         assert 28 <= interval <= 100
-        assert 1 <= heavy <= 6
 
 
 def test_reset_overlay_does_not_load_helper(plugin):
@@ -530,16 +519,15 @@ def test_live_preview_entry_and_page_order(plugin):
 def test_preview_uses_video_cadence(plugin):
     plugin.set_setting("detector_idx", 0)
     plugin.set_setting("aa", "2")
-    plugin.set_setting("ovCap", "256")
-    cfg = plugin._cfg(extra="detector=mediapipe_hybrid_live", video=True)
-    assert "detector=mediapipe_hybrid_live" in cfg
+    cfg = plugin._cfg(video=True)
+    assert "detector=mediapipe_cpu" in cfg
     assert "aa=2" in cfg
-    assert "ovCap=256" in cfg
     assert "cascadeEvery=" not in cfg
+    assert "ovCap=" not in cfg and "ovEvery=" not in cfg
     # Extra-параметры заменяют одноимённые значения, а не дублируют их:
     # парсеры dex расходятся в том, какое вхождение считать главным.
-    cfg = plugin._cfg(extra="detector=mediapipe_cpu;ovCap=160")
-    assert cfg.count("ovCap=") == 1 and "ovCap=160" in cfg
+    cfg = plugin._cfg(extra="detector=mediapipe_cpu;ovRefresh=33")
+    assert cfg.count("ovRefresh=") == 1 and "ovRefresh=33" in cfg
     assert cfg.count("detector=") == 1 and "detector=mediapipe_cpu" in cfg
 
 

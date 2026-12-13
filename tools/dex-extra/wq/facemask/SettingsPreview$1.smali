@@ -25,7 +25,7 @@
 .method constructor <init>(Landroid/view/TextureView;)V
     .registers 2
 
-    .line 57
+    .line 62
     iput-object p1, p0, Lwq/facemask/SettingsPreview$1;->val$view:Landroid/view/TextureView;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +38,12 @@
 .method public onSurfaceTextureAvailable(Landroid/graphics/SurfaceTexture;II)V
     .registers 4
 
-    .line 61
+    .line 66
     const-class p1, Lwq/facemask/SettingsPreview;
 
     monitor-enter p1
 
-    .line 62
+    .line 67
     :try_start_3
     # getter for: Lwq/facemask/SettingsPreview;->texture:Landroid/view/TextureView;
     invoke-static {}, Lwq/facemask/SettingsPreview;->access$0()Landroid/view/TextureView;
@@ -52,24 +52,24 @@
 
     if-nez p2, :cond_b
 
-    .line 63
+    .line 68
     monitor-exit p1
 
     return-void
 
-    .line 65
+    .line 70
     :cond_b
     # invokes: Lwq/facemask/SettingsPreview;->openLocked()Ljava/lang/String;
     invoke-static {}, Lwq/facemask/SettingsPreview;->access$1()Ljava/lang/String;
 
     move-result-object p2
 
-    .line 61
+    .line 66
     monitor-exit p1
     :try_end_10
     .catchall {:try_start_3 .. :try_end_10} :catchall_39
 
-    .line 67
+    .line 72
     if-eqz p2, :cond_38
 
     invoke-virtual {p2}, Ljava/lang/String;->length()I
@@ -78,7 +78,7 @@
 
     if-lez p1, :cond_38
 
-    .line 68
+    .line 73
     new-instance p1, Ljava/lang/StringBuilder;
 
     const-string p3, "settings preview: "
@@ -95,7 +95,7 @@
 
     invoke-static {p1}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 69
+    .line 74
     iget-object p1, p0, Lwq/facemask/SettingsPreview$1;->val$view:Landroid/view/TextureView;
 
     invoke-virtual {p1}, Landroid/view/TextureView;->getContext()Landroid/content/Context;
@@ -110,11 +110,11 @@
 
     invoke-virtual {p1}, Landroid/widget/Toast;->show()V
 
-    .line 71
+    .line 76
     :cond_38
     return-void
 
-    .line 61
+    .line 66
     :catchall_39
     move-exception p2
 
@@ -129,10 +129,10 @@
 .method public onSurfaceTextureDestroyed(Landroid/graphics/SurfaceTexture;)Z
     .registers 2
 
-    .line 79
+    .line 84
     invoke-static {}, Lwq/facemask/SettingsPreview;->stop()V
 
-    .line 80
+    .line 85
     const/4 p1, 0x1
 
     return p1
@@ -141,13 +141,13 @@
 .method public onSurfaceTextureSizeChanged(Landroid/graphics/SurfaceTexture;II)V
     .registers 4
 
-    .line 75
+    .line 80
     return-void
 .end method
 
 .method public onSurfaceTextureUpdated(Landroid/graphics/SurfaceTexture;)V
     .registers 2
 
-    .line 85
+    .line 90
     return-void
 .end method

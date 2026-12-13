@@ -5,12 +5,12 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.TextureView;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -42,6 +42,12 @@ public final class LivePreview implements Runnable {
     private static final int MAX_INTERVAL_MS = 100;
 
     private static LivePreview current;
+    /**
+     * The camera currently shown by Telegram may be disabled in the plugin
+     * settings.  The helper keeps sampling the camera but must not paint a
+     * mask in that case; the gate is updated from switchCamera/setFrontface.
+     */
+    private static volatile boolean cameraAllowed = true;
 
     private final TextureView texture;
     private final ViewGroup parent;
@@ -53,6 +59,18 @@ public final class LivePreview implements Runnable {
     private final int intervalMs;
     private final Thread worker;
     private final Bitmap[] buffers = new Bitmap[2];
+    /** Full TextureView frame, reused for a square center crop. */
+    private Bitmap fullBuffer;
+
+    private final android.view.View.OnLayoutChangeListener layoutListener =
+            new ViewGroup.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(android.view.View v, int left, int top, int right,
+                                           int bottom, int oldLeft, int oldTop, int oldRight,
+                                           int oldBottom) {
+                    layoutSquare();
+                }
+            };
 
     private volatile MaskEngine engine;
     private volatile boolean running = true;
@@ -86,9 +104,17 @@ public final class LivePreview implements Runnable {
         view.setClickable(false);
         view.setFocusable(false);
         view.setAdjustViewBounds(false);
+        view.setVisibility(cameraAllowed ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
         parent.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.bringToFront();
+        // The final round video is a square center crop.  The camera parent is
+        // usually square too, but some exteraGram layouts give it a smaller
+        // height (or the settings dialog is constrained by the screen).  A
+        // MATCH_PARENT ImageView would then squash the square frame vertically;
+        // keep the output square and centered instead.
+        parent.addOnLayoutChangeListener(layoutListener);
+        layoutSquare();
 
         worker = new Thread(new Worker());
         worker.setName("facemask-preview");
@@ -96,13 +122,33 @@ public final class LivePreview implements Runnable {
         worker.start();
     }
 
+    /** Keeps the mask layer square even when the camera parent is not. */
+    private void layoutSquare() {
+        int w = parent.getWidth();
+        int h = parent.getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        int side = Math.min(w, h);
+        ViewGroup.LayoutParams current = view.getLayoutParams();
+        if (current instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) current;
+            if (lp.width == side && lp.height == side && lp.gravity == Gravity.CENTER) {
+                return;
+            }
+            lp.width = side;
+            lp.height = side;
+            lp.gravity = Gravity.CENTER;
+            view.setLayoutParams(lp);
+        }
+    }
+
     /**
      * Returns an empty string on success, otherwise a short error description.
      *
-     * <p>The quality string is "size,interval,heavy": the sample resolution,
-     * the sampling interval in milliseconds and the heavy-landmark refresh
-     * cadence.  All three are plain Strings so Chaquopy never has to pass a
-     * primitive through a reflected call.</p>
+     * <p>The quality string is "size,interval": the sample resolution and the
+     * sampling interval in milliseconds.  Both are plain Strings so Chaquopy
+     * never has to pass a primitive through a reflected call.</p>
      */
     public static synchronized String start(TextureView textureView, ViewGroup container,
                                             String cfg, String quality) {
@@ -118,7 +164,6 @@ public final class LivePreview implements Runnable {
         }
         int size = DEFAULT_SIZE;
         int interval = DEFAULT_INTERVAL_MS;
-        int heavy = 0;
         try {
             if (quality != null) {
                 String[] parts = quality.split(",");
@@ -128,20 +173,18 @@ public final class LivePreview implements Runnable {
                 if (parts.length > 1) {
                     interval = Integer.parseInt(parts[1].trim());
                 }
-                if (parts.length > 2) {
-                    heavy = Integer.parseInt(parts[2].trim());
-                }
+                // A third field from older builds (heavy-landmark cadence) is
+                // intentionally ignored: the single FaceLandmarker path runs
+                // on every processed frame.
             }
         } catch (Throwable t) {
             Log.w(TAG, "bad preview quality '" + quality + "', using defaults", t);
             size = DEFAULT_SIZE;
             interval = DEFAULT_INTERVAL_MS;
-            heavy = 0;
         }
         size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, size));
         interval = Math.max(MIN_INTERVAL_MS, Math.min(MAX_INTERVAL_MS, interval));
         try {
-            MpFastBackend.setLiveLandmarkEvery(heavy);
             LivePreview preview = new LivePreview(textureView, container, cfg, size, interval);
             current = preview;
             preview.ui.post(preview);
@@ -152,6 +195,41 @@ public final class LivePreview implements Runnable {
         }
     }
 
+    /**
+     * Opens or closes the overlay without touching the camera or the tracker.
+     * Called from the settings/UI thread when the active camera changes.
+     */
+    public static void setCameraAllowed(boolean allowed) {
+        cameraAllowed = allowed;
+        final LivePreview preview = current;
+        if (preview == null) {
+            return;
+        }
+        if (!allowed) {
+            MaskPose.clear();
+        }
+        preview.ui.post(new Runnable() {
+            @Override
+            public void run() {
+                preview.applyGate();
+            }
+        });
+    }
+
+    /** Debug tracing of MediaPipe face landmarks. */
+    public static void setTrace(boolean enabled) {
+        LandmarkTrace.setEnabled(enabled);
+    }
+
+    private void applyGate() {
+        if (cameraAllowed) {
+            view.setVisibility(android.view.View.VISIBLE);
+        } else {
+            view.setImageBitmap(null);
+            view.setVisibility(android.view.View.INVISIBLE);
+        }
+    }
+
     public static synchronized void stop() {
         stopLocked();
     }
@@ -159,6 +237,9 @@ public final class LivePreview implements Runnable {
     private static void stopLocked() {
         LivePreview preview = current;
         current = null;
+        // Do not leak a closed gate into the next camera session; the caller
+        // sets it again from the active camera when the preview starts.
+        cameraAllowed = true;
         if (preview != null) {
             preview.shutdown();
         }
@@ -183,8 +264,13 @@ public final class LivePreview implements Runnable {
     }
 
     private void detach() {
+        parent.removeOnLayoutChangeListener(layoutListener);
         view.setImageBitmap(null);
         parent.removeView(view);
+        if (fullBuffer != null) {
+            fullBuffer.recycle();
+            fullBuffer = null;
+        }
     }
 
     @Override
@@ -218,15 +304,29 @@ public final class LivePreview implements Runnable {
             long nowMs = SystemClock.uptimeMillis();
             long frameMs = frameStamp(nowMs);
             try {
-                if (Build.VERSION.SDK_INT >= 24) {
-                    ok = texture.getBitmap(target) != null;
-                } else {
-                    Bitmap full = texture.getBitmap();
-                    if (full != null) {
+                int vw = texture.getWidth();
+                int vh = texture.getHeight();
+                if (vw > 0 && vh > 0) {
+                    if (fullBuffer == null || fullBuffer.getWidth() != vw
+                            || fullBuffer.getHeight() != vh) {
+                        if (fullBuffer != null) {
+                            fullBuffer.recycle();
+                        }
+                        fullBuffer = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+                    }
+                    if (texture.getBitmap(fullBuffer) != null) {
+                        // getBitmap() stretches the view into the requested
+                        // bitmap.  Crop the central square explicitly: the
+                        // encoder also receives a square center crop, and a
+                        // direct square target would otherwise squash the
+                        // image when the camera view is not square.
+                        int side = Math.min(vw, vh);
+                        int left = (vw - side) / 2;
+                        int top = (vh - side) / 2;
                         Canvas canvas = new Canvas(target);
-                        canvas.drawBitmap(full, null, new Rect(0, 0, size, size),
-                                filterPaint());
-                        full.recycle();
+                        canvas.drawBitmap(fullBuffer,
+                                new Rect(left, top, left + side, top + side),
+                                new Rect(0, 0, size, size), filterPaint());
                         ok = true;
                     }
                 }
@@ -247,6 +347,41 @@ public final class LivePreview implements Runnable {
         paint.setFilterBitmap(true);
         paint.setDither(true);
         return paint;
+    }
+
+    private static final Paint TRACE_PAINT = new Paint();
+    private static final Paint TRACE_IRIS_PAINT = new Paint();
+    static {
+        TRACE_PAINT.setAntiAlias(false);
+        TRACE_PAINT.setStyle(Paint.Style.FILL);
+        TRACE_PAINT.setColor(0xFF00E5FF);
+        TRACE_IRIS_PAINT.setAntiAlias(false);
+        TRACE_IRIS_PAINT.setStyle(Paint.Style.FILL);
+        TRACE_IRIS_PAINT.setColor(0xFFFF1744);
+    }
+
+    /**
+     * Debug trace: paints every MediaPipe landmark returned by the last
+     * detector call.  Iris points (468+) are highlighted so a rotated or
+     * mirrored sample is visible immediately.
+     */
+    private void drawTrace(Bitmap bitmap) {
+        float[] points = LandmarkTrace.snapshot();
+        if (points == null || points.length == 0) {
+            return;
+        }
+        Canvas canvas = new Canvas(bitmap);
+        float radius = Math.max(1.25f, size / 128f);
+        for (int i = 0; i + 1 < points.length; i += 2) {
+            int index = i / 2;
+            float x = points[i] * size;
+            float y = points[i + 1] * size;
+            if (x < 0f || y < 0f || x >= size || y >= size) {
+                continue;
+            }
+            canvas.drawCircle(x, y, index >= 468 ? radius * 1.8f : radius,
+                    index >= 468 ? TRACE_IRIS_PAINT : TRACE_PAINT);
+        }
     }
 
     /**
@@ -318,7 +453,10 @@ public final class LivePreview implements Runnable {
             try {
                 Entry.ensureLoader();
                 Config cfg = Config.parse(config);
-                cfg.detector = "mediapipe_hybrid_live";
+                // One detector path: the MediaPipe FaceLandmarker on CPU.
+                // The encoder overlay reuses these poses, so the sent mask is
+                // exactly what the live preview shows.
+                cfg.detector = "mediapipe";
                 local = new MaskEngine(cfg);
                 if (local.lastError != null && !local.lastError.isEmpty()) {
                     throw new IllegalStateException(local.lastError);
@@ -337,6 +475,14 @@ public final class LivePreview implements Runnable {
                     if (!running) {
                         break;
                     }
+                    if (!cameraAllowed) {
+                        // A disabled camera must not show the mask, and its
+                        // poses must not leak into the encoder overlay.
+                        busy = false;
+                        MaskPose.clear();
+                        ui.post(new Show(null));
+                        continue;
+                    }
                     Bitmap frame = item.bitmap;
                     long began = SystemClock.uptimeMillis();
                     try {
@@ -347,6 +493,9 @@ public final class LivePreview implements Runnable {
                         float timestamp = (item.sampleMs - startMs) / 1000f;
                         FaceTracker.Pose pose = local.process(pixels, size, size, timestamp);
                         frame.setPixels(pixels, 0, size, 0, 0, size, size);
+                        if (LandmarkTrace.enabled()) {
+                            drawTrace(frame);
+                        }
                         if (pose != null) {
                             MaskPose.publish(pose.cx, pose.cy, pose.hw,
                                     pose.roll, pose.yaw, pose.pitch,
@@ -419,7 +568,11 @@ public final class LivePreview implements Runnable {
 
         @Override
         public void run() {
-            if (!running || frame == null || frame.isRecycled()) {
+            if (!running) {
+                return;
+            }
+            if (!cameraAllowed || frame == null || frame.isRecycled()) {
+                view.setImageBitmap(null);
                 return;
             }
             view.setImageBitmap(frame);

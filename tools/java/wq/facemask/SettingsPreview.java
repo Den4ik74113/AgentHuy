@@ -31,6 +31,11 @@ public final class SettingsPreview {
     private static String config;
     private static String quality;
     private static boolean liveStarted;
+    /**
+     * Camera1 release is deferred: it can wait for the camera service and used
+     * to keep AlertDialog.dismiss() (and therefore the whole window) blocked.
+     */
+    private static Thread releaseThread;
 
     private SettingsPreview() {
     }
@@ -110,7 +115,7 @@ public final class SettingsPreview {
                 Log.w(TAG, "live preview stop", t);
             }
         }
-        releaseCamera();
+        releaseCameraAsync();
     }
 
     private static String openLocked() {
@@ -118,6 +123,7 @@ public final class SettingsPreview {
         if (view == null || view.getSurfaceTexture() == null) {
             return "camera surface is not ready";
         }
+        waitForRelease();
         Camera opened = null;
         try {
             int id = findFrontCamera();
@@ -148,12 +154,12 @@ public final class SettingsPreview {
             ViewGroup parent = view.getParent() instanceof ViewGroup
                     ? (ViewGroup) view.getParent() : null;
             if (parent == null) {
-                releaseCamera();
+                releaseCameraAsync();
                 return "camera container is missing";
             }
             String err = LivePreview.start(view, parent, config, quality);
             if (err != null && err.length() > 0) {
-                releaseCamera();
+                releaseCameraAsync();
                 return err;
             }
             liveStarted = true;
@@ -162,10 +168,7 @@ public final class SettingsPreview {
             return "";
         } catch (Throwable t) {
             if (opened != null) {
-                try {
-                    opened.release();
-                } catch (Throwable ignored) {
-                }
+                releaseDetached(opened);
             }
             camera = null;
             Log.e(TAG, "open", t);
@@ -226,12 +229,30 @@ public final class SettingsPreview {
         return (info.orientation - degrees + 360) % 360;
     }
 
-    private static void releaseCamera() {
+    /** Releases the active Camera1 session without blocking the UI thread. */
+    private static void releaseCameraAsync() {
         Camera active = camera;
         camera = null;
         if (active == null) {
             return;
         }
+        Thread thread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                releaseDetached(active);
+            }
+        }, "facemask-camera-release");
+        thread.setDaemon(true);
+        releaseThread = thread;
+        thread.start();
+    }
+
+    /**
+     * Camera1 release may wait for the camera service.  This must never run in
+     * AlertDialog.onDismiss(): the dialog closes only after the listener
+     * returns, so a blocked release looked like a frozen window.
+     */
+    private static void releaseDetached(final Camera active) {
         try {
             active.stopPreview();
         } catch (Throwable ignored) {
@@ -239,6 +260,20 @@ public final class SettingsPreview {
         try {
             active.release();
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** Waits briefly for the previous camera before opening a new one. */
+    private static void waitForRelease() {
+        Thread thread = releaseThread;
+        releaseThread = null;
+        if (thread == null || thread == Thread.currentThread()) {
+            return;
+        }
+        try {
+            thread.join(1200);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }

@@ -1,22 +1,19 @@
 # Java helpers for the embedded dex
 
-`MpFastBackend.java`, `LivePreview.java`, `EncoderMaskOverlay.java`,
-`MaskPose.java`, `AudioSync.java`, `Diag.java` and `SettingsPreview.java` are
-the helper classes that are not present in the original decompiled dex (or
+`LivePreview.java`, `EncoderMaskOverlay.java`, `MaskPose.java`,
+`LandmarkTrace.java`, `AudioSync.java`, `Diag.java` and `SettingsPreview.java`
+are the helper classes that are not present in the original decompiled dex (or
 replace patched core classes). Their compiled smali lives in
 `tools/dex-extra/wq/facemask/` and is merged by `tools/rebuild_dex.py`.
 
-`MpFastBackend` has two neural modes. The hybrid mode runs the MediaPipe
-`FaceDetector` from `face_detector.tflite` (bundled inside
-`face_landmarker.task`) on every backend call and refreshes the expensive
-`FaceLandmarker` on its own worker thread; the precise mode runs
-`FaceLandmarker` directly on every frame. The live preview uses the same
-backend, config and anti-aliasing as the final video; it
-only samples Telegram's existing camera `TextureView` instead of opening a
-second camera session. `SettingsPreview` opens a small Camera1 preview for the
-settings dialog and feeds it to the same `LivePreview`; `EncoderMaskOverlay`
-warps the texture on every encoded frame so the mask follows the head between
-worker updates.
+There is one neural path: `MpDetector` runs the MediaPipe `FaceLandmarker` on
+CPU and returns all 478 landmarks; the old hybrid `FaceDetector` stage and
+`MpFastBackend` no longer exist. `LivePreview` samples Telegram's existing
+camera `TextureView` (no second camera session), publishes poses through
+`MaskPose`, and draws the optional landmark trace. `EncoderMaskOverlay` never
+detects a face itself: it renders the mask at the published preview poses and
+warps it on every encoded frame. `SettingsPreview` opens a small Camera1
+preview for the settings dialog and feeds it to the same `LivePreview`.
 
 The stubs under `stubs/` match the public signatures of the real dex classes;
 they exist only to let `ecj` compile the helpers outside Android. In

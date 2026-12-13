@@ -3,12 +3,12 @@
 .source "LivePreview.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Landroid/view/View$OnLayoutChangeListener;
 
 
 # annotations
-.annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lwq/facemask/LivePreview;->shutdown()V
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lwq/facemask/LivePreview;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 176
+    .line 66
     iput-object p1, p0, Lwq/facemask/LivePreview$1;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -35,15 +35,15 @@
 
 
 # virtual methods
-.method public run()V
-    .registers 2
+.method public onLayoutChange(Landroid/view/View;IIIIIIII)V
+    .registers 10
 
-    .line 179
-    iget-object v0, p0, Lwq/facemask/LivePreview$1;->this$0:Lwq/facemask/LivePreview;
+    .line 71
+    iget-object p1, p0, Lwq/facemask/LivePreview$1;->this$0:Lwq/facemask/LivePreview;
 
-    # invokes: Lwq/facemask/LivePreview;->detach()V
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;)V
+    # invokes: Lwq/facemask/LivePreview;->layoutSquare()V
+    invoke-static {p1}, Lwq/facemask/LivePreview;->access$0(Lwq/facemask/LivePreview;)V
 
-    .line 180
+    .line 72
     return-void
 .end method

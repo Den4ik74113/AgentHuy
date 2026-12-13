@@ -22,20 +22,11 @@ public final class MaskPose {
     private static final long PREVIEW_PREDICT_MS = 180;
     private static final float PREVIEW_PREDICT_FACTOR = 4.0f;
     /**
-     * Encoder-frame poses arrive with the encoded frame, so they are much
-     * fresher than preview poses.  Cap the prediction tighter: overshooting a
-     * fast head turn is what made the mask look like it was jittering.
-     */
-    private static final long ENCODER_PREDICT_MS = 100;
-    private static final float ENCODER_PREDICT_FACTOR = 2.0f;
-    /**
      * A short tracking miss must not blank the mask.  Hold the last pose for
      * this long while the detector recovers; after that the mask disappears
      * instead of sticking to a stale face position.
      */
     private static final long HOLD_MS = 300;
-    private static long maxPredictMs = PREVIEW_PREDICT_MS;
-    private static float maxPredictFactor = PREVIEW_PREDICT_FACTOR;
     private static final float[] CX = new float[CAP];
     private static final float[] CY = new float[CAP];
     private static final float[] HW = new float[CAP];
@@ -48,71 +39,20 @@ public final class MaskPose {
     private static int count;
     private static int head;
     private static int source = 192;
-    private static int previewSource = 192;
     private static long originMs = android.os.SystemClock.uptimeMillis();
-    private static String config = "";
     private static int drawablePublished;
     private static volatile int version;
-    /**
-     * When the encoder tracker owns the pose history, preview poses are
-     * ignored: the two sources use different sample sizes and orientations.
-     */
-    private static volatile boolean encoderMode;
 
     private MaskPose() {
     }
 
     public static synchronized void configure(int sourceSize, String cfg) {
-        previewSource = sourceSize > 0 ? sourceSize : 192;
-        if (encoderMode) {
-            // The encoder tracker already fixed the coordinate space.  Keep
-            // the preview's sample size so a later fallback scales correctly.
-            config = cfg != null ? cfg : "";
-            return;
-        }
-        source = previewSource;
-        config = cfg != null ? cfg : "";
+        source = sourceSize > 0 ? sourceSize : 192;
         originMs = android.os.SystemClock.uptimeMillis();
         count = 0;
         head = 0;
         drawablePublished = 0;
         version = 0;
-    }
-
-    /** Switches the history to poses measured on the encoder frame. */
-    public static synchronized void useEncoder(int sourceSize, String cfg) {
-        encoderMode = true;
-        source = sourceSize > 0 ? sourceSize : 224;
-        config = cfg != null ? cfg : "";
-        maxPredictMs = ENCODER_PREDICT_MS;
-        maxPredictFactor = ENCODER_PREDICT_FACTOR;
-        originMs = android.os.SystemClock.uptimeMillis();
-        count = 0;
-        head = 0;
-        drawablePublished = 0;
-        version++;
-    }
-
-    /** Restores preview poses when encoder tracking is unavailable. */
-    public static synchronized void releaseEncoder() {
-        if (!encoderMode) {
-            return;
-        }
-        encoderMode = false;
-        source = previewSource;
-        maxPredictMs = PREVIEW_PREDICT_MS;
-        maxPredictFactor = PREVIEW_PREDICT_FACTOR;
-        count = 0;
-        head = 0;
-        version++;
-    }
-
-    public static synchronized boolean encoderMode() {
-        return encoderMode;
-    }
-
-    public static synchronized String config() {
-        return config;
     }
 
     public static synchronized int sourceSize() {
@@ -134,43 +74,15 @@ public final class MaskPose {
 
     /** Drops the preview history so the encoder stops drawing the old pose. */
     public static synchronized void clear() {
-        if (encoderMode) {
-            return;
-        }
-        clearLocked();
-    }
-
-    /** Encoder tracker variant that is not suppressed by encoderMode. */
-    public static synchronized void clearEncoder() {
-        clearLocked();
-    }
-
-    private static void clearLocked() {
         count = 0;
         head = 0;
         version++;
     }
 
-    /** Preview pose: ignored while encoder-frame tracking is active. */
+    /** Latest preview pose, shared with the encoder overlay. */
     public static synchronized void publish(float cx, float cy, float hw,
                                             float roll, float yaw, float pitch,
                                             float fade, long stampMs) {
-        if (encoderMode) {
-            return;
-        }
-        publishLocked(cx, cy, hw, roll, yaw, pitch, fade, stampMs);
-    }
-
-    /** Encoder-frame pose: always accepted. */
-    public static synchronized void publishEncoder(float cx, float cy, float hw,
-                                                   float roll, float yaw, float pitch,
-                                                   float fade, long stampMs) {
-        publishLocked(cx, cy, hw, roll, yaw, pitch, fade, stampMs);
-    }
-
-    private static void publishLocked(float cx, float cy, float hw,
-                                      float roll, float yaw, float pitch,
-                                      float fade, long stampMs) {
         int i = head;
         CX[i] = cx;
         CY[i] = cy;
@@ -230,9 +142,9 @@ public final class MaskPose {
                 // Extrapolate even when the frame is older than the normal
                 // window: holding the newest pose trails the face, while a
                 // capped prediction at least follows the current motion.
-                float f = Math.min(ahead, maxPredictMs) / (float) dt;
-                if (f > maxPredictFactor) {
-                    f = maxPredictFactor;
+                float f = Math.min(ahead, PREVIEW_PREDICT_MS) / (float) dt;
+                if (f > PREVIEW_PREDICT_FACTOR) {
+                    f = PREVIEW_PREDICT_FACTOR;
                 }
                 out[0] = CX[newest] + (CX[newest] - CX[prev]) * f;
                 out[1] = CY[newest] + (CY[newest] - CY[prev]) * f;

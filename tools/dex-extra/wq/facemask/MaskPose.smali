@@ -10,10 +10,6 @@
 
 .field private static final CY:[F
 
-.field private static final ENCODER_PREDICT_FACTOR:F = 2.0f
-
-.field private static final ENCODER_PREDICT_MS:J = 0x64L
-
 .field private static final FADE:[F
 
 .field private static final HOLD_MS:J = 0x12cL
@@ -32,23 +28,13 @@
 
 .field private static final YAW:[F
 
-.field private static config:Ljava/lang/String;
-
 .field private static count:I
 
 .field private static drawablePublished:I
 
-.field private static volatile encoderMode:Z
-
 .field private static head:I
 
-.field private static maxPredictFactor:F
-
-.field private static maxPredictMs:J
-
 .field private static originMs:J
-
-.field private static previewSource:I
 
 .field private static source:I
 
@@ -59,89 +45,71 @@
 .method static constructor <clinit>()V
     .registers 2
 
-    .line 37
-    const-wide/16 v0, 0xb4
-
-    sput-wide v0, Lwq/facemask/MaskPose;->maxPredictMs:J
-
-    .line 38
-    const/high16 v0, 0x40800000    # 4.0f
-
-    sput v0, Lwq/facemask/MaskPose;->maxPredictFactor:F
-
-    .line 39
+    .line 30
     const/16 v0, 0x8
 
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->CX:[F
 
-    .line 40
+    .line 31
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->CY:[F
 
-    .line 41
+    .line 32
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->HW:[F
 
-    .line 42
+    .line 33
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->ROLL:[F
 
-    .line 43
+    .line 34
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->YAW:[F
 
-    .line 44
+    .line 35
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->PITCH:[F
 
-    .line 45
+    .line 36
     new-array v1, v0, [F
 
     sput-object v1, Lwq/facemask/MaskPose;->FADE:[F
 
-    .line 46
+    .line 37
     new-array v0, v0, [J
 
     sput-object v0, Lwq/facemask/MaskPose;->TIME:[J
 
-    .line 50
+    .line 41
     const/16 v0, 0xc0
 
     sput v0, Lwq/facemask/MaskPose;->source:I
 
-    .line 51
-    sput v0, Lwq/facemask/MaskPose;->previewSource:I
-
-    .line 52
+    .line 42
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
     sput-wide v0, Lwq/facemask/MaskPose;->originMs:J
 
-    .line 53
-    const-string v0, ""
-
-    sput-object v0, Lwq/facemask/MaskPose;->config:Ljava/lang/String;
-
-    .line 60
+    .line 44
     return-void
 .end method
 
 .method private constructor <init>()V
     .registers 1
 
-    .line 62
+    .line 46
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 63
+    .line 47
     return-void
 .end method
 
@@ -152,7 +120,7 @@
 
     monitor-enter v0
 
-    .line 132
+    .line 72
     :try_start_3
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -174,7 +142,7 @@
 
     return v1
 
-    .line 132
+    .line 72
     :catchall_10
     move-exception v1
 
@@ -190,108 +158,31 @@
 
     monitor-enter v0
 
-    .line 137
-    :try_start_3
-    sget-boolean v1, Lwq/facemask/MaskPose;->encoderMode:Z
-    :try_end_5
-    .catchall {:try_start_3 .. :try_end_5} :catchall_e
+    .line 77
+    const/4 v1, 0x0
 
-    if-eqz v1, :cond_9
+    :try_start_4
+    sput v1, Lwq/facemask/MaskPose;->count:I
 
-    .line 138
+    .line 78
+    sput v1, Lwq/facemask/MaskPose;->head:I
+
+    .line 79
+    sget v1, Lwq/facemask/MaskPose;->version:I
+
+    add-int/lit8 v1, v1, 0x1
+
+    sput v1, Lwq/facemask/MaskPose;->version:I
+    :try_end_e
+    .catchall {:try_start_4 .. :try_end_e} :catchall_10
+
+    .line 80
     monitor-exit v0
 
     return-void
 
-    .line 140
-    :cond_9
-    :try_start_9
-    invoke-static {}, Lwq/facemask/MaskPose;->clearLocked()V
-    :try_end_c
-    .catchall {:try_start_9 .. :try_end_c} :catchall_e
-
-    .line 141
-    monitor-exit v0
-
-    return-void
-
-    .line 136
-    :catchall_e
-    move-exception v1
-
-    monitor-exit v0
-
-    throw v1
-.end method
-
-.method public static declared-synchronized clearEncoder()V
-    .registers 2
-
-    const-class v0, Lwq/facemask/MaskPose;
-
-    monitor-enter v0
-
-    .line 145
-    :try_start_3
-    invoke-static {}, Lwq/facemask/MaskPose;->clearLocked()V
-    :try_end_6
-    .catchall {:try_start_3 .. :try_end_6} :catchall_8
-
-    .line 146
-    monitor-exit v0
-
-    return-void
-
-    .line 144
-    :catchall_8
-    move-exception v1
-
-    monitor-exit v0
-
-    throw v1
-.end method
-
-.method private static clearLocked()V
-    .registers 1
-
-    .line 149
-    const/4 v0, 0x0
-
-    sput v0, Lwq/facemask/MaskPose;->count:I
-
-    .line 150
-    sput v0, Lwq/facemask/MaskPose;->head:I
-
-    .line 151
-    sget v0, Lwq/facemask/MaskPose;->version:I
-
-    add-int/lit8 v0, v0, 0x1
-
-    sput v0, Lwq/facemask/MaskPose;->version:I
-
-    .line 152
-    return-void
-.end method
-
-.method public static declared-synchronized config()Ljava/lang/String;
-    .registers 2
-
-    const-class v0, Lwq/facemask/MaskPose;
-
-    monitor-enter v0
-
-    .line 115
-    :try_start_3
-    sget-object v1, Lwq/facemask/MaskPose;->config:Ljava/lang/String;
-    :try_end_5
-    .catchall {:try_start_3 .. :try_end_5} :catchall_7
-
-    monitor-exit v0
-
-    return-object v1
-
-    .line 115
-    :catchall_7
+    .line 76
+    :catchall_10
     move-exception v1
 
     monitor-exit v0
@@ -300,13 +191,13 @@
 .end method
 
 .method public static declared-synchronized configure(ILjava/lang/String;)V
-    .registers 3
+    .registers 4
 
-    const-class v0, Lwq/facemask/MaskPose;
+    const-class p1, Lwq/facemask/MaskPose;
 
-    monitor-enter v0
+    monitor-enter p1
 
-    .line 66
+    .line 50
     if-lez p0, :cond_6
 
     goto :goto_8
@@ -316,82 +207,41 @@
 
     :goto_8
     :try_start_8
-    sput p0, Lwq/facemask/MaskPose;->previewSource:I
-
-    .line 67
-    sget-boolean p0, Lwq/facemask/MaskPose;->encoderMode:Z
-
-    if-eqz p0, :cond_17
-
-    .line 70
-    if-eqz p1, :cond_11
-
-    goto :goto_13
-
-    :cond_11
-    const-string p1, ""
-
-    :goto_13
-    sput-object p1, Lwq/facemask/MaskPose;->config:Ljava/lang/String;
-    :try_end_15
-    .catchall {:try_start_8 .. :try_end_15} :catchall_33
-
-    .line 71
-    monitor-exit v0
-
-    return-void
-
-    .line 73
-    :cond_17
-    :try_start_17
-    sget p0, Lwq/facemask/MaskPose;->previewSource:I
-
     sput p0, Lwq/facemask/MaskPose;->source:I
 
-    .line 74
-    if-eqz p1, :cond_1e
-
-    goto :goto_20
-
-    :cond_1e
-    const-string p1, ""
-
-    :goto_20
-    sput-object p1, Lwq/facemask/MaskPose;->config:Ljava/lang/String;
-
-    .line 75
+    .line 51
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
-    move-result-wide p0
+    move-result-wide v0
 
-    sput-wide p0, Lwq/facemask/MaskPose;->originMs:J
+    sput-wide v0, Lwq/facemask/MaskPose;->originMs:J
 
-    .line 76
+    .line 52
     const/4 p0, 0x0
 
     sput p0, Lwq/facemask/MaskPose;->count:I
 
-    .line 77
+    .line 53
     sput p0, Lwq/facemask/MaskPose;->head:I
 
-    .line 78
+    .line 54
     sput p0, Lwq/facemask/MaskPose;->drawablePublished:I
 
-    .line 79
+    .line 55
     sput p0, Lwq/facemask/MaskPose;->version:I
-    :try_end_31
-    .catchall {:try_start_17 .. :try_end_31} :catchall_33
+    :try_end_19
+    .catchall {:try_start_8 .. :try_end_19} :catchall_1b
 
-    .line 80
-    monitor-exit v0
+    .line 56
+    monitor-exit p1
 
     return-void
 
-    .line 65
-    :catchall_33
+    .line 49
+    :catchall_1b
     move-exception p0
 
-    monitor-exit v0
+    monitor-exit p1
 
     throw p0
 .end method
@@ -399,7 +249,7 @@
 .method private static copy(I[F)V
     .registers 4
 
-    .line 275
+    .line 187
     sget-object v0, Lwq/facemask/MaskPose;->CX:[F
 
     aget v0, v0, p0
@@ -408,7 +258,7 @@
 
     aput v0, p1, v1
 
-    .line 276
+    .line 188
     sget-object v0, Lwq/facemask/MaskPose;->CY:[F
 
     aget v0, v0, p0
@@ -417,7 +267,7 @@
 
     aput v0, p1, v1
 
-    .line 277
+    .line 189
     sget-object v0, Lwq/facemask/MaskPose;->HW:[F
 
     aget v0, v0, p0
@@ -426,7 +276,7 @@
 
     aput v0, p1, v1
 
-    .line 278
+    .line 190
     sget-object v0, Lwq/facemask/MaskPose;->ROLL:[F
 
     aget v0, v0, p0
@@ -435,7 +285,7 @@
 
     aput v0, p1, v1
 
-    .line 279
+    .line 191
     sget-object v0, Lwq/facemask/MaskPose;->YAW:[F
 
     aget v0, v0, p0
@@ -444,7 +294,7 @@
 
     aput v0, p1, v1
 
-    .line 280
+    .line 192
     sget-object v0, Lwq/facemask/MaskPose;->PITCH:[F
 
     aget v0, v0, p0
@@ -453,7 +303,7 @@
 
     aput v0, p1, v1
 
-    .line 281
+    .line 193
     sget-object v0, Lwq/facemask/MaskPose;->FADE:[F
 
     aget p0, v0, p0
@@ -462,14 +312,14 @@
 
     aput p0, p1, v0
 
-    .line 282
+    .line 194
     return-void
 .end method
 
 .method private static drawable([F)Z
     .registers 3
 
-    .line 285
+    .line 197
     const/4 v0, 0x2
 
     aget v0, p0, v0
@@ -507,7 +357,7 @@
 
     monitor-enter v0
 
-    .line 128
+    .line 68
     :try_start_3
     sget v1, Lwq/facemask/MaskPose;->drawablePublished:I
     :try_end_5
@@ -517,33 +367,7 @@
 
     return v1
 
-    .line 128
-    :catchall_7
-    move-exception v1
-
-    monitor-exit v0
-
-    throw v1
-.end method
-
-.method public static declared-synchronized encoderMode()Z
-    .registers 2
-
-    const-class v0, Lwq/facemask/MaskPose;
-
-    monitor-enter v0
-
-    .line 111
-    :try_start_3
-    sget-boolean v1, Lwq/facemask/MaskPose;->encoderMode:Z
-    :try_end_5
-    .catchall {:try_start_3 .. :try_end_5} :catchall_7
-
-    monitor-exit v0
-
-    return v1
-
-    .line 111
+    .line 68
     :catchall_7
     move-exception v1
 
@@ -553,120 +377,57 @@
 .end method
 
 .method public static declared-synchronized publish(FFFFFFFJ)V
-    .registers 11
+    .registers 12
 
     const-class v0, Lwq/facemask/MaskPose;
 
     monitor-enter v0
 
-    .line 158
+    .line 86
     :try_start_3
-    sget-boolean v1, Lwq/facemask/MaskPose;->encoderMode:Z
-    :try_end_5
-    .catchall {:try_start_3 .. :try_end_5} :catchall_e
+    sget v1, Lwq/facemask/MaskPose;->head:I
 
-    if-eqz v1, :cond_9
+    .line 87
+    sget-object v2, Lwq/facemask/MaskPose;->CX:[F
 
-    .line 159
-    monitor-exit v0
+    aput p0, v2, v1
 
-    return-void
-
-    .line 161
-    :cond_9
-    :try_start_9
-    invoke-static/range {p0 .. p8}, Lwq/facemask/MaskPose;->publishLocked(FFFFFFFJ)V
-    :try_end_c
-    .catchall {:try_start_9 .. :try_end_c} :catchall_e
-
-    .line 162
-    monitor-exit v0
-
-    return-void
-
-    .line 157
-    :catchall_e
-    move-exception p0
-
-    monitor-exit v0
-
-    throw p0
-.end method
-
-.method public static declared-synchronized publishEncoder(FFFFFFFJ)V
-    .registers 10
-
-    const-class v0, Lwq/facemask/MaskPose;
-
-    monitor-enter v0
-
-    .line 168
-    :try_start_3
-    invoke-static/range {p0 .. p8}, Lwq/facemask/MaskPose;->publishLocked(FFFFFFFJ)V
-    :try_end_6
-    .catchall {:try_start_3 .. :try_end_6} :catchall_8
-
-    .line 169
-    monitor-exit v0
-
-    return-void
-
-    .line 167
-    :catchall_8
-    move-exception p0
-
-    monitor-exit v0
-
-    throw p0
-.end method
-
-.method private static publishLocked(FFFFFFFJ)V
-    .registers 11
-
-    .line 174
-    sget v0, Lwq/facemask/MaskPose;->head:I
-
-    .line 175
-    sget-object v1, Lwq/facemask/MaskPose;->CX:[F
-
-    aput p0, v1, v0
-
-    .line 176
+    .line 88
     sget-object p0, Lwq/facemask/MaskPose;->CY:[F
 
-    aput p1, p0, v0
+    aput p1, p0, v1
 
-    .line 177
+    .line 89
     sget-object p0, Lwq/facemask/MaskPose;->HW:[F
 
-    aput p2, p0, v0
+    aput p2, p0, v1
 
-    .line 178
+    .line 90
     sget-object p0, Lwq/facemask/MaskPose;->ROLL:[F
 
-    aput p3, p0, v0
+    aput p3, p0, v1
 
-    .line 179
+    .line 91
     sget-object p0, Lwq/facemask/MaskPose;->YAW:[F
 
-    aput p4, p0, v0
+    aput p4, p0, v1
 
-    .line 180
+    .line 92
     sget-object p0, Lwq/facemask/MaskPose;->PITCH:[F
 
-    aput p5, p0, v0
+    aput p5, p0, v1
 
-    .line 181
+    .line 93
     sget-object p0, Lwq/facemask/MaskPose;->FADE:[F
 
-    aput p6, p0, v0
+    aput p6, p0, v1
 
-    .line 182
+    .line 94
     sget-object p0, Lwq/facemask/MaskPose;->TIME:[J
 
-    aput-wide p7, p0, v0
+    aput-wide p7, p0, v1
 
-    .line 183
+    .line 95
     sget p0, Lwq/facemask/MaskPose;->head:I
 
     add-int/lit8 p0, p0, 0x1
@@ -677,120 +438,61 @@
 
     sput p0, Lwq/facemask/MaskPose;->head:I
 
-    .line 184
+    .line 96
     sget p0, Lwq/facemask/MaskPose;->count:I
 
-    if-ge p0, p1, :cond_35
+    if-ge p0, p1, :cond_38
 
-    .line 185
+    .line 97
     sget p0, Lwq/facemask/MaskPose;->count:I
 
     add-int/lit8 p0, p0, 0x1
 
     sput p0, Lwq/facemask/MaskPose;->count:I
 
-    .line 187
-    :cond_35
+    .line 99
+    :cond_38
     const/high16 p0, 0x3f800000    # 1.0f
 
     cmpl-float p0, p2, p0
 
-    if-lez p0, :cond_48
+    if-lez p0, :cond_4b
 
     const p0, 0x3a83126f    # 0.001f
 
     cmpl-float p0, p6, p0
 
-    if-lez p0, :cond_48
+    if-lez p0, :cond_4b
 
-    .line 188
+    .line 100
     sget p0, Lwq/facemask/MaskPose;->drawablePublished:I
 
     add-int/lit8 p0, p0, 0x1
 
     sput p0, Lwq/facemask/MaskPose;->drawablePublished:I
 
-    .line 190
-    :cond_48
+    .line 102
+    :cond_4b
     sget p0, Lwq/facemask/MaskPose;->version:I
 
     add-int/lit8 p0, p0, 0x1
 
     sput p0, Lwq/facemask/MaskPose;->version:I
-
-    .line 191
-    return-void
-.end method
-
-.method public static declared-synchronized releaseEncoder()V
-    .registers 4
-
-    const-class v0, Lwq/facemask/MaskPose;
-
-    monitor-enter v0
-
-    .line 98
-    :try_start_3
-    sget-boolean v1, Lwq/facemask/MaskPose;->encoderMode:Z
-    :try_end_5
-    .catchall {:try_start_3 .. :try_end_5} :catchall_24
-
-    if-nez v1, :cond_9
-
-    .line 99
-    monitor-exit v0
-
-    return-void
-
-    .line 101
-    :cond_9
-    const/4 v1, 0x0
-
-    :try_start_a
-    sput-boolean v1, Lwq/facemask/MaskPose;->encoderMode:Z
-
-    .line 102
-    sget v2, Lwq/facemask/MaskPose;->previewSource:I
-
-    sput v2, Lwq/facemask/MaskPose;->source:I
+    :try_end_51
+    .catchall {:try_start_3 .. :try_end_51} :catchall_53
 
     .line 103
-    const-wide/16 v2, 0xb4
-
-    sput-wide v2, Lwq/facemask/MaskPose;->maxPredictMs:J
-
-    .line 104
-    const/high16 v2, 0x40800000    # 4.0f
-
-    sput v2, Lwq/facemask/MaskPose;->maxPredictFactor:F
-
-    .line 105
-    sput v1, Lwq/facemask/MaskPose;->count:I
-
-    .line 106
-    sput v1, Lwq/facemask/MaskPose;->head:I
-
-    .line 107
-    sget v1, Lwq/facemask/MaskPose;->version:I
-
-    add-int/lit8 v1, v1, 0x1
-
-    sput v1, Lwq/facemask/MaskPose;->version:I
-    :try_end_22
-    .catchall {:try_start_a .. :try_end_22} :catchall_24
-
-    .line 108
     monitor-exit v0
 
     return-void
 
-    .line 97
-    :catchall_24
-    move-exception v1
+    .line 85
+    :catchall_53
+    move-exception p0
 
     monitor-exit v0
 
-    throw v1
+    throw p0
 .end method
 
 .method public static declared-synchronized sample(J[F)I
@@ -802,15 +504,15 @@
 
     monitor-enter v1
 
-    .line 198
+    .line 110
     :try_start_5
     sget v2, Lwq/facemask/MaskPose;->count:I
 
     const/4 v3, 0x0
 
-    if-eqz v2, :cond_1f5
+    if-eqz v2, :cond_1f6
 
-    if-eqz v0, :cond_1f5
+    if-eqz v0, :cond_1f6
 
     array-length v2, v0
 
@@ -818,9 +520,9 @@
 
     if-ge v2, v4, :cond_12
 
-    goto/16 :goto_1f5
+    goto/16 :goto_1f6
 
-    .line 201
+    .line 113
     :cond_12
     sget v2, Lwq/facemask/MaskPose;->head:I
 
@@ -832,7 +534,7 @@
 
     rem-int/lit8 v2, v2, 0x8
 
-    .line 202
+    .line 114
     sget v5, Lwq/facemask/MaskPose;->head:I
 
     sget v6, Lwq/facemask/MaskPose;->count:I
@@ -843,12 +545,12 @@
 
     rem-int/lit8 v5, v5, 0x8
 
-    .line 203
+    .line 115
     sget-object v6, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v7, v6, v2
     :try_end_27
-    .catchall {:try_start_5 .. :try_end_27} :catchall_1f7
+    .catchall {:try_start_5 .. :try_end_27} :catchall_1f8
 
     sub-long v6, p0, v7
 
@@ -858,19 +560,19 @@
 
     if-lez v10, :cond_31
 
-    .line 206
+    .line 118
     monitor-exit v1
 
     return v3
 
-    .line 209
+    .line 121
     :cond_31
     nop
 
-    .line 210
+    .line 122
     nop
 
-    .line 211
+    .line 123
     const/4 v6, -0x1
 
     const/4 v7, 0x0
@@ -883,26 +585,26 @@
     :try_start_37
     sget v10, Lwq/facemask/MaskPose;->count:I
 
-    if-lt v7, v10, :cond_1d9
+    if-lt v7, v10, :cond_1da
 
-    .line 221
+    .line 133
     if-ne v8, v6, :cond_46
 
-    .line 222
+    .line 134
     invoke-static {v5, v0}, Lwq/facemask/MaskPose;->copy(I[F)V
 
-    .line 223
+    .line 135
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
     :try_end_44
-    .catchall {:try_start_37 .. :try_end_44} :catchall_1f7
+    .catchall {:try_start_37 .. :try_end_44} :catchall_1f8
 
     monitor-exit v1
 
     return v0
 
-    .line 225
+    .line 137
     :cond_46
     const/4 v7, 0x4
 
@@ -912,9 +614,9 @@
 
     const/4 v13, 0x2
 
-    if-ne v9, v6, :cond_120
+    if-ne v9, v6, :cond_11f
 
-    .line 226
+    .line 138
     add-int/lit8 v6, v2, -0x1
 
     add-int/lit8 v6, v6, 0x8
@@ -922,7 +624,7 @@
     :try_start_51
     rem-int/lit8 v6, v6, 0x8
 
-    .line 227
+    .line 139
     sget-object v8, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v16, v8, v2
@@ -933,202 +635,202 @@
 
     sub-long v8, v16, v18
 
-    .line 228
+    .line 140
     sget-object v16, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v17, v16, v2
 
     sub-long v14, p0, v17
 
-    .line 229
+    .line 141
     sget v5, Lwq/facemask/MaskPose;->count:I
 
-    if-lt v5, v13, :cond_117
+    if-lt v5, v13, :cond_116
 
     const-wide/16 v20, 0x10
 
     cmp-long v5, v8, v20
 
-    if-ltz v5, :cond_117
+    if-ltz v5, :cond_116
 
-    const-wide/16 v20, 0xb4
+    const-wide/16 v4, 0xb4
 
-    cmp-long v5, v8, v20
+    cmp-long v20, v8, v4
 
-    if-gez v5, :cond_117
+    if-gez v20, :cond_116
 
-    cmp-long v5, v14, v11
+    cmp-long v20, v14, v11
 
-    if-lez v5, :cond_117
+    if-lez v20, :cond_116
 
-    .line 233
-    sget-wide v11, Lwq/facemask/MaskPose;->maxPredictMs:J
+    .line 145
+    invoke-static {v14, v15, v4, v5}, Ljava/lang/Math;->min(JJ)J
 
-    invoke-static {v14, v15, v11, v12}, Ljava/lang/Math;->min(JJ)J
+    move-result-wide v4
 
-    move-result-wide v11
+    long-to-float v4, v4
 
-    long-to-float v5, v11
+    long-to-float v5, v8
 
-    long-to-float v8, v8
+    div-float/2addr v4, v5
 
-    div-float/2addr v5, v8
+    .line 146
+    const/high16 v5, 0x40800000    # 4.0f
 
-    .line 234
-    sget v8, Lwq/facemask/MaskPose;->maxPredictFactor:F
+    cmpl-float v8, v4, v5
 
-    cmpl-float v8, v5, v8
+    if-lez v8, :cond_86
 
-    if-lez v8, :cond_88
+    .line 147
+    const/high16 v4, 0x40800000    # 4.0f
 
-    .line 235
-    sget v5, Lwq/facemask/MaskPose;->maxPredictFactor:F
+    .line 149
+    :cond_86
+    sget-object v5, Lwq/facemask/MaskPose;->CX:[F
 
-    .line 237
-    :cond_88
+    aget v5, v5, v2
+
     sget-object v8, Lwq/facemask/MaskPose;->CX:[F
 
     aget v8, v8, v2
 
     sget-object v9, Lwq/facemask/MaskPose;->CX:[F
 
-    aget v9, v9, v2
-
-    sget-object v11, Lwq/facemask/MaskPose;->CX:[F
-
-    aget v11, v11, v6
-
-    sub-float/2addr v9, v11
-
-    mul-float v9, v9, v5
-
-    add-float/2addr v8, v9
-
-    aput v8, v0, v3
-
-    .line 238
-    sget-object v3, Lwq/facemask/MaskPose;->CY:[F
-
-    aget v3, v3, v2
-
-    sget-object v8, Lwq/facemask/MaskPose;->CY:[F
-
-    aget v8, v8, v2
-
-    sget-object v9, Lwq/facemask/MaskPose;->CY:[F
-
     aget v9, v9, v6
 
     sub-float/2addr v8, v9
 
-    mul-float v8, v8, v5
+    mul-float v8, v8, v4
 
-    add-float/2addr v3, v8
+    add-float/2addr v5, v8
 
-    aput v3, v0, v4
+    aput v5, v0, v3
 
-    .line 239
+    .line 150
+    sget-object v3, Lwq/facemask/MaskPose;->CY:[F
+
+    aget v3, v3, v2
+
+    sget-object v5, Lwq/facemask/MaskPose;->CY:[F
+
+    aget v5, v5, v2
+
+    sget-object v8, Lwq/facemask/MaskPose;->CY:[F
+
+    aget v8, v8, v6
+
+    sub-float/2addr v5, v8
+
+    mul-float v5, v5, v4
+
+    add-float/2addr v3, v5
+
+    const/4 v5, 0x1
+
+    aput v3, v0, v5
+
+    .line 151
     sget-object v3, Lwq/facemask/MaskPose;->HW:[F
 
     aget v3, v3, v2
 
-    sget-object v4, Lwq/facemask/MaskPose;->HW:[F
+    sget-object v5, Lwq/facemask/MaskPose;->HW:[F
 
-    aget v4, v4, v2
+    aget v5, v5, v2
 
     sget-object v8, Lwq/facemask/MaskPose;->HW:[F
 
     aget v8, v8, v6
 
-    sub-float/2addr v4, v8
+    sub-float/2addr v5, v8
 
-    mul-float v4, v4, v5
+    mul-float v5, v5, v4
 
-    add-float/2addr v3, v4
+    add-float/2addr v3, v5
 
     aput v3, v0, v13
 
-    .line 240
+    .line 152
     sget-object v3, Lwq/facemask/MaskPose;->ROLL:[F
 
     aget v3, v3, v2
 
-    sget-object v4, Lwq/facemask/MaskPose;->ROLL:[F
+    sget-object v5, Lwq/facemask/MaskPose;->ROLL:[F
 
-    aget v4, v4, v2
+    aget v5, v5, v2
 
     sget-object v8, Lwq/facemask/MaskPose;->ROLL:[F
 
     aget v8, v8, v6
 
-    sub-float/2addr v4, v8
+    sub-float/2addr v5, v8
 
-    mul-float v4, v4, v5
+    mul-float v5, v5, v4
 
-    add-float/2addr v3, v4
+    add-float/2addr v3, v5
 
     aput v3, v0, v10
 
-    .line 241
+    .line 153
     sget-object v3, Lwq/facemask/MaskPose;->YAW:[F
 
     aget v3, v3, v2
 
-    sget-object v4, Lwq/facemask/MaskPose;->YAW:[F
+    sget-object v5, Lwq/facemask/MaskPose;->YAW:[F
 
-    aget v4, v4, v2
+    aget v5, v5, v2
 
     sget-object v8, Lwq/facemask/MaskPose;->YAW:[F
 
     aget v8, v8, v6
 
-    sub-float/2addr v4, v8
+    sub-float/2addr v5, v8
 
-    mul-float v4, v4, v5
+    mul-float v5, v5, v4
 
-    add-float/2addr v3, v4
+    add-float/2addr v3, v5
 
     aput v3, v0, v7
 
-    .line 242
+    .line 154
     sget-object v3, Lwq/facemask/MaskPose;->PITCH:[F
 
     aget v3, v3, v2
 
-    sget-object v4, Lwq/facemask/MaskPose;->PITCH:[F
+    sget-object v5, Lwq/facemask/MaskPose;->PITCH:[F
 
-    aget v4, v4, v2
+    aget v5, v5, v2
 
     sget-object v7, Lwq/facemask/MaskPose;->PITCH:[F
 
     aget v7, v7, v6
 
-    sub-float/2addr v4, v7
+    sub-float/2addr v5, v7
 
-    mul-float v4, v4, v5
+    mul-float v5, v5, v4
 
-    add-float/2addr v3, v4
+    add-float/2addr v3, v5
 
-    const/4 v4, 0x5
+    const/4 v5, 0x5
 
-    aput v3, v0, v4
+    aput v3, v0, v5
 
-    .line 243
+    .line 155
     sget-object v3, Lwq/facemask/MaskPose;->FADE:[F
 
     aget v3, v3, v2
 
-    sget-object v4, Lwq/facemask/MaskPose;->FADE:[F
+    sget-object v5, Lwq/facemask/MaskPose;->FADE:[F
 
-    aget v2, v4, v2
+    aget v2, v5, v2
 
-    sget-object v4, Lwq/facemask/MaskPose;->FADE:[F
+    sget-object v5, Lwq/facemask/MaskPose;->FADE:[F
 
-    aget v4, v4, v6
+    aget v5, v5, v6
 
-    sub-float/2addr v2, v4
+    sub-float/2addr v2, v5
 
-    mul-float v2, v2, v5
+    mul-float v2, v2, v4
 
     add-float/2addr v3, v2
 
@@ -1136,80 +838,80 @@
 
     aput v3, v0, v2
 
-    .line 244
+    .line 156
     aget v3, v0, v2
 
     const/4 v4, 0x0
 
     cmpg-float v3, v3, v4
 
-    if-gez v3, :cond_111
+    if-gez v3, :cond_110
 
-    .line 245
+    .line 157
     aput v4, v0, v2
 
-    .line 247
-    :cond_111
+    .line 159
+    :cond_110
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_115
-    .catchall {:try_start_51 .. :try_end_115} :catchall_1f7
+    :try_end_114
+    .catchall {:try_start_51 .. :try_end_114} :catchall_1f8
 
     monitor-exit v1
 
     return v0
 
-    .line 249
-    :cond_117
-    :try_start_117
+    .line 161
+    :cond_116
+    :try_start_116
     invoke-static {v2, v0}, Lwq/facemask/MaskPose;->copy(I[F)V
 
-    .line 250
+    .line 162
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_11e
-    .catchall {:try_start_117 .. :try_end_11e} :catchall_1f7
+    :try_end_11d
+    .catchall {:try_start_116 .. :try_end_11d} :catchall_1f8
 
     monitor-exit v1
 
     return v0
 
-    .line 252
-    :cond_120
-    if-ne v8, v9, :cond_12b
+    .line 164
+    :cond_11f
+    if-ne v8, v9, :cond_12a
 
-    .line 253
-    :try_start_122
+    .line 165
+    :try_start_121
     invoke-static {v8, v0}, Lwq/facemask/MaskPose;->copy(I[F)V
 
-    .line 254
+    .line 166
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_129
-    .catchall {:try_start_122 .. :try_end_129} :catchall_1f7
+    :try_end_128
+    .catchall {:try_start_121 .. :try_end_128} :catchall_1f8
 
     monitor-exit v1
 
     return v0
 
-    .line 257
-    :cond_12b
-    :try_start_12b
+    .line 169
+    :cond_12a
+    :try_start_12a
     sget-object v2, Lwq/facemask/MaskPose;->TIME:[J
 
-    aget-wide v5, v2, v9
+    aget-wide v4, v2, v9
 
     sget-object v2, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v14, v2, v8
 
-    sub-long/2addr v5, v14
+    sub-long/2addr v4, v14
 
-    .line 258
-    cmp-long v2, v5, v11
+    .line 170
+    cmp-long v2, v4, v11
 
     if-lez v2, :cond_142
 
@@ -1221,27 +923,27 @@
 
     long-to-float v2, v11
 
-    long-to-float v5, v5
+    long-to-float v4, v4
 
-    div-float/2addr v2, v5
+    div-float v4, v2, v4
 
     goto :goto_143
 
     :cond_142
+    const/4 v4, 0x0
+
+    .line 171
+    :goto_143
     const/4 v2, 0x0
 
-    .line 259
-    :goto_143
-    const/4 v5, 0x0
+    cmpg-float v5, v4, v2
 
-    cmpg-float v6, v2, v5
+    if-gez v5, :cond_14b
 
-    if-gez v6, :cond_14b
-
-    .line 260
+    .line 172
     nop
 
-    .line 261
+    .line 173
     const/4 v15, 0x0
 
     goto :goto_153
@@ -1249,40 +951,40 @@
     :cond_14b
     const/high16 v15, 0x3f800000    # 1.0f
 
-    cmpl-float v5, v2, v15
+    cmpl-float v2, v4, v15
 
-    if-lez v5, :cond_152
+    if-lez v2, :cond_152
 
-    .line 262
+    .line 174
     goto :goto_153
 
-    .line 261
+    .line 173
     :cond_152
-    move v15, v2
+    move v15, v4
 
-    .line 264
+    .line 176
     :goto_153
     sget-object v2, Lwq/facemask/MaskPose;->CX:[F
 
     aget v2, v2, v8
 
+    sget-object v4, Lwq/facemask/MaskPose;->CX:[F
+
+    aget v4, v4, v9
+
     sget-object v5, Lwq/facemask/MaskPose;->CX:[F
 
-    aget v5, v5, v9
+    aget v5, v5, v8
 
-    sget-object v6, Lwq/facemask/MaskPose;->CX:[F
+    sub-float/2addr v4, v5
 
-    aget v6, v6, v8
+    mul-float v4, v4, v15
 
-    sub-float/2addr v5, v6
-
-    mul-float v5, v5, v15
-
-    add-float/2addr v2, v5
+    add-float/2addr v2, v4
 
     aput v2, v0, v3
 
-    .line 265
+    .line 177
     sget-object v2, Lwq/facemask/MaskPose;->CY:[F
 
     aget v2, v2, v8
@@ -1291,19 +993,21 @@
 
     aget v3, v3, v9
 
-    sget-object v5, Lwq/facemask/MaskPose;->CY:[F
+    sget-object v4, Lwq/facemask/MaskPose;->CY:[F
 
-    aget v5, v5, v8
+    aget v4, v4, v8
 
-    sub-float/2addr v3, v5
+    sub-float/2addr v3, v4
 
     mul-float v3, v3, v15
 
     add-float/2addr v2, v3
 
+    const/4 v4, 0x1
+
     aput v2, v0, v4
 
-    .line 266
+    .line 178
     sget-object v2, Lwq/facemask/MaskPose;->HW:[F
 
     aget v2, v2, v8
@@ -1324,7 +1028,7 @@
 
     aput v2, v0, v13
 
-    .line 267
+    .line 179
     sget-object v2, Lwq/facemask/MaskPose;->ROLL:[F
 
     aget v2, v2, v8
@@ -1345,7 +1049,7 @@
 
     aput v2, v0, v10
 
-    .line 268
+    .line 180
     sget-object v2, Lwq/facemask/MaskPose;->YAW:[F
 
     aget v2, v2, v8
@@ -1366,7 +1070,7 @@
 
     aput v2, v0, v7
 
-    .line 269
+    .line 181
     sget-object v2, Lwq/facemask/MaskPose;->PITCH:[F
 
     aget v2, v2, v8
@@ -1389,7 +1093,7 @@
 
     aput v2, v0, v3
 
-    .line 270
+    .line 182
     sget-object v2, Lwq/facemask/MaskPose;->FADE:[F
 
     aget v2, v2, v8
@@ -1412,68 +1116,68 @@
 
     aput v2, v0, v3
 
-    .line 271
+    .line 183
     invoke-static/range {p2 .. p2}, Lwq/facemask/MaskPose;->drawable([F)Z
 
     move-result v0
-    :try_end_1d7
-    .catchall {:try_start_12b .. :try_end_1d7} :catchall_1f7
+    :try_end_1d8
+    .catchall {:try_start_12a .. :try_end_1d8} :catchall_1f8
 
     monitor-exit v1
 
     return v0
 
-    .line 212
-    :cond_1d9
+    .line 124
+    :cond_1da
     add-int v10, v5, v7
 
-    :try_start_1db
+    :try_start_1dc
     rem-int/lit8 v10, v10, 0x8
 
-    .line 213
+    .line 125
     sget-object v11, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v12, v11, v10
 
     cmp-long v11, v12, p0
 
-    if-gtz v11, :cond_1e6
+    if-gtz v11, :cond_1e7
 
-    .line 214
+    .line 126
     move v8, v10
 
-    .line 216
-    :cond_1e6
+    .line 128
+    :cond_1e7
     sget-object v11, Lwq/facemask/MaskPose;->TIME:[J
 
     aget-wide v12, v11, v10
-    :try_end_1ea
-    .catchall {:try_start_1db .. :try_end_1ea} :catchall_1f7
+    :try_end_1eb
+    .catchall {:try_start_1dc .. :try_end_1eb} :catchall_1f8
 
     cmp-long v11, v12, p0
 
-    if-ltz v11, :cond_1f1
+    if-ltz v11, :cond_1f2
 
-    if-ne v9, v6, :cond_1f1
+    if-ne v9, v6, :cond_1f2
 
-    .line 217
+    .line 129
     move v9, v10
 
-    .line 211
-    :cond_1f1
+    .line 123
+    :cond_1f2
     add-int/lit8 v7, v7, 0x1
 
     goto/16 :goto_37
 
-    .line 199
-    :cond_1f5
-    :goto_1f5
+    .line 111
+    :cond_1f6
+    :goto_1f6
     monitor-exit v1
 
     return v3
 
-    .line 197
-    :catchall_1f7
+    .line 109
+    :catchall_1f8
     move-exception v0
 
     monitor-exit v1
@@ -1488,7 +1192,7 @@
 
     monitor-enter v0
 
-    .line 119
+    .line 59
     :try_start_3
     sget v1, Lwq/facemask/MaskPose;->source:I
     :try_end_5
@@ -1498,99 +1202,13 @@
 
     return v1
 
-    .line 119
+    .line 59
     :catchall_7
     move-exception v1
 
     monitor-exit v0
 
     throw v1
-.end method
-
-.method public static declared-synchronized useEncoder(ILjava/lang/String;)V
-    .registers 4
-
-    const-class v0, Lwq/facemask/MaskPose;
-
-    monitor-enter v0
-
-    .line 84
-    const/4 v1, 0x1
-
-    :try_start_4
-    sput-boolean v1, Lwq/facemask/MaskPose;->encoderMode:Z
-
-    .line 85
-    if-lez p0, :cond_9
-
-    goto :goto_b
-
-    :cond_9
-    const/16 p0, 0xe0
-
-    :goto_b
-    sput p0, Lwq/facemask/MaskPose;->source:I
-
-    .line 86
-    if-eqz p1, :cond_10
-
-    goto :goto_12
-
-    :cond_10
-    const-string p1, ""
-
-    :goto_12
-    sput-object p1, Lwq/facemask/MaskPose;->config:Ljava/lang/String;
-
-    .line 87
-    const-wide/16 p0, 0x64
-
-    sput-wide p0, Lwq/facemask/MaskPose;->maxPredictMs:J
-
-    .line 88
-    const/high16 p0, 0x40000000    # 2.0f
-
-    sput p0, Lwq/facemask/MaskPose;->maxPredictFactor:F
-
-    .line 89
-    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
-
-    move-result-wide p0
-
-    sput-wide p0, Lwq/facemask/MaskPose;->originMs:J
-
-    .line 90
-    const/4 p0, 0x0
-
-    sput p0, Lwq/facemask/MaskPose;->count:I
-
-    .line 91
-    sput p0, Lwq/facemask/MaskPose;->head:I
-
-    .line 92
-    sput p0, Lwq/facemask/MaskPose;->drawablePublished:I
-
-    .line 93
-    sget p0, Lwq/facemask/MaskPose;->version:I
-
-    add-int/2addr p0, v1
-
-    sput p0, Lwq/facemask/MaskPose;->version:I
-    :try_end_2e
-    .catchall {:try_start_4 .. :try_end_2e} :catchall_30
-
-    .line 94
-    monitor-exit v0
-
-    return-void
-
-    .line 83
-    :catchall_30
-    move-exception p0
-
-    monitor-exit v0
-
-    throw p0
 .end method
 
 .method public static declared-synchronized version()I
@@ -1600,7 +1218,7 @@
 
     monitor-enter v0
 
-    .line 123
+    .line 63
     :try_start_3
     sget v1, Lwq/facemask/MaskPose;->version:I
     :try_end_5
@@ -1610,7 +1228,7 @@
 
     return v1
 
-    .line 123
+    .line 63
     :catchall_7
     move-exception v1
 

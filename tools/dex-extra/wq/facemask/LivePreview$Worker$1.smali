@@ -27,7 +27,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview$Worker;[Landroid/graphics/Bitmap;)V
     .registers 3
 
-    .line 399
+    .line 548
     iput-object p1, p0, Lwq/facemask/LivePreview$Worker$1;->this$1:Lwq/facemask/LivePreview$Worker;
 
     iput-object p2, p0, Lwq/facemask/LivePreview$Worker$1;->val$frames:[Landroid/graphics/Bitmap;
@@ -42,7 +42,7 @@
 .method public run()V
     .registers 6
 
-    .line 402
+    .line 551
     iget-object v0, p0, Lwq/facemask/LivePreview$Worker$1;->val$frames:[Landroid/graphics/Bitmap;
 
     array-length v1, v0
@@ -52,14 +52,14 @@
     :goto_4
     if-lt v2, v1, :cond_7
 
-    .line 407
+    .line 556
     return-void
 
-    .line 402
+    .line 551
     :cond_7
     aget-object v3, v0, v2
 
-    .line 403
+    .line 552
     if-eqz v3, :cond_14
 
     invoke-virtual {v3}, Landroid/graphics/Bitmap;->isRecycled()Z
@@ -68,10 +68,10 @@
 
     if-nez v4, :cond_14
 
-    .line 404
+    .line 553
     invoke-virtual {v3}, Landroid/graphics/Bitmap;->recycle()V
 
-    .line 402
+    .line 551
     :cond_14
     add-int/lit8 v2, v2, 0x1
 

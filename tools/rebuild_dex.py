@@ -7,11 +7,11 @@ the source of truth for tests and for the final raw-Python plugin.
 What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
-  3. merges the helper classes from tools/dex-extra (MpFastBackend,
-     LivePreview, EncoderMaskOverlay, MaskPose, AudioSync, SettingsPreview)
+  3. merges the helper classes from tools/dex-extra (LivePreview,
+     EncoderMaskOverlay, MaskPose, AudioSync, SettingsPreview, LandmarkTrace)
      that are compiled from tools/java;
-  4. forces MediaPipe CPU and wires the hybrid (FaceDetector + landmark
-     refresh) and precise (landmark on every frame) backends;
+  4. wires the single MediaPipe CPU FaceLandmarker backend and exposes the
+     normalized landmarks for the debug trace;
   5. fixes the cascade reuse gate and raises the I-frame interval;
   6. assembles a new dex with smali;
   7. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
@@ -38,10 +38,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.11.0"
-NEW_VERSION = "1.11.0"
-OLD_DEX_VERSION = "2.13"
-NEW_DEX_VERSION = "2.13"
+OLD_VERSION = "1.11.1"
+NEW_VERSION = "1.11.1"
+OLD_DEX_VERSION = "2.14"
+NEW_DEX_VERSION = "2.14"
 
 
 def fail(msg):
@@ -142,11 +142,9 @@ def patch_entry(path):
         )
 
     # MediaPipe backend selection.  Replace the whole generated method: the
-    # patch stays idempotent across rebuilds.  Both modes open the landmark
-    # model, but the hybrid mode also runs the neural FaceDetector on every
-    # frame; the precise mode lets the landmark model own the frame.  The
-    # "_live" suffix switches the cadence to the preview one and is accepted
-    # for both modes.
+    # patch stays idempotent across rebuilds.  There is exactly one neural
+    # path now (the MediaPipe FaceLandmarker on CPU); legacy "hybrid"/"fast"
+    # configs still start with "mediapipe" and therefore select it too.
     new_backend = (
         ".method static synthetic lambda$ensureBackends$0"
         "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
@@ -171,32 +169,12 @@ def patch_entry(path):
         "    invoke-virtual {v0}, Ljava/io/File;->exists()Z\n\n"
         "    move-result v1\n\n"
         "    if-eqz v1, :cond_missing\n\n"
-        # v5 = hybrid (fast FaceDetector stage); legacy "mediapipe_fast" is
-        # accepted as an alias so old configs keep working.
-        '    const-string v1, "mediapipe_hybrid"\n\n'
-        "    invoke-virtual {p0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z\n\n"
-        "    move-result v5\n\n"
-        "    if-eqz v5, :fast_alias\n\n"
-        "    goto :cond_live\n\n"
-        "    :fast_alias\n"
-        '    const-string v1, "mediapipe_fast"\n\n'
-        "    invoke-virtual {p0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z\n\n"
-        "    move-result v5\n\n"
-        "    :cond_live\n"
-        # v4 = live cadence for both ..._live modes.
-        '    const-string v1, "_live"\n\n'
-        "    invoke-virtual {p0, v1}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z\n\n"
-        "    move-result v4\n\n"
-        "    move-object v3, v0\n\n"
         "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
         "    move-result-object v2\n\n"
         "    const/4 v1, 0x0\n\n"
-        "    invoke-static {v2, v3, v1}, Lwq/facemask/MpDetector;->open"
+        "    invoke-static {v2, v0, v1}, Lwq/facemask/MpDetector;->open"
         "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
-        "    move-result-object v1\n\n"
-        "    new-instance v0, Lwq/facemask/MpFastBackend;\n\n"
-        "    invoke-direct/range {v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>"
-        "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V\n\n"
+        "    move-result-object v0\n\n"
         "    return-object v0\n\n"
         "    :cond_missing\n"
         "    new-instance v0, Ljava/lang/IllegalStateException;\n\n"
@@ -234,6 +212,25 @@ def patch_entry(path):
 def patch_mp_detector(path):
     text = path.read_text(encoding="utf-8")
 
+    # The debug trace needs the raw 478 landmark points, not the derived pose.
+    # Insert one static call after the inner list cast in runOnBitmap.  The
+    # call is a no-op unless the user enabled the trace switch.
+    if "LandmarkTrace;->capture" not in text:
+        pattern = re.compile(
+            r"(    check-cast v1, Ljava/util/List;\n\n)"
+            r"(    \.line \d+\n"
+            r"    invoke-interface \{v1\}, Ljava/util/List;->size\(\)I)"
+        )
+        replacement = (
+            r"\1"
+            "    invoke-static {v1}, Lwq/facemask/LandmarkTrace;->capture"
+            "(Ljava/util/List;)V\n\n"
+            r"\2"
+        )
+        text, count = pattern.subn(replacement, text, count=1)
+        if count != 1:
+            fail("MpDetector landmark trace injection point not found")
+
     # Dex 2.4 already has the corrected name(); keep the patch idempotent.
     start = text.find(".method public name()")
     end = text.find(".end method", start)
@@ -243,6 +240,7 @@ def patch_mp_detector(path):
         and block.find('"MediaPipe GPU"') >= 0
         and block.find('"MediaPipe GPU"') < block.find('"MediaPipe CPU"')
     ):
+        path.write_text(text, encoding="utf-8")
         return
 
     # Dex 2.3 had the branches swapped: gpu=false returned "MediaPipe GPU"
@@ -305,10 +303,10 @@ def patch_mp_detector(path):
 def patch_face_tracker(path):
     text = path.read_text(encoding="utf-8")
 
-    # The heavy landmark cadence is now owned by MpFastBackend's worker, and
-    # the per-frame fast stage must run on every camera frame.  Turn the old
-    # cascadeEvery gate into an unconditional jump to its fall-through label
-    # in both entry points: array frames (track) and buffers (trackSession).
+    # The single MediaPipe FaceLandmarker path runs on every processed frame.
+    # Turn the old cascadeEvery gate into an unconditional jump to its
+    # fall-through label in both entry points: array frames (track) and
+    # buffers (trackSession).
     # Labels are regenerated by baksmali on every rebuild, so capture the
     # label that follows the branch instead of hard-coding its name.
     for marker, reg, label in (
@@ -333,9 +331,9 @@ def patch_face_tracker(path):
 def patch_config(path):
     text = path.read_text(encoding="utf-8")
 
-    # LBP fusion and the skin pre-filter are no longer used: the neural fast
-    # stage supplies every frame.  Keep the fields (the dex is binary
-    # compatible) but make the defaults inert.
+    # LBP fusion and the skin pre-filter are no longer used: the single
+    # FaceLandmarker path supplies every frame.  Keep the fields (the dex is
+    # binary compatible) but make the defaults inert.
     old = (
         "    .line 21\n"
         "    iput-boolean v0, p0, Lwq/facemask/Config;->useSkin:Z\n\n"
@@ -436,7 +434,7 @@ def update_test_blobs(text, raw):
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: hybrid FaceDetector + precise MediaPipe'
+        '    assert fm.DEX_VERSION == "%s"  # dex: single MediaPipe Landmarker + preview poses'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text, count = pattern.subn(lambda m: new, text, count=1)
@@ -475,14 +473,15 @@ def main():
     smali_dir = BUILD / "smali"
     java(args.tools, "org.jf.baksmali.Main", ["d", str(old_dex), "-o", str(smali_dir)])
 
-    # 1.10.0 embedded the old AsyncBackend wrapper; Entry no longer references
-    # it and it must not stay in the dex as dead, broken code.  The preview no
-    # longer has the old Detach inner class either.
-    for pattern in ("AsyncBackend*.smali", "LivePreview$Detach.smali"):
+    # Remove helper classes that the current dex still contains but the
+    # sources no longer provide.  Leaving them in the assembled dex would keep
+    # dead versions of the old hybrid backend and capture overlay alive.
+    for pattern in ("AsyncBackend*.smali", "LivePreview$Detach.smali",
+                    "MpFastBackend*.smali", "EncoderMaskOverlay$Capture.smali"):
         for stale in (smali_dir / "wq" / "facemask").glob(pattern):
             stale.unlink()
 
-    # Hand-written/decompiled helper classes (MpFastBackend, LivePreview).
+    # Hand-written/decompiled helper classes (LivePreview, overlay, trace).
     if EXTRA_SMALI.is_dir():
         for src in EXTRA_SMALI.rglob("*.smali"):
             dst = smali_dir / src.relative_to(EXTRA_SMALI)
