@@ -3,15 +3,23 @@ package wq.facemask;
 /**
  * Latest face pose from the live preview, shared with the encoder overlay.
  *
- * <p>The preview engine works on a square sample (192x192 by default).  Its
+ * <p>The preview engine works on a square sample (256x256 by default).  Its
  * returned pose is already anchored and smoothed, so the encoder only has to
- * scale the coordinates to its own square frame.  A short history is kept to
- * hide the sampling interval: the encoder runs at 30 fps while the preview
- * produces a pose roughly every 50-66 ms.</p>
+ * scale the coordinates to its own square frame.  Poses are timestamped with
+ * the camera frame time, and a short history hides the display/processing
+ * delay: the encoder runs at 30 fps while the preview produces a pose roughly
+ * every 33-66 ms.</p>
  */
 public final class MaskPose {
 
     private static final int CAP = 8;
+    /**
+     * Preview poses are timestamped with the camera frame time, so they are
+     * already 50-150 ms old when the encoder samples them (display pipeline +
+     * CPU processing + upload).  A linear prediction hides that delay.  Keep
+     * the window limited so a sudden stop does not overshoot for long.
+     */
+    private static final long MAX_PREDICT_MS = 180;
     private static final float[] CX = new float[CAP];
     private static final float[] CY = new float[CAP];
     private static final float[] HW = new float[CAP];
@@ -123,8 +131,14 @@ public final class MaskPose {
             int prev = (newest - 1 + CAP) % CAP;
             long dt = TIME[newest] - TIME[prev];
             long ahead = nowMs - TIME[newest];
-            if (count >= 2 && dt > 0 && dt < 160 && ahead > 0 && ahead <= 60) {
-                float f = ahead / (float) dt;
+            if (count >= 2 && dt >= 16 && dt < 180 && ahead > 0) {
+                // Extrapolate even when the frame is older than the normal
+                // window: holding the newest pose trails the face, while a
+                // capped prediction at least follows the current motion.
+                float f = Math.min(ahead, MAX_PREDICT_MS) / (float) dt;
+                if (f > 4.0f) {
+                    f = 4.0f;
+                }
                 out[0] = CX[newest] + (CX[newest] - CX[prev]) * f;
                 out[1] = CY[newest] + (CY[newest] - CY[prev]) * f;
                 out[2] = HW[newest] + (HW[newest] - HW[prev]) * f;

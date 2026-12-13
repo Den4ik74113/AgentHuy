@@ -27,6 +27,11 @@ public final class EncoderMaskOverlay {
 
     private static final Object LOCK = new Object();
 
+    /** Re-render the mask for every encoded frame, not only on pose updates. */
+    private static final long FRAME_MS = 33;
+    /** Compensates for worker render + upload + draw latency. */
+    private static final long LOOKAHEAD_MS = 18;
+
     private static final String VERTEX =
             "attribute vec2 aPos;\n" +
             "attribute vec2 aUv;\n" +
@@ -83,6 +88,7 @@ public final class EncoderMaskOverlay {
      */
     public static void configure(int width, int height, String cfg, boolean mirrorX) {
         release();
+        resetStats();
         error = "";
         videoW = width;
         videoH = height;
@@ -100,7 +106,11 @@ public final class EncoderMaskOverlay {
             Diag.log("overlay: " + error);
             return;
         }
-        texSize = Math.min(256, Math.max(160, Math.min(width, height)));
+        // The mask is drawn over the full encoder frame.  256 px was visibly
+        // soft on 720-1000 px surfaces; half the surface, rounded to a
+        // multiple of 8 and capped at 448, keeps it sharp without making the
+        // 30 fps alpha-recovery pass too expensive.
+        texSize = Math.min(448, Math.max(256, (Math.min(width, height) / 2 / 8) * 8));
         try {
             initGl(mirrorX);
         } catch (Throwable t) {
@@ -443,23 +453,57 @@ public final class EncoderMaskOverlay {
                 int n = size * size;
                 int[] black = new int[n];
                 int[] white = new int[n];
-                ByteBuffer[] pool = new ByteBuffer[3];
+                ByteBuffer[] pool = new ByteBuffer[4];
                 for (int i = 0; i < pool.length; i++) {
                     pool[i] = ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder());
                 }
                 int next = 0;
                 int lastVersion = -1;
+                long nextDue = 0;
+                boolean emptyPublished = false;
                 float[] pose = new float[7];
                 long lastLog = 0;
                 long rendered = 0;
                 long emptyCount = 0;
+                // MaskPose.version() only changes when the preview publishes
+                // a new pose.  The texture itself changes every FRAME_MS, so
+                // it needs its own sequence or the GL thread would skip the
+                // interpolated frames as "already uploaded".
+                int publishSeq = 0;
 
                 while (running) {
+                    long now = SystemClock.uptimeMillis();
                     int version = MaskPose.version();
-                    if (version == lastVersion) {
+
+                    // No preview pose at all: sleep until the preview
+                    // publishes one instead of re-rendering an empty frame.
+                    if (version == 0 && !emptyPublished) {
                         synchronized (LOCK) {
                             try {
-                                LOCK.wait(20);
+                                LOCK.wait(100);
+                            } catch (InterruptedException e) {
+                                break;
+                            }
+                        }
+                        continue;
+                    }
+                    // Nothing to interpolate between: one empty texture is
+                    // enough until the preview state changes.
+                    if (emptyPublished && version == lastVersion) {
+                        synchronized (LOCK) {
+                            try {
+                                LOCK.wait(100);
+                            } catch (InterruptedException e) {
+                                break;
+                            }
+                        }
+                        continue;
+                    }
+                    boolean due = now >= nextDue;
+                    if (!due && version == lastVersion) {
+                        synchronized (LOCK) {
+                            try {
+                                LOCK.wait(Math.max(1L, nextDue - now));
                             } catch (InterruptedException e) {
                                 break;
                             }
@@ -467,21 +511,29 @@ public final class EncoderMaskOverlay {
                         continue;
                     }
                     lastVersion = version;
-                    int ok = MaskPose.sample(SystemClock.uptimeMillis(), pose);
+                    nextDue = now + FRAME_MS;
+
+                    // Sample at the time the next encoded frame will be
+                    // drawn, not at the time the preview pose arrived.
+                    int ok = MaskPose.sample(now + LOOKAHEAD_MS, pose);
                     if (ok == 0) {
-                        ByteBuffer empty = pool[next];
-                        next = (next + 1) % pool.length;
-                        empty.clear();
-                        for (int i = 0; i < n * 4; i++) {
-                            empty.put((byte) 0);
-                        }
-                        empty.flip();
-                        if (gen == generation) {
-                            publish(empty, version, 0.0f);
-                            emptyPoses = ++emptyCount;
+                        if (!emptyPublished) {
+                            ByteBuffer empty = pool[next];
+                            next = (next + 1) % pool.length;
+                            empty.clear();
+                            for (int i = 0; i < n * 4; i++) {
+                                empty.put((byte) 0);
+                            }
+                            empty.flip();
+                            if (gen == generation) {
+                                publish(empty, ++publishSeq, 0.0f);
+                                emptyPoses = ++emptyCount;
+                            }
+                            emptyPublished = true;
                         }
                         continue;
                     }
+                    emptyPublished = false;
 
                     long t0 = SystemClock.uptimeMillis();
                     Arrays.fill(black, 0xFF000000);
@@ -527,7 +579,7 @@ public final class EncoderMaskOverlay {
                     }
                     out.flip();
                     if (gen == generation) {
-                        publish(out, version, pose[6]);
+                        publish(out, ++publishSeq, pose[6]);
                         lastRenderMs = (int) (SystemClock.uptimeMillis() - t0);
                         renderedPoses = ++rendered;
                     } else {
@@ -535,7 +587,7 @@ public final class EncoderMaskOverlay {
                     }
 
                     int ms = lastRenderMs;
-                    long now = SystemClock.uptimeMillis();
+                    now = SystemClock.uptimeMillis();
                     if (now - lastLog > 2000) {
                         lastLog = now;
                         Diag.log("overlay: pose " + rendered + " render=" + ms + "ms");

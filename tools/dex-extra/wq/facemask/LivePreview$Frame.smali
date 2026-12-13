@@ -17,22 +17,27 @@
 # instance fields
 .field final bitmap:Landroid/graphics/Bitmap;
 
+.field final sampleMs:J
+
 .field final stampMs:J
 
 
 # direct methods
-.method constructor <init>(Landroid/graphics/Bitmap;J)V
-    .registers 4
+.method constructor <init>(Landroid/graphics/Bitmap;JJ)V
+    .registers 6
 
-    .line 202
+    .line 304
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 203
+    .line 305
     iput-object p1, p0, Lwq/facemask/LivePreview$Frame;->bitmap:Landroid/graphics/Bitmap;
 
-    .line 204
+    .line 306
     iput-wide p2, p0, Lwq/facemask/LivePreview$Frame;->stampMs:J
 
-    .line 205
+    .line 307
+    iput-wide p4, p0, Lwq/facemask/LivePreview$Frame;->sampleMs:J
+
+    .line 308
     return-void
 .end method

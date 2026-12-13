@@ -40,8 +40,13 @@ final class MpFastBackend implements FaceBackend {
     private static final int WARMUP_HEAVY = 16;
     /** Heavy refresh cadence for recorded circles (30 fps -> 5 Hz). */
     private static final int VIDEO_LANDMARK_EVERY = 6;
-    /** Heavy refresh cadence for the live preview (15 fps -> 4 Hz). */
+    /** Default heavy refresh cadence for the live preview. */
     private static final int LIVE_LANDMARK_EVERY = 4;
+    /**
+     * Preview quality selector override.  Smaller values refresh the accurate
+     * landmark model more often; 0 keeps the default.
+     */
+    private static volatile int liveLandmarkEvery;
     /** How many failed fast detections may reuse the last good result. */
     private static final int FAIL_BRIDGE = 4;
     /** Disable the fast stage after this many consecutive exceptions. */
@@ -102,7 +107,8 @@ final class MpFastBackend implements FaceBackend {
         this.landmarks = landmarks;
         this.context = context;
         this.taskFile = taskFile;
-        this.landmarkEvery = live ? LIVE_LANDMARK_EVERY : VIDEO_LANDMARK_EVERY;
+        int every = live && liveLandmarkEvery > 0 ? liveLandmarkEvery : LIVE_LANDMARK_EVERY;
+        this.landmarkEvery = live ? every : VIDEO_LANDMARK_EVERY;
         this.heavyThread = new Thread(new HeavyWorker());
         this.heavyThread.setName("facemask-mp-landmarks");
         this.heavyThread.setDaemon(true);
@@ -566,6 +572,11 @@ final class MpFastBackend implements FaceBackend {
             sample.bw = dist * 2.1f;
         }
         return sample;
+    }
+
+    /** Sets the preview heavy-model cadence; 0 restores the default. */
+    static void setLiveLandmarkEvery(int every) {
+        liveLandmarkEvery = every > 0 ? every : 0;
     }
 
     private static ByteBuffer readModel(File task) throws Exception {

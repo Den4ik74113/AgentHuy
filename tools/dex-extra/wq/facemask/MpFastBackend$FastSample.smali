@@ -40,7 +40,7 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 651
+    .line 662
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -49,7 +49,7 @@
 .method synthetic constructor <init>(Lwq/facemask/MpFastBackend$FastSample;)V
     .registers 2
 
-    .line 651
+    .line 662
     invoke-direct {p0}, Lwq/facemask/MpFastBackend$FastSample;-><init>()V
 
     return-void
@@ -60,61 +60,61 @@
 .method toResult()Lwq/facemask/FaceBackend$Result;
     .registers 3
 
-    .line 664
+    .line 675
     new-instance v0, Lwq/facemask/FaceBackend$Result;
 
     invoke-direct {v0}, Lwq/facemask/FaceBackend$Result;-><init>()V
 
-    .line 665
+    .line 676
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->lx:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->lx:F
 
-    .line 666
+    .line 677
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->ly:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->ly:F
 
-    .line 667
+    .line 678
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->rx:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->rx:F
 
-    .line 668
+    .line 679
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->ry:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->ry:F
 
-    .line 669
+    .line 680
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->roll:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->roll:F
 
-    .line 670
+    .line 681
     const/high16 v1, 0x7fc00000    # Float.NaN
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->hw:F
 
-    .line 671
+    .line 682
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->bx:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->bx:F
 
-    .line 672
+    .line 683
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->by:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->by:F
 
-    .line 673
+    .line 684
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->bw:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->bw:F
 
-    .line 674
+    .line 685
     iget v1, p0, Lwq/facemask/MpFastBackend$FastSample;->conf:F
 
     iput v1, v0, Lwq/facemask/FaceBackend$Result;->conf:F
 
-    .line 675
+    .line 686
     return-object v0
 .end method

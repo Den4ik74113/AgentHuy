@@ -255,6 +255,48 @@ def test_encoder_surface_uses_primitive_wrappers(plugin):
     assert (args[3].sig, args[3].value) == ("Z", False)  # overlay_mirror выключен
 
 
+def test_preview_presets_are_sane():
+    assert fm.PREVIEW_DEFAULT == 1
+    assert 0 <= fm.PREVIEW_DEFAULT < len(fm.PREVIEW_PRESETS)
+    sizes = [p[1] for p in fm.PREVIEW_PRESETS]
+    intervals = [p[2] for p in fm.PREVIEW_PRESETS]
+    assert sizes == sorted(sizes)
+    assert intervals == sorted(intervals, reverse=True)
+    for _label, size, interval, heavy in fm.PREVIEW_PRESETS:
+        assert 160 <= size <= 384
+        assert 28 <= interval <= 100
+        assert 1 <= heavy <= 6
+
+
+def test_reset_overlay_does_not_load_helper(plugin):
+    plugin._overlay_cls = None
+    plugin._overlay_used = True
+    plugin._overlay_frame_err = True
+    plugin._reset_overlay()
+    assert plugin._overlay_used is False
+    assert plugin._overlay_frame_err is False
+    assert plugin._overlay_cls is None
+
+
+def test_live_preview_off_still_resets_overlay(plugin, monkeypatch):
+    calls = []
+    monkeypatch.setattr(plugin, "_reset_overlay", lambda: calls.append(True))
+    plugin._busy = False
+    plugin.set_setting("live_preview", False)
+    plugin._start_live_preview(object())
+    assert calls == [True]
+
+
+def test_encoder_surface_resets_stale_overlay(plugin):
+    plugin._front = None
+    plugin._overlay_used = True
+    plugin._overlay_frame_err = True
+    plugin.set_setting("live_preview", False)
+    plugin._on_encoder_surface(None)
+    assert plugin._overlay_used is False
+    assert plugin._overlay_frame_err is False
+
+
 def test_box_uses_primitive_wrappers(plugin):
     cases = {
         "int": ("I", 7),

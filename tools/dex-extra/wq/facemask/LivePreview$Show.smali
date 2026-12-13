@@ -27,15 +27,15 @@
 .method constructor <init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
     .registers 3
 
-    .line 306
+    .line 416
     iput-object p1, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 307
+    .line 417
     iput-object p2, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
-    .line 308
+    .line 418
     return-void
 .end method
 
@@ -44,37 +44,30 @@
 .method public run()V
     .registers 3
 
-    .line 312
-    iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
-
-    const/4 v1, 0x0
-
-    invoke-static {v0, v1}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;Z)V
-
-    .line 313
+    .line 422
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;)Z
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_25
+    if-eqz v0, :cond_1f
 
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
-    if-eqz v0, :cond_25
+    if-eqz v0, :cond_1f
 
     invoke-virtual {v0}, Landroid/graphics/Bitmap;->isRecycled()Z
 
     move-result v0
 
-    if-eqz v0, :cond_19
+    if-eqz v0, :cond_13
 
-    goto :goto_25
+    goto :goto_1f
 
-    .line 316
-    :cond_19
+    .line 425
+    :cond_13
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
@@ -86,11 +79,11 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 317
+    .line 426
     return-void
 
-    .line 314
-    :cond_25
-    :goto_25
+    .line 423
+    :cond_1f
+    :goto_1f
     return-void
 .end method
