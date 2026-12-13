@@ -23,7 +23,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.10.4"
+__version__ = "1.10.5"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -6480,6 +6480,12 @@ class FaceMaskPlugin(BasePlugin):
                     try:
                         if info is not None:
                             info.estimatedSize = os.path.getsize(path)
+                            # The encoder sets notReadyYet=true while the file
+                            # is still being written.  We replace the file
+                            # after it is complete, so clear the flag before
+                            # re-invoking prepareSendingVideo; otherwise the
+                            # send path can wait forever and ANR the UI.
+                            info.notReadyYet = False
                     except Exception:
                         pass
                     self._log("файл заменён, %d КБ" % (os.path.getsize(path) // 1024))
@@ -6559,23 +6565,34 @@ class FaceMaskPlugin(BasePlugin):
 
     def _resend(self, method, saved):
         self._passthrough = True
+        t0 = time.time()
         try:
-            # 1) прямой вызов: Chaquopy сам подбирает перегрузку и приводит int/long/bool по сигнатуре
+            # 1) Кэшированный Method: не заставляем Chaquopy перебирать
+            # перегрузки с 20+ аргументами на UI-потоке (это может занять
+            # секунды и привести к ANR).  Типы параметров уже известны.
+            if method is not None:
+                try:
+                    types = [str(t.getName()) for t in method.getParameterTypes()]
+                    boxed = [
+                        self._box(types[i], saved[i])
+                        if i < len(types) and saved[i] is not None else saved[i]
+                        for i in range(len(saved))
+                    ]
+                    method.setAccessible(True)
+                    method.invoke(None, *boxed)
+                    self._log("отправка запущена повторно (Method.invoke, %.0f мс)" % (
+                        (time.time() - t0) * 1000.0))
+                    return
+                except Exception:
+                    self._log("Method.invoke не сработал: " + traceback.format_exc()[-700:])
+            # 2) Запасной путь: прямой вызов, Chaquopy сам подбирает
+            # перегрузку.  Медленнее, поэтому только если Method недоступен.
             try:
                 jclass("org.telegram.messenger.SendMessagesHelper").prepareSendingVideo(*saved)
-                self._log("отправка запущена повторно (прямой вызов)")
-                return
+                self._log("отправка запущена повторно (прямой вызов, %.0f мс)" % (
+                    (time.time() - t0) * 1000.0))
             except Exception:
                 self._log("прямой вызов не удался: " + traceback.format_exc()[-500:])
-            # 2) запасной путь: рефлексия, значения приводятся к реальным типам параметров
-            types = [str(t.getName()) for t in method.getParameterTypes()]
-            self._log("типы параметров: " + ", ".join(types))
-            boxed = [self._box(types[i], saved[i]) if i < len(types) and saved[i] is not None else saved[i] for i in range(len(saved))]
-            method.setAccessible(True)
-            method.invoke(None, *boxed)
-            self._log("отправка запущена повторно (рефлексия)")
-        except Exception:
-            self._log("повторная отправка не удалась: " + traceback.format_exc()[-700:])
-            self._error("Не удалось отправить кружок после обработки (см. лог)")
+                self._error("Не удалось отправить кружок после обработки (см. лог)")
         finally:
             self._passthrough = False

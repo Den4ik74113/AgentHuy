@@ -267,6 +267,70 @@ def test_encoder_surface_boxes_primitive_args(plugin, monkeypatch):
     assert args[3] == ("bool", False)          # overlay_mirror по умолчанию выключен
 
 
+def test_resend_prefers_cached_method(plugin, monkeypatch):
+    calls = []
+
+    class _Type:
+        def __init__(self, name):
+            self.name = name
+
+        def getName(self):
+            return self.name
+
+    class _Method:
+        def getParameterTypes(self):
+            return [_Type("java.lang.String"), _Type("int"), _Type("boolean")]
+
+        def setAccessible(self, flag):
+            assert flag is True
+
+        def invoke(self, obj, *args):
+            calls.append(args)
+
+    method = _Method()
+    monkeypatch.setattr(plugin, "_box", lambda t, v: (t, v))
+    monkeypatch.setattr(fm, "jclass", lambda name: (_ for _ in ()).throw(
+        AssertionError("прямой вызов не должен использоваться: " + name)))
+
+    plugin._passthrough = False
+    plugin._resend(method, ["path", 7, True])
+
+    assert calls == [(("java.lang.String", "path"), ("int", 7), ("boolean", True))]
+    assert plugin._passthrough is False
+
+
+def test_resend_falls_back_to_direct_call(plugin, monkeypatch):
+    calls = []
+
+    class _Type:
+        def getName(self):
+            return "java.lang.String"
+
+    class _Method:
+        def getParameterTypes(self):
+            return [_Type()]
+
+        def setAccessible(self, flag):
+            pass
+
+        def invoke(self, obj, *args):
+            raise RuntimeError("reflection failed")
+
+    class _Helper:
+        def prepareSendingVideo(self, *args):
+            calls.append(args)
+
+    method = _Method()
+    monkeypatch.setattr(plugin, "_box", lambda t, v: v)
+    monkeypatch.setattr(fm, "jclass", lambda name: _Helper())
+
+    plugin._passthrough = False
+    plugin._resend(method, ["path"])
+
+    assert calls == [("path",)]
+    assert plugin._passthrough is False
+
+
 def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
     assert items["overlay_send"].default is True

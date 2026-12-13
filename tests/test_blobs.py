@@ -32,5 +32,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.10.4"
+    assert fm.__version__ == "1.10.5"
     assert fm.DEX_VERSION == "2.8"  # dex: two-stage MediaPipe + encoder mask overlay
