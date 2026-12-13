@@ -227,6 +227,46 @@ def test_overlay_class_finds_methods_without_primitive_classes(plugin):
     assert stats == "overlay on"
 
 
+def test_encoder_surface_boxes_primitive_args(plugin, monkeypatch):
+    calls = {}
+
+    class _Integer:
+        @staticmethod
+        def valueOf(v):
+            return ("int", v)
+
+    class _Boolean:
+        @staticmethod
+        def valueOf(v):
+            return ("bool", v)
+
+    monkeypatch.setattr(fm, "jclass", lambda name: _Integer
+                        if name.endswith("Integer") else _Boolean)
+
+    class _Method:
+        def invoke(self, obj, *args):
+            calls["args"] = args
+
+    class _Param:
+        args = (720, 720)
+
+    plugin._overlay_cls = object()
+    plugin._overlay_configure = _Method()
+    plugin._overlay_used = False
+    plugin._preview_active = True
+    plugin._preview_cfg = "mask=cat"
+    plugin._front = True
+
+    plugin._on_encoder_surface(_Param())
+
+    assert plugin._overlay_used is True
+    args = calls["args"]
+    assert args[0] == ("int", 720)
+    assert args[1] == ("int", 720)
+    assert args[2] == "mask=cat"
+    assert args[3] == ("bool", False)          # overlay_mirror по умолчанию выключен
+
+
 def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
     assert items["overlay_send"].default is True

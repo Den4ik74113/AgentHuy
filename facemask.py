@@ -23,7 +23,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.10.3"
+__version__ = "1.10.4"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -6332,12 +6332,20 @@ class FaceMaskPlugin(BasePlugin):
             w = int(param.args[0])
             h = int(param.args[1])
             mirror = bool(self.get_setting("overlay_mirror", False))
-            self._overlay_configure.invoke(None, w, h, cfg, mirror)
+            # Method.invoke takes an Object[]: box primitives explicitly so
+            # reflection does not have to guess Integer vs Boolean.
+            Int = jclass("java.lang.Integer")
+            Bool = jclass("java.lang.Boolean")
+            self._overlay_configure.invoke(
+                None, Int.valueOf(w), Int.valueOf(h), cfg, Bool.valueOf(mirror))
             self._overlay_used = True
             self._log("overlay: включён %dx%d, камера=%s, mirror=%s" % (
                 w, h, {True: "front", False: "back", None: "?"}[front], mirror))
-        except Exception:
-            self._log("overlay configure: " + traceback.format_exc()[-500:])
+        except Exception as e:
+            self._overlay_used = False
+            self._log("overlay configure FAILED: %s: %s" % (
+                e.__class__.__name__, e))
+            self._log("overlay configure trace: " + traceback.format_exc()[:900])
 
     def _on_encoder_frame(self, param):
         if not self._overlay_used:
