@@ -61,7 +61,7 @@
 
 .field private fastFailures:I
 
-.field private final fastOnly:Z
+.field private final fastStage:Z
 
 .field private fastTried:Z
 
@@ -135,54 +135,54 @@
 .method constructor <init>(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V
     .registers 9
 
-    .line 107
+    .line 113
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 61
+    .line 67
     new-instance v0, Ljava/lang/Object;
 
     invoke-direct {v0}, Ljava/lang/Object;-><init>()V
 
     iput-object v0, p0, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
-    .line 62
+    .line 68
     new-instance v0, Ljava/lang/Object;
 
     invoke-direct {v0}, Ljava/lang/Object;-><init>()V
 
     iput-object v0, p0, Lwq/facemask/MpFastBackend;->heavyLock:Ljava/lang/Object;
 
-    .line 76
+    .line 82
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Lwq/facemask/MpFastBackend;->firstCall:Z
 
-    .line 81
+    .line 87
     const-wide/16 v1, -0x64
 
     iput-wide v1, p0, Lwq/facemask/MpFastBackend;->lastGoodCall:J
 
-    .line 83
+    .line 89
     iput-wide v1, p0, Lwq/facemask/MpFastBackend;->lastSubmitCall:J
 
-    .line 86
+    .line 92
     const-wide/16 v1, -0x1
 
     iput-wide v1, p0, Lwq/facemask/MpFastBackend;->lastFastTs:J
 
-    .line 109
+    .line 115
     iput-object p1, p0, Lwq/facemask/MpFastBackend;->landmarks:Lwq/facemask/MpDetector;
 
-    .line 110
+    .line 116
     iput-object p2, p0, Lwq/facemask/MpFastBackend;->context:Ljava/lang/Object;
 
-    .line 111
+    .line 117
     iput-object p3, p0, Lwq/facemask/MpFastBackend;->taskFile:Ljava/io/File;
 
-    .line 112
-    iput-boolean p5, p0, Lwq/facemask/MpFastBackend;->fastOnly:Z
+    .line 118
+    iput-boolean p5, p0, Lwq/facemask/MpFastBackend;->fastStage:Z
 
-    .line 113
+    .line 119
     if-eqz p4, :cond_2f
 
     sget p1, Lwq/facemask/MpFastBackend;->liveLandmarkEvery:I
@@ -196,7 +196,7 @@
     :cond_2f
     const/4 p1, 0x4
 
-    .line 114
+    .line 120
     :goto_30
     if-eqz p4, :cond_33
 
@@ -208,19 +208,12 @@
     :goto_34
     iput p1, p0, Lwq/facemask/MpFastBackend;->landmarkEvery:I
 
-    .line 115
+    .line 121
     const/4 p1, 0x0
 
-    if-eqz p5, :cond_3c
+    if-eqz p5, :cond_57
 
-    .line 119
-    iput-object p1, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
-
-    .line 120
-    goto :goto_59
-
-    .line 121
-    :cond_3c
+    .line 122
     new-instance p2, Ljava/lang/Thread;
 
     new-instance p3, Lwq/facemask/MpFastBackend$HeavyWorker;
@@ -231,24 +224,31 @@
 
     iput-object p2, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
 
-    .line 122
+    .line 123
     iget-object p1, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
 
     const-string p2, "facemask-mp-landmarks"
 
     invoke-virtual {p1, p2}, Ljava/lang/Thread;->setName(Ljava/lang/String;)V
 
-    .line 123
+    .line 124
     iget-object p1, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
 
     invoke-virtual {p1, v0}, Ljava/lang/Thread;->setDaemon(Z)V
 
-    .line 124
+    .line 125
     iget-object p1, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
 
     invoke-virtual {p1}, Ljava/lang/Thread;->start()V
 
     .line 126
+    goto :goto_59
+
+    .line 127
+    :cond_57
+    iput-object p1, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
+
+    .line 129
     :goto_59
     return-void
 .end method
@@ -256,7 +256,7 @@
 .method static synthetic access$0(Lwq/facemask/MpFastBackend;)Ljava/lang/Object;
     .registers 1
 
-    .line 61
+    .line 67
     iget-object p0, p0, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     return-object p0
@@ -265,7 +265,7 @@
 .method static synthetic access$1(Lwq/facemask/MpFastBackend;)Z
     .registers 1
 
-    .line 73
+    .line 79
     iget-boolean p0, p0, Lwq/facemask/MpFastBackend;->jobReady:Z
 
     return p0
@@ -274,7 +274,7 @@
 .method static synthetic access$10(Lwq/facemask/MpFastBackend;)Lwq/facemask/MpFastBackend$FastSample;
     .registers 1
 
-    .line 72
+    .line 78
     iget-object p0, p0, Lwq/facemask/MpFastBackend;->jobSample:Lwq/facemask/MpFastBackend$FastSample;
 
     return-object p0
@@ -283,7 +283,7 @@
 .method static synthetic access$11(Lwq/facemask/MpFastBackend;Ljava/nio/ByteBuffer;)V
     .registers 2
 
-    .line 65
+    .line 71
     iput-object p1, p0, Lwq/facemask/MpFastBackend;->jobBuffer:Ljava/nio/ByteBuffer;
 
     return-void
@@ -292,7 +292,7 @@
 .method static synthetic access$12(Lwq/facemask/MpFastBackend;[I)V
     .registers 2
 
-    .line 66
+    .line 72
     iput-object p1, p0, Lwq/facemask/MpFastBackend;->jobPixels:[I
 
     return-void
@@ -301,7 +301,7 @@
 .method static synthetic access$13(Lwq/facemask/MpFastBackend;Lwq/facemask/MpFastBackend$FastSample;)V
     .registers 2
 
-    .line 72
+    .line 78
     iput-object p1, p0, Lwq/facemask/MpFastBackend;->jobSample:Lwq/facemask/MpFastBackend$FastSample;
 
     return-void
@@ -310,7 +310,7 @@
 .method static synthetic access$14(Lwq/facemask/MpFastBackend;Z)V
     .registers 2
 
-    .line 73
+    .line 79
     iput-boolean p1, p0, Lwq/facemask/MpFastBackend;->jobReady:Z
 
     return-void
@@ -319,7 +319,7 @@
 .method static synthetic access$15(Lwq/facemask/MpFastBackend;Z)V
     .registers 2
 
-    .line 74
+    .line 80
     iput-boolean p1, p0, Lwq/facemask/MpFastBackend;->heavyBusy:Z
 
     return-void
@@ -328,7 +328,7 @@
 .method static synthetic access$16(Lwq/facemask/MpFastBackend;)Ljava/lang/Object;
     .registers 1
 
-    .line 62
+    .line 68
     iget-object p0, p0, Lwq/facemask/MpFastBackend;->heavyLock:Ljava/lang/Object;
 
     return-object p0
@@ -346,7 +346,7 @@
 .method static synthetic access$18(Lwq/facemask/MpFastBackend;Lwq/facemask/MpFastBackend$Anchor;)V
     .registers 2
 
-    .line 78
+    .line 84
     iput-object p1, p0, Lwq/facemask/MpFastBackend;->anchor:Lwq/facemask/MpFastBackend$Anchor;
 
     return-void
@@ -355,7 +355,7 @@
 .method static synthetic access$2(Lwq/facemask/MpFastBackend;)Z
     .registers 1
 
-    .line 75
+    .line 81
     iget-boolean p0, p0, Lwq/facemask/MpFastBackend;->closed:Z
 
     return p0
@@ -364,7 +364,7 @@
 .method static synthetic access$3(Lwq/facemask/MpFastBackend;)Ljava/nio/ByteBuffer;
     .registers 1
 
-    .line 65
+    .line 71
     iget-object p0, p0, Lwq/facemask/MpFastBackend;->jobBuffer:Ljava/nio/ByteBuffer;
 
     return-object p0
@@ -373,7 +373,7 @@
 .method static synthetic access$4(Lwq/facemask/MpFastBackend;)[I
     .registers 1
 
-    .line 66
+    .line 72
     iget-object p0, p0, Lwq/facemask/MpFastBackend;->jobPixels:[I
 
     return-object p0
@@ -382,7 +382,7 @@
 .method static synthetic access$5(Lwq/facemask/MpFastBackend;)I
     .registers 1
 
-    .line 67
+    .line 73
     iget p0, p0, Lwq/facemask/MpFastBackend;->jobSrcW:I
 
     return p0
@@ -391,7 +391,7 @@
 .method static synthetic access$6(Lwq/facemask/MpFastBackend;)I
     .registers 1
 
-    .line 68
+    .line 74
     iget p0, p0, Lwq/facemask/MpFastBackend;->jobSrcH:I
 
     return p0
@@ -400,7 +400,7 @@
 .method static synthetic access$7(Lwq/facemask/MpFastBackend;)I
     .registers 1
 
-    .line 69
+    .line 75
     iget p0, p0, Lwq/facemask/MpFastBackend;->jobOutW:I
 
     return p0
@@ -409,7 +409,7 @@
 .method static synthetic access$8(Lwq/facemask/MpFastBackend;)I
     .registers 1
 
-    .line 70
+    .line 76
     iget p0, p0, Lwq/facemask/MpFastBackend;->jobOutH:I
 
     return p0
@@ -418,7 +418,7 @@
 .method static synthetic access$9(Lwq/facemask/MpFastBackend;)F
     .registers 1
 
-    .line 71
+    .line 77
     iget p0, p0, Lwq/facemask/MpFastBackend;->jobTimestamp:F
 
     return p0
@@ -427,19 +427,19 @@
 .method private anchored(Lwq/facemask/MpFastBackend$FastSample;Lwq/facemask/MpFastBackend$Anchor;)Lwq/facemask/FaceBackend$Result;
     .registers 8
 
-    .line 267
+    .line 257
     iget v0, p1, Lwq/facemask/MpFastBackend$FastSample;->dist:F
 
     iget v1, p2, Lwq/facemask/MpFastBackend$Anchor;->fastDist:F
 
     div-float/2addr v0, v1
 
-    .line 268
+    .line 258
     const/high16 v1, 0x3f000000    # 0.5f
 
     cmpg-float v1, v0, v1
 
-    if-ltz v1, :cond_72
+    if-ltz v1, :cond_73
 
     const/high16 v1, 0x40000000    # 2.0f
 
@@ -447,15 +447,15 @@
 
     if-lez v1, :cond_12
 
-    goto :goto_72
+    goto :goto_73
 
-    .line 271
+    .line 261
     :cond_12
     new-instance v1, Lwq/facemask/FaceBackend$Result;
 
     invoke-direct {v1}, Lwq/facemask/FaceBackend$Result;-><init>()V
 
-    .line 272
+    .line 262
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyLx:F
 
     iget v3, p1, Lwq/facemask/MpFastBackend$FastSample;->lx:F
@@ -468,7 +468,7 @@
 
     iput v2, v1, Lwq/facemask/FaceBackend$Result;->lx:F
 
-    .line 273
+    .line 263
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyLy:F
 
     iget v3, p1, Lwq/facemask/MpFastBackend$FastSample;->ly:F
@@ -481,7 +481,7 @@
 
     iput v2, v1, Lwq/facemask/FaceBackend$Result;->ly:F
 
-    .line 274
+    .line 264
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyRx:F
 
     iget v3, p1, Lwq/facemask/MpFastBackend$FastSample;->rx:F
@@ -494,7 +494,7 @@
 
     iput v2, v1, Lwq/facemask/FaceBackend$Result;->rx:F
 
-    .line 275
+    .line 265
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyRy:F
 
     iget v3, p1, Lwq/facemask/MpFastBackend$FastSample;->ry:F
@@ -507,7 +507,7 @@
 
     iput v2, v1, Lwq/facemask/FaceBackend$Result;->ry:F
 
-    .line 276
+    .line 266
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyRoll:F
 
     iget v3, p1, Lwq/facemask/MpFastBackend$FastSample;->roll:F
@@ -520,7 +520,7 @@
 
     iput v2, v1, Lwq/facemask/FaceBackend$Result;->roll:F
 
-    .line 277
+    .line 267
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyHw:F
 
     invoke-static {v2}, Ljava/lang/Float;->isNaN(F)Z
@@ -531,52 +531,52 @@
 
     const/high16 v0, 0x7fc00000    # Float.NaN
 
-    goto :goto_57
+    goto :goto_58
 
     :cond_54
     iget v2, p2, Lwq/facemask/MpFastBackend$Anchor;->heavyHw:F
 
-    mul-float/2addr v0, v2
+    mul-float v0, v0, v2
 
-    :goto_57
+    :goto_58
     iput v0, v1, Lwq/facemask/FaceBackend$Result;->hw:F
 
-    .line 278
+    .line 268
     iget v0, p2, Lwq/facemask/MpFastBackend$Anchor;->yaw:F
 
     iput v0, v1, Lwq/facemask/FaceBackend$Result;->yaw:F
 
-    .line 279
+    .line 269
     iget p2, p2, Lwq/facemask/MpFastBackend$Anchor;->pitch:F
 
     iput p2, v1, Lwq/facemask/FaceBackend$Result;->pitch:F
 
-    .line 280
+    .line 270
     iget p2, p1, Lwq/facemask/MpFastBackend$FastSample;->bx:F
 
     iput p2, v1, Lwq/facemask/FaceBackend$Result;->bx:F
 
-    .line 281
+    .line 271
     iget p2, p1, Lwq/facemask/MpFastBackend$FastSample;->by:F
 
     iput p2, v1, Lwq/facemask/FaceBackend$Result;->by:F
 
-    .line 282
+    .line 272
     iget p2, p1, Lwq/facemask/MpFastBackend$FastSample;->bw:F
 
     iput p2, v1, Lwq/facemask/FaceBackend$Result;->bw:F
 
-    .line 283
+    .line 273
     iget p1, p1, Lwq/facemask/MpFastBackend$FastSample;->conf:F
 
     iput p1, v1, Lwq/facemask/FaceBackend$Result;->conf:F
 
-    .line 284
+    .line 274
     return-object v1
 
-    .line 269
-    :cond_72
-    :goto_72
+    .line 259
+    :cond_73
+    :goto_73
     const/4 p1, 0x0
 
     return-object p1
@@ -590,7 +590,7 @@
         }
     .end annotation
 
-    .line 519
+    .line 511
     move-object/from16 v1, p0
 
     move-object/from16 v0, p2
@@ -611,7 +611,7 @@
 
     if-ne v2, v10, :cond_1c
 
-    .line 520
+    .line 512
     iget-object v2, v1, Lwq/facemask/MpFastBackend;->fastBitmap:Landroid/graphics/Bitmap;
 
     invoke-virtual {v2}, Landroid/graphics/Bitmap;->getHeight()I
@@ -620,7 +620,7 @@
 
     if-eq v2, v11, :cond_24
 
-    .line 521
+    .line 513
     :cond_1c
     sget-object v2, Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
 
@@ -630,23 +630,27 @@
 
     iput-object v2, v1, Lwq/facemask/MpFastBackend;->fastBitmap:Landroid/graphics/Bitmap;
 
-    .line 523
+    .line 515
     :cond_24
-    if-eqz v0, :cond_2f
+    if-eqz v0, :cond_32
 
-    .line 524
+    .line 516
     invoke-virtual/range {p2 .. p2}, Ljava/nio/ByteBuffer;->rewind()Ljava/nio/Buffer;
 
-    .line 525
+    move-result-object v2
+
+    check-cast v2, Ljava/nio/ByteBuffer;
+
+    .line 517
     iget-object v2, v1, Lwq/facemask/MpFastBackend;->fastBitmap:Landroid/graphics/Bitmap;
 
     invoke-virtual {v2, v0}, Landroid/graphics/Bitmap;->copyPixelsFromBuffer(Ljava/nio/Buffer;)V
 
-    .line 526
-    goto :goto_3f
+    .line 518
+    goto :goto_42
 
-    .line 527
-    :cond_2f
+    .line 519
+    :cond_32
     iget-object v2, v1, Lwq/facemask/MpFastBackend;->fastBitmap:Landroid/graphics/Bitmap;
 
     const/4 v6, 0x0
@@ -665,8 +669,8 @@
 
     invoke-virtual/range {v2 .. v9}, Landroid/graphics/Bitmap;->setPixels([IIIIIII)V
 
-    .line 530
-    :goto_3f
+    .line 522
+    :goto_42
     iget-object v0, v1, Lwq/facemask/MpFastBackend;->imageBuild:Ljava/lang/reflect/Method;
 
     iget-object v2, v1, Lwq/facemask/MpFastBackend;->imageCtor:Ljava/lang/reflect/Constructor;
@@ -691,32 +695,32 @@
 
     move-result-object v0
 
-    .line 531
+    .line 523
     const/high16 v2, 0x447a0000    # 1000.0f
 
     mul-float v2, v2, p7
 
     float-to-long v2, v2
 
-    .line 532
+    .line 524
     iget-wide v7, v1, Lwq/facemask/MpFastBackend;->lastFastTs:J
 
     cmp-long v5, v2, v7
 
-    if-gtz v5, :cond_65
+    if-gtz v5, :cond_68
 
-    .line 533
+    .line 525
     iget-wide v2, v1, Lwq/facemask/MpFastBackend;->lastFastTs:J
 
     const-wide/16 v7, 0x1
 
     add-long/2addr v2, v7
 
-    .line 535
-    :cond_65
+    .line 527
+    :cond_68
     iput-wide v2, v1, Lwq/facemask/MpFastBackend;->lastFastTs:J
 
-    .line 537
+    .line 529
     iget-object v5, v1, Lwq/facemask/MpFastBackend;->fastDetectVideo:Ljava/lang/reflect/Method;
 
     iget-object v7, v1, Lwq/facemask/MpFastBackend;->fast:Ljava/lang/Object;
@@ -737,7 +741,7 @@
 
     move-result-object v0
 
-    .line 538
+    .line 530
     iget-object v2, v1, Lwq/facemask/MpFastBackend;->detectionsM:Ljava/lang/reflect/Method;
 
     new-array v5, v6, [Ljava/lang/Object;
@@ -748,57 +752,57 @@
 
     check-cast v0, Ljava/util/List;
 
-    .line 539
+    .line 531
     const/4 v2, 0x0
 
-    if-eqz v0, :cond_247
+    if-eqz v0, :cond_250
 
     invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
 
     move-result v5
 
-    if-eqz v5, :cond_8f
+    if-eqz v5, :cond_92
 
-    goto/16 :goto_247
+    goto/16 :goto_250
 
-    .line 543
-    :cond_8f
+    .line 535
+    :cond_92
     nop
 
-    .line 544
+    .line 536
     nop
 
-    .line 545
+    .line 537
     nop
 
-    .line 546
+    .line 538
     invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object v5
 
     const/high16 v0, -0x40800000    # -1.0f
 
-    move v7, v0
-
     move-object v8, v2
 
     move-object v9, v8
 
-    :goto_9b
+    const/high16 v7, -0x40800000    # -1.0f
+
+    :goto_9f
     invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
 
     move-result v0
 
-    if-nez v0, :cond_1b3
+    if-nez v0, :cond_1c2
 
-    .line 574
-    if-nez v8, :cond_a4
+    .line 566
+    if-nez v8, :cond_a8
 
-    .line 575
+    .line 567
     return-object v2
 
-    .line 579
-    :cond_a4
+    .line 571
+    :cond_a8
     iget-object v0, v1, Lwq/facemask/MpFastBackend;->kpXM:Ljava/lang/reflect/Method;
 
     invoke-interface {v8, v6}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -821,9 +825,9 @@
 
     int-to-float v5, v13
 
-    mul-float/2addr v0, v5
+    mul-float v0, v0, v5
 
-    .line 580
+    .line 572
     iget-object v13, v1, Lwq/facemask/MpFastBackend;->kpYM:Ljava/lang/reflect/Method;
 
     invoke-interface {v8, v6}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -846,9 +850,9 @@
 
     int-to-float v14, v14
 
-    mul-float/2addr v13, v14
+    mul-float v13, v13, v14
 
-    .line 581
+    .line 573
     iget-object v15, v1, Lwq/facemask/MpFastBackend;->kpXM:Ljava/lang/reflect/Method;
 
     invoke-interface {v8, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -867,9 +871,9 @@
 
     move-result v3
 
-    mul-float/2addr v3, v5
+    mul-float v3, v3, v5
 
-    .line 582
+    .line 574
     iget-object v12, v1, Lwq/facemask/MpFastBackend;->kpYM:Ljava/lang/reflect/Method;
 
     invoke-interface {v8, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -888,33 +892,33 @@
 
     move-result v4
 
-    mul-float/2addr v4, v14
+    mul-float v4, v4, v14
 
-    .line 583
+    .line 575
     cmpl-float v12, v0, v3
 
-    if-lez v12, :cond_100
+    if-lez v12, :cond_108
 
-    .line 584
+    .line 576
     nop
 
-    .line 585
+    .line 577
     nop
 
-    .line 586
+    .line 578
     nop
 
-    .line 587
+    .line 579
     nop
 
-    .line 588
+    .line 580
     nop
 
-    .line 589
-    goto :goto_10a
+    .line 581
+    goto :goto_112
 
-    .line 583
-    :cond_100
+    .line 575
+    :cond_108
     move/from16 v16, v3
 
     move v3, v0
@@ -927,14 +931,14 @@
 
     move/from16 v4, v17
 
-    .line 591
-    :goto_10a
+    .line 583
+    :goto_112
     sub-float v12, v0, v3
 
-    .line 592
+    .line 584
     sub-float v15, v13, v4
 
-    .line 593
+    .line 585
     move/from16 p7, v7
 
     float-to-double v6, v12
@@ -951,45 +955,45 @@
 
     double-to-float v12, v12
 
-    .line 594
+    .line 586
     const/high16 v13, 0x40800000    # 4.0f
 
     cmpg-float v13, v12, v13
 
-    if-gez v13, :cond_123
+    if-gez v13, :cond_12b
 
-    .line 595
+    .line 587
     const/4 v13, 0x0
 
     return-object v13
 
-    .line 598
-    :cond_123
+    .line 590
+    :cond_12b
     const/4 v13, 0x0
 
     new-instance v15, Lwq/facemask/MpFastBackend$FastSample;
 
     invoke-direct {v15, v13}, Lwq/facemask/MpFastBackend$FastSample;-><init>(Lwq/facemask/MpFastBackend$FastSample;)V
 
-    .line 599
+    .line 591
     move/from16 v13, p5
 
     iput v13, v15, Lwq/facemask/MpFastBackend$FastSample;->lx:F
 
-    .line 600
+    .line 592
     iput v4, v15, Lwq/facemask/MpFastBackend$FastSample;->ly:F
 
-    .line 601
+    .line 593
     iput v0, v15, Lwq/facemask/MpFastBackend$FastSample;->rx:F
 
-    .line 602
+    .line 594
     move/from16 p5, v4
 
     move/from16 v4, p6
 
     iput v4, v15, Lwq/facemask/MpFastBackend$FastSample;->ry:F
 
-    .line 603
+    .line 595
     invoke-static {v2, v3, v6, v7}, Ljava/lang/Math;->atan2(DD)D
 
     move-result-wide v2
@@ -998,37 +1002,37 @@
 
     iput v2, v15, Lwq/facemask/MpFastBackend$FastSample;->roll:F
 
-    .line 604
+    .line 596
     iput v12, v15, Lwq/facemask/MpFastBackend$FastSample;->dist:F
 
-    .line 605
+    .line 597
     const/4 v2, 0x0
 
     cmpg-float v3, p7, v2
 
-    if-gez v3, :cond_148
+    if-gez v3, :cond_150
 
     const/high16 v7, 0x3f800000    # 1.0f
 
-    goto :goto_14a
+    goto :goto_152
 
-    :cond_148
+    :cond_150
     move/from16 v7, p7
 
-    :goto_14a
+    :goto_152
     iput v7, v15, Lwq/facemask/MpFastBackend$FastSample;->conf:F
 
-    .line 609
+    .line 601
     invoke-interface {v8}, Ljava/util/List;->size()I
 
     move-result v3
 
     const/4 v4, 0x3
 
-    if-lt v3, v4, :cond_185
+    if-lt v3, v4, :cond_190
 
-    .line 611
-    :try_start_153
+    .line 603
+    :try_start_15b
     iget-object v3, v1, Lwq/facemask/MpFastBackend;->kpXM:Ljava/lang/reflect/Method;
 
     const/4 v4, 0x2
@@ -1051,23 +1055,23 @@
 
     move-result v3
 
-    mul-float/2addr v3, v5
+    mul-float v3, v3, v5
 
-    .line 612
+    .line 604
     add-float/2addr v0, v13
 
     const/high16 v4, 0x3f000000    # 0.5f
 
-    mul-float/2addr v0, v4
+    mul-float v0, v0, v4
 
-    .line 613
+    .line 605
     sub-float/2addr v3, v0
 
     float-to-double v3, v3
 
     const v0, 0x3f266666    # 0.65f
 
-    mul-float/2addr v0, v12
+    mul-float v0, v0, v12
 
     const/high16 v6, 0x3f800000    # 1.0f
 
@@ -1086,33 +1090,33 @@
     double-to-float v0, v3
 
     iput v0, v15, Lwq/facemask/MpFastBackend$FastSample;->yaw:F
-    :try_end_181
-    .catchall {:try_start_153 .. :try_end_181} :catchall_182
+    :try_end_18c
+    .catchall {:try_start_15b .. :try_end_18c} :catchall_18d
 
-    .line 614
-    goto :goto_185
+    .line 606
+    goto :goto_190
 
-    :catchall_182
+    :catchall_18d
     move-exception v0
 
-    .line 615
+    .line 607
     iput v2, v15, Lwq/facemask/MpFastBackend$FastSample;->yaw:F
 
-    .line 618
-    :cond_185
-    :goto_185
-    if-eqz v9, :cond_1a6
+    .line 610
+    :cond_190
+    :goto_190
+    if-eqz v9, :cond_1b4
 
-    if-lez v10, :cond_1a6
+    if-lez v10, :cond_1b4
 
-    if-lez v11, :cond_1a6
+    if-lez v11, :cond_1b4
 
-    .line 619
+    .line 611
     invoke-virtual {v9}, Landroid/graphics/RectF;->centerX()F
 
     move-result v0
 
-    mul-float/2addr v0, v5
+    mul-float v0, v0, v5
 
     int-to-float v2, v10
 
@@ -1120,12 +1124,12 @@
 
     iput v0, v15, Lwq/facemask/MpFastBackend$FastSample;->bx:F
 
-    .line 620
+    .line 612
     invoke-virtual {v9}, Landroid/graphics/RectF;->centerY()F
 
     move-result v0
 
-    mul-float/2addr v0, v14
+    mul-float v0, v0, v14
 
     int-to-float v3, v11
 
@@ -1133,42 +1137,42 @@
 
     iput v0, v15, Lwq/facemask/MpFastBackend$FastSample;->by:F
 
-    .line 621
+    .line 613
     invoke-virtual {v9}, Landroid/graphics/RectF;->width()F
 
     move-result v0
 
-    mul-float/2addr v0, v5
+    mul-float v0, v0, v5
 
     div-float/2addr v0, v2
 
     iput v0, v15, Lwq/facemask/MpFastBackend$FastSample;->bw:F
 
-    .line 622
-    goto :goto_1b2
+    .line 614
+    goto :goto_1c1
 
-    .line 623
-    :cond_1a6
+    .line 615
+    :cond_1b4
     iput v13, v15, Lwq/facemask/MpFastBackend$FastSample;->bx:F
 
-    .line 624
+    .line 616
     move/from16 v13, p5
 
     iput v13, v15, Lwq/facemask/MpFastBackend$FastSample;->by:F
 
-    .line 625
+    .line 617
     const v0, 0x40066666    # 2.1f
 
-    mul-float/2addr v12, v0
+    mul-float v12, v12, v0
 
     iput v12, v15, Lwq/facemask/MpFastBackend$FastSample;->bw:F
 
-    .line 627
-    :goto_1b2
+    .line 619
+    :goto_1c1
     return-object v15
 
-    .line 546
-    :cond_1b3
+    .line 538
+    :cond_1c2
     move/from16 v13, p5
 
     move/from16 v14, p6
@@ -1181,11 +1185,11 @@
 
     move-result-object v2
 
-    .line 547
+    .line 539
     nop
 
-    .line 549
-    :try_start_1c0
+    .line 541
+    :try_start_1cf
     iget-object v0, v1, Lwq/facemask/MpFastBackend;->categoriesM:Ljava/lang/reflect/Method;
 
     const/4 v3, 0x0
@@ -1198,16 +1202,16 @@
 
     check-cast v0, Ljava/util/List;
 
-    .line 550
-    if-eqz v0, :cond_1e9
+    .line 542
+    if-eqz v0, :cond_1f8
 
     invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
 
     move-result v3
 
-    if-nez v3, :cond_1e9
+    if-nez v3, :cond_1f8
 
-    .line 551
+    .line 543
     iget-object v3, v1, Lwq/facemask/MpFastBackend;->scoreM:Ljava/lang/reflect/Method;
 
     const/4 v7, 0x0
@@ -1227,20 +1231,20 @@
     invoke-virtual {v0}, Ljava/lang/Number;->floatValue()F
 
     move-result v0
-    :try_end_1e6
-    .catchall {:try_start_1c0 .. :try_end_1e6} :catchall_1e8
+    :try_end_1f5
+    .catchall {:try_start_1cf .. :try_end_1f5} :catchall_1f7
 
-    .line 553
+    .line 545
     move v6, v0
 
-    goto :goto_1e9
+    goto :goto_1f8
 
-    :catchall_1e8
+    :catchall_1f7
     move-exception v0
 
-    .line 556
-    :cond_1e9
-    :goto_1e9
+    .line 548
+    :cond_1f8
+    :goto_1f8
     iget-object v0, v1, Lwq/facemask/MpFastBackend;->keypointsM:Ljava/lang/reflect/Method;
 
     const/4 v3, 0x0
@@ -1253,24 +1257,24 @@
 
     check-cast v0, Ljava/util/Optional;
 
-    .line 557
-    if-eqz v0, :cond_23f
+    .line 549
+    if-eqz v0, :cond_248
 
     invoke-virtual {v0}, Ljava/util/Optional;->isPresent()Z
 
     move-result v3
 
-    if-nez v3, :cond_1ff
+    if-nez v3, :cond_20e
 
-    .line 558
+    .line 550
     const/4 v3, 0x2
 
     const/4 v7, 0x0
 
-    goto :goto_241
+    goto :goto_24a
 
-    .line 560
-    :cond_1ff
+    .line 552
+    :cond_20e
     invoke-virtual {v0}, Ljava/util/Optional;->get()Ljava/lang/Object;
 
     move-result-object v0
@@ -1279,8 +1283,8 @@
 
     check-cast v15, Ljava/util/List;
 
-    .line 561
-    if-eqz v15, :cond_23c
+    .line 553
+    if-eqz v15, :cond_245
 
     invoke-interface {v15}, Ljava/util/List;->size()I
 
@@ -1288,34 +1292,34 @@
 
     const/4 v3, 0x2
 
-    if-ge v0, v3, :cond_211
+    if-ge v0, v3, :cond_220
 
-    .line 562
+    .line 554
     const/4 v7, 0x0
 
-    goto :goto_241
+    goto :goto_24a
 
-    .line 564
-    :cond_211
+    .line 556
+    :cond_220
     cmpl-float v0, v6, p7
 
-    if-lez v0, :cond_23a
+    if-lez v0, :cond_243
 
-    .line 565
+    .line 557
     nop
 
-    .line 566
+    .line 558
     nop
 
-    .line 568
-    :try_start_217
+    .line 560
+    :try_start_226
     iget-object v0, v1, Lwq/facemask/MpFastBackend;->boundingBoxM:Ljava/lang/reflect/Method;
-    :try_end_219
-    .catchall {:try_start_217 .. :try_end_219} :catchall_22e
+    :try_end_228
+    .catchall {:try_start_226 .. :try_end_228} :catchall_23a
 
     const/4 v7, 0x0
 
-    :try_start_21a
+    :try_start_229
     new-array v8, v7, [Ljava/lang/Object;
 
     invoke-virtual {v0, v2, v8}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
@@ -1325,81 +1329,77 @@
     move-object v9, v0
 
     check-cast v9, Landroid/graphics/RectF;
-    :try_end_223
-    .catchall {:try_start_21a .. :try_end_223} :catchall_22c
+    :try_end_232
+    .catchall {:try_start_229 .. :try_end_232} :catchall_238
 
-    .line 569
+    .line 561
+    move v7, v6
+
     move-object v8, v15
 
     const/4 v2, 0x0
 
-    move/from16 v16, v7
+    const/4 v6, 0x0
 
-    move v7, v6
+    goto/16 :goto_9f
 
-    move/from16 v6, v16
-
-    goto/16 :goto_9b
-
-    :catchall_22c
+    :catchall_238
     move-exception v0
 
-    goto :goto_230
+    goto :goto_23c
 
-    :catchall_22e
+    :catchall_23a
     move-exception v0
 
     const/4 v7, 0x0
 
-    .line 570
-    :goto_230
+    .line 562
+    :goto_23c
+    move v7, v6
+
     move-object v8, v15
 
     const/4 v2, 0x0
+
+    const/4 v6, 0x0
 
     const/4 v9, 0x0
 
-    move/from16 v16, v7
+    goto/16 :goto_9f
 
-    move v7, v6
-
-    move/from16 v6, v16
-
-    goto/16 :goto_9b
-
-    .line 564
-    :cond_23a
+    .line 556
+    :cond_243
     const/4 v7, 0x0
 
-    goto :goto_241
+    goto :goto_24a
 
-    .line 561
-    :cond_23c
+    .line 553
+    :cond_245
     const/4 v3, 0x2
 
     const/4 v7, 0x0
 
-    goto :goto_241
+    goto :goto_24a
 
-    .line 557
-    :cond_23f
+    .line 549
+    :cond_248
     const/4 v3, 0x2
 
     const/4 v7, 0x0
 
-    .line 546
-    :goto_241
-    move v6, v7
+    .line 538
+    :goto_24a
+    move/from16 v7, p7
 
     const/4 v2, 0x0
 
-    move/from16 v7, p7
+    const/4 v6, 0x0
 
-    goto/16 :goto_9b
+    goto/16 :goto_9f
 
-    .line 540
-    :cond_247
-    :goto_247
+    .line 532
+    :cond_250
+    :goto_250
     const/4 v2, 0x0
 
     return-object v2
@@ -1413,38 +1413,38 @@
         }
     .end annotation
 
-    .line 443
+    .line 434
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->fast:Ljava/lang/Object;
 
-    if-nez v0, :cond_1ca
+    if-nez v0, :cond_1cf
 
     iget-boolean v0, p0, Lwq/facemask/MpFastBackend;->fastTried:Z
 
     if-eqz v0, :cond_a
 
-    goto/16 :goto_1ca
+    goto/16 :goto_1cf
 
-    .line 449
+    .line 440
     :cond_a
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Lwq/facemask/MpFastBackend;->fastTried:Z
 
-    .line 450
+    .line 441
     const-class v1, Lwq/facemask/MpFastBackend;
 
     invoke-virtual {v1}, Ljava/lang/Class;->getClassLoader()Ljava/lang/ClassLoader;
 
     move-result-object v1
 
-    .line 451
+    .line 442
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
     move-result-object v2
 
     invoke-virtual {v2, v1}, Ljava/lang/Thread;->setContextClassLoader(Ljava/lang/ClassLoader;)V
 
-    .line 453
+    .line 444
     iget-object v2, p0, Lwq/facemask/MpFastBackend;->taskFile:Ljava/io/File;
 
     invoke-static {v2}, Lwq/facemask/MpFastBackend;->readModel(Ljava/io/File;)Ljava/nio/ByteBuffer;
@@ -1453,27 +1453,27 @@
 
     iput-object v2, p0, Lwq/facemask/MpFastBackend;->modelBuffer:Ljava/nio/ByteBuffer;
 
-    .line 456
+    .line 447
     nop
 
-    .line 455
+    .line 446
     const-string v2, "com.google.mediapipe.tasks.core.BaseOptions$Builder"
 
     invoke-static {v2, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v2
 
-    .line 458
+    .line 449
     nop
 
-    .line 457
+    .line 448
     const-string v3, "com.google.mediapipe.tasks.core.BaseOptions"
 
     invoke-static {v3, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v3
 
-    .line 459
+    .line 450
     const/4 v4, 0x0
 
     new-array v5, v4, [Ljava/lang/Class;
@@ -1492,7 +1492,7 @@
 
     move-result-object v5
 
-    .line 460
+    .line 451
     new-array v7, v0, [Ljava/lang/Class;
 
     const-class v9, Ljava/nio/ByteBuffer;
@@ -1505,7 +1505,7 @@
 
     move-result-object v7
 
-    .line 461
+    .line 452
     iget-object v9, p0, Lwq/facemask/MpFastBackend;->modelBuffer:Ljava/nio/ByteBuffer;
 
     new-array v10, v0, [Ljava/lang/Object;
@@ -1516,10 +1516,10 @@
 
     move-result-object v5
 
-    .line 460
+    .line 451
     nop
 
-    .line 462
+    .line 453
     new-array v7, v4, [Ljava/lang/Class;
 
     const-string v9, "build"
@@ -1534,43 +1534,43 @@
 
     move-result-object v2
 
-    .line 465
+    .line 456
     nop
 
-    .line 466
+    .line 457
     nop
 
-    .line 464
+    .line 455
     const-string v5, "com.google.mediapipe.tasks.vision.facedetector.FaceDetector$FaceDetectorOptions"
 
     invoke-static {v5, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v5
 
-    .line 468
+    .line 459
     nop
 
-    .line 469
+    .line 460
     nop
 
-    .line 467
+    .line 458
     const-string v7, "com.google.mediapipe.tasks.vision.facedetector.FaceDetector$FaceDetectorOptions$Builder"
 
     invoke-static {v7, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v7
 
-    .line 471
+    .line 462
     nop
 
-    .line 470
+    .line 461
     const-string v10, "com.google.mediapipe.tasks.vision.core.RunningMode"
 
     invoke-static {v10, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v10
 
-    .line 472
+    .line 463
     const-string v11, "VIDEO"
 
     invoke-virtual {v10, v11}, Ljava/lang/Class;->getField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -1581,7 +1581,7 @@
 
     move-result-object v11
 
-    .line 473
+    .line 464
     new-array v12, v4, [Ljava/lang/Class;
 
     invoke-virtual {v5, v6, v12}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -1594,7 +1594,7 @@
 
     move-result-object v6
 
-    .line 474
+    .line 465
     new-array v12, v0, [Ljava/lang/Class;
 
     aput-object v3, v12, v4
@@ -1605,7 +1605,7 @@
 
     move-result-object v3
 
-    .line 475
+    .line 466
     new-array v12, v0, [Ljava/lang/Object;
 
     aput-object v2, v12, v4
@@ -1614,10 +1614,10 @@
 
     move-result-object v2
 
-    .line 474
+    .line 465
     nop
 
-    .line 476
+    .line 467
     new-array v3, v0, [Ljava/lang/Class;
 
     aput-object v10, v3, v4
@@ -1628,7 +1628,7 @@
 
     move-result-object v3
 
-    .line 477
+    .line 468
     new-array v6, v0, [Ljava/lang/Object;
 
     aput-object v11, v6, v4
@@ -1637,10 +1637,10 @@
 
     move-result-object v2
 
-    .line 476
+    .line 467
     nop
 
-    .line 478
+    .line 469
     new-array v3, v0, [Ljava/lang/Class;
 
     sget-object v6, Ljava/lang/Float;->TYPE:Ljava/lang/Class;
@@ -1653,7 +1653,7 @@
 
     move-result-object v3
 
-    .line 479
+    .line 470
     const v6, 0x3ecccccd    # 0.4f
 
     invoke-static {v6}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
@@ -1668,10 +1668,10 @@
 
     move-result-object v2
 
-    .line 478
+    .line 469
     nop
 
-    .line 480
+    .line 471
     new-array v3, v0, [Ljava/lang/Class;
 
     sget-object v6, Ljava/lang/Float;->TYPE:Ljava/lang/Class;
@@ -1684,7 +1684,7 @@
 
     move-result-object v3
 
-    .line 481
+    .line 472
     const v6, 0x3e99999a    # 0.3f
 
     invoke-static {v6}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
@@ -1699,10 +1699,10 @@
 
     move-result-object v2
 
-    .line 480
+    .line 471
     nop
 
-    .line 482
+    .line 473
     new-array v3, v4, [Ljava/lang/Class;
 
     invoke-virtual {v7, v9, v3}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -1715,24 +1715,24 @@
 
     move-result-object v2
 
-    .line 484
+    .line 475
     const-string v3, "android.content.Context"
 
     invoke-static {v3, v4, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v3
 
-    .line 486
+    .line 477
     nop
 
-    .line 485
+    .line 476
     const-string v6, "com.google.mediapipe.tasks.vision.facedetector.FaceDetector"
 
     invoke-static {v6, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v6
 
-    .line 487
+    .line 478
     const/4 v7, 0x2
 
     new-array v10, v7, [Ljava/lang/Class;
@@ -1747,7 +1747,7 @@
 
     move-result-object v3
 
-    .line 488
+    .line 479
     iget-object v5, p0, Lwq/facemask/MpFastBackend;->context:Ljava/lang/Object;
 
     new-array v10, v7, [Ljava/lang/Object;
@@ -1760,20 +1760,20 @@
 
     move-result-object v2
 
-    .line 487
+    .line 478
     iput-object v2, p0, Lwq/facemask/MpFastBackend;->fast:Ljava/lang/Object;
 
-    .line 489
+    .line 480
     nop
 
-    .line 490
+    .line 481
     const-string v2, "com.google.mediapipe.framework.image.MPImage"
 
     invoke-static {v2, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v2
 
-    .line 491
+    .line 482
     new-array v3, v7, [Ljava/lang/Class;
 
     aput-object v2, v3, v4
@@ -1782,7 +1782,7 @@
 
     aput-object v2, v3, v0
 
-    .line 489
+    .line 480
     const-string v2, "detectForVideo"
 
     invoke-virtual {v6, v2, v3}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -1791,7 +1791,7 @@
 
     iput-object v2, p0, Lwq/facemask/MpFastBackend;->fastDetectVideo:Ljava/lang/reflect/Method;
 
-    .line 492
+    .line 483
     const-string v2, "close"
 
     new-array v3, v4, [Ljava/lang/Class;
@@ -1802,17 +1802,17 @@
 
     iput-object v2, p0, Lwq/facemask/MpFastBackend;->fastClose:Ljava/lang/reflect/Method;
 
-    .line 495
+    .line 486
     nop
 
-    .line 494
+    .line 485
     const-string v2, "com.google.mediapipe.framework.image.BitmapImageBuilder"
 
     invoke-static {v2, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v2
 
-    .line 496
+    .line 487
     new-array v3, v0, [Ljava/lang/Class;
 
     const-class v5, Landroid/graphics/Bitmap;
@@ -1825,7 +1825,7 @@
 
     iput-object v3, p0, Lwq/facemask/MpFastBackend;->imageCtor:Ljava/lang/reflect/Constructor;
 
-    .line 497
+    .line 488
     new-array v3, v4, [Ljava/lang/Class;
 
     invoke-virtual {v2, v9, v3}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -1834,47 +1834,47 @@
 
     iput-object v2, p0, Lwq/facemask/MpFastBackend;->imageBuild:Ljava/lang/reflect/Method;
 
-    .line 500
+    .line 491
     nop
 
-    .line 499
+    .line 490
     const-string v2, "com.google.mediapipe.tasks.vision.facedetector.FaceDetectorResult"
 
     invoke-static {v2, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v2
 
-    .line 502
+    .line 493
     nop
 
-    .line 501
+    .line 492
     const-string v3, "com.google.mediapipe.tasks.components.containers.Detection"
 
     invoke-static {v3, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v3
 
-    .line 504
+    .line 495
     nop
 
-    .line 503
+    .line 494
     const-string v5, "com.google.mediapipe.tasks.components.containers.NormalizedKeypoint"
 
     invoke-static {v5, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v5
 
-    .line 506
+    .line 497
     nop
 
-    .line 505
+    .line 496
     const-string v6, "com.google.mediapipe.tasks.components.containers.Category"
 
     invoke-static {v6, v0, v1}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v0
 
-    .line 507
+    .line 498
     const-string v1, "detections"
 
     new-array v6, v4, [Ljava/lang/Class;
@@ -1885,7 +1885,7 @@
 
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->detectionsM:Ljava/lang/reflect/Method;
 
-    .line 508
+    .line 499
     const-string v1, "keypoints"
 
     new-array v2, v4, [Ljava/lang/Class;
@@ -1896,7 +1896,7 @@
 
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->keypointsM:Ljava/lang/reflect/Method;
 
-    .line 509
+    .line 500
     const-string v1, "boundingBox"
 
     new-array v2, v4, [Ljava/lang/Class;
@@ -1907,7 +1907,7 @@
 
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->boundingBoxM:Ljava/lang/reflect/Method;
 
-    .line 510
+    .line 501
     const-string v1, "categories"
 
     new-array v2, v4, [Ljava/lang/Class;
@@ -1918,7 +1918,7 @@
 
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->categoriesM:Ljava/lang/reflect/Method;
 
-    .line 511
+    .line 502
     const-string v1, "score"
 
     new-array v2, v4, [Ljava/lang/Class;
@@ -1929,7 +1929,7 @@
 
     iput-object v0, p0, Lwq/facemask/MpFastBackend;->scoreM:Ljava/lang/reflect/Method;
 
-    .line 512
+    .line 503
     const-string v0, "x"
 
     new-array v1, v4, [Ljava/lang/Class;
@@ -1940,7 +1940,7 @@
 
     iput-object v0, p0, Lwq/facemask/MpFastBackend;->kpXM:Ljava/lang/reflect/Method;
 
-    .line 513
+    .line 504
     const-string v0, "y"
 
     new-array v1, v4, [Ljava/lang/Class;
@@ -1951,28 +1951,33 @@
 
     iput-object v0, p0, Lwq/facemask/MpFastBackend;->kpYM:Ljava/lang/reflect/Method;
 
-    .line 514
+    .line 505
+    const-string v0, "fast detector ready: FaceDetector"
+
+    invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
+
+    .line 506
     const-string v0, "facemask-fast"
 
-    const-string v1, "BlazeFace stage ready"
+    const-string v1, "FaceDetector stage ready"
 
     invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 515
+    .line 507
     return-void
 
-    .line 444
-    :cond_1ca
-    :goto_1ca
+    .line 435
+    :cond_1cf
+    :goto_1cf
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->fast:Ljava/lang/Object;
 
-    if-eqz v0, :cond_1cf
+    if-eqz v0, :cond_1d4
 
-    .line 447
+    .line 438
     return-void
 
-    .line 445
-    :cond_1cf
+    .line 436
+    :cond_1d4
     new-instance v0, Ljava/lang/IllegalStateException;
 
     const-string v1, "fast detector is not available"
@@ -1985,33 +1990,42 @@
 .method private heavyCall([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
     .registers 19
 
-    .line 340
+    .line 330
     move-object v1, p0
 
     iget-object v2, v1, Lwq/facemask/MpFastBackend;->landmarks:Lwq/facemask/MpDetector;
 
-    .line 341
+    .line 331
     const/4 v9, 0x0
 
-    if-nez v2, :cond_7
+    if-nez v2, :cond_c
 
-    .line 343
+    .line 332
+    const-string v0, "fast: no landmark fallback detector"
+
+    invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
+
+    .line 333
     return-object v9
 
-    .line 345
-    :cond_7
+    .line 335
+    :cond_c
     iget-object v10, v1, Lwq/facemask/MpFastBackend;->heavyLock:Ljava/lang/Object;
 
     monitor-enter v10
 
-    .line 347
-    if-eqz p2, :cond_1e
+    .line 337
+    if-eqz p2, :cond_26
 
-    .line 348
-    :try_start_c
+    .line 338
+    :try_start_11
     invoke-virtual {p2}, Ljava/nio/ByteBuffer;->rewind()Ljava/nio/Buffer;
 
-    .line 349
+    move-result-object v0
+
+    check-cast v0, Ljava/nio/ByteBuffer;
+
+    .line 339
     move-object v3, p2
 
     move v4, p3
@@ -2027,18 +2041,18 @@
     invoke-virtual/range {v2 .. v8}, Lwq/facemask/MpDetector;->detectBuffer(Ljava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
 
     move-result-object v0
-    :try_end_1c
-    .catchall {:try_start_c .. :try_end_1c} :catchall_2b
+    :try_end_24
+    .catchall {:try_start_11 .. :try_end_24} :catchall_33
 
-    :try_start_1c
+    :try_start_24
     monitor-exit v10
-    :try_end_1d
-    .catchall {:try_start_1c .. :try_end_1d} :catchall_29
+    :try_end_25
+    .catchall {:try_start_24 .. :try_end_25} :catchall_31
 
     return-object v0
 
-    .line 351
-    :cond_1e
+    .line 341
+    :cond_26
     move-object v0, p1
 
     move v3, p3
@@ -2047,45 +2061,45 @@
 
     move/from16 v5, p7
 
-    :try_start_23
+    :try_start_2b
     invoke-virtual {v2, p1, p3, p4, v5}, Lwq/facemask/MpDetector;->detect([IIIF)Lwq/facemask/FaceBackend$Result;
 
     move-result-object v0
-    :try_end_27
-    .catchall {:try_start_23 .. :try_end_27} :catchall_2b
+    :try_end_2f
+    .catchall {:try_start_2b .. :try_end_2f} :catchall_33
 
-    :try_start_27
+    :try_start_2f
     monitor-exit v10
 
     return-object v0
 
-    .line 345
-    :catchall_29
+    .line 335
+    :catchall_31
     move-exception v0
 
-    goto :goto_35
+    goto :goto_3d
 
-    .line 352
-    :catchall_2b
+    .line 342
+    :catchall_33
     move-exception v0
 
-    .line 353
+    .line 343
     const-string v2, "facemask-fast"
 
     const-string v3, "landmark detection failed"
 
     invoke-static {v2, v3, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 354
+    .line 344
     monitor-exit v10
 
     return-object v9
 
-    .line 345
-    :goto_35
+    .line 335
+    :goto_3d
     monitor-exit v10
-    :try_end_36
-    .catchall {:try_start_27 .. :try_end_36} :catchall_29
+    :try_end_3e
+    .catchall {:try_start_2f .. :try_end_3e} :catchall_31
 
     throw v0
 .end method
@@ -2093,7 +2107,7 @@
 .method private noteFastFailure(Ljava/lang/Throwable;)V
     .registers 6
 
-    .line 431
+    .line 421
     iget v0, p0, Lwq/facemask/MpFastBackend;->fastFailures:I
 
     const/4 v1, 0x1
@@ -2102,14 +2116,14 @@
 
     iput v0, p0, Lwq/facemask/MpFastBackend;->fastFailures:I
 
-    .line 432
+    .line 422
     invoke-static {p1}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
 
     move-result-object v0
 
     iput-object v0, p0, Lwq/facemask/MpFastBackend;->fastError:Ljava/lang/String;
 
-    .line 433
+    .line 423
     iget v0, p0, Lwq/facemask/MpFastBackend;->fastFailures:I
 
     const-string v2, "facemask-fast"
@@ -2118,10 +2132,10 @@
 
     if-ge v0, v3, :cond_38
 
-    .line 434
+    .line 424
     new-instance v0, Ljava/lang/StringBuilder;
 
-    const-string v1, "BlazeFace frame failed ("
+    const-string v1, "FaceDetector frame failed ("
 
     invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -2137,7 +2151,7 @@
 
     move-result-object v0
 
-    .line 435
+    .line 425
     invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
     move-result-object v0
@@ -2152,29 +2166,48 @@
 
     move-result-object v0
 
-    .line 434
+    .line 424
     invoke-static {v2, v0, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 436
+    .line 426
     return-void
 
-    .line 438
+    .line 428
     :cond_38
     iput-boolean v1, p0, Lwq/facemask/MpFastBackend;->fastBroken:Z
 
-    .line 439
-    const-string v0, "BlazeFace unavailable, using landmarks only"
+    .line 429
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "fast detector disabled: "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    iget-object v1, p0, Lwq/facemask/MpFastBackend;->fastError:Ljava/lang/String;
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
+
+    .line 430
+    const-string v0, "FaceDetector unavailable, using landmarks only"
 
     invoke-static {v2, v0, p1}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 440
+    .line 431
     return-void
 .end method
 
 .method private process([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
     .registers 27
 
-    .line 141
+    .line 144
     move-object/from16 v13, p0
 
     move/from16 v7, p5
@@ -2183,35 +2216,35 @@
 
     const/4 v1, 0x0
 
-    if-lez p3, :cond_154
+    if-lez p3, :cond_132
 
-    if-lez p4, :cond_154
+    if-lez p4, :cond_132
 
-    if-lez v7, :cond_154
+    if-lez v7, :cond_132
 
     if-gtz v8, :cond_11
 
-    goto/16 :goto_154
+    goto/16 :goto_132
 
-    .line 147
+    .line 150
     :cond_11
     iget-object v2, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     monitor-enter v2
 
-    .line 148
+    .line 151
     :try_start_14
     iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->closed:Z
 
-    .line 149
+    .line 152
     iget-boolean v3, v13, Lwq/facemask/MpFastBackend;->firstCall:Z
 
-    .line 150
+    .line 153
     const/4 v4, 0x0
 
     iput-boolean v4, v13, Lwq/facemask/MpFastBackend;->firstCall:Z
 
-    .line 151
+    .line 154
     iget-wide v5, v13, Lwq/facemask/MpFastBackend;->calls:J
 
     const-wide/16 v9, 0x1
@@ -2220,474 +2253,417 @@
 
     iput-wide v11, v13, Lwq/facemask/MpFastBackend;->calls:J
 
-    .line 147
+    .line 150
     monitor-exit v2
     :try_end_24
-    .catchall {:try_start_14 .. :try_end_24} :catchall_151
+    .catchall {:try_start_14 .. :try_end_24} :catchall_12f
 
-    .line 153
+    .line 156
     if-eqz v0, :cond_27
 
-    .line 154
+    .line 157
     return-object v1
 
-    .line 157
-    :cond_27
-    nop
-
-    .line 158
-    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastBroken:Z
-
-    if-nez v0, :cond_39
-
     .line 160
-    :try_start_2c
-    invoke-direct/range {p0 .. p0}, Lwq/facemask/MpFastBackend;->ensureFast()V
+    :cond_27
+    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastStage:Z
 
-    .line 161
-    invoke-direct/range {p0 .. p7}, Lwq/facemask/MpFastBackend;->detectFast([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/MpFastBackend$FastSample;
-
-    move-result-object v0
-    :try_end_33
-    .catchall {:try_start_2c .. :try_end_33} :catchall_35
-
-    .line 162
-    move-object v2, v0
-
-    goto :goto_3a
-
-    :catchall_35
-    move-exception v0
+    if-nez v0, :cond_43
 
     .line 163
-    invoke-direct {v13, v0}, Lwq/facemask/MpFastBackend;->noteFastFailure(Ljava/lang/Throwable;)V
-
-    .line 167
-    :cond_39
-    move-object v2, v1
-
-    :goto_3a
-    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastOnly:Z
-
-    const-wide/16 v5, 0x4
-
-    if-eqz v0, :cond_75
-
-    .line 171
-    if-eqz v2, :cond_46
-
-    invoke-virtual {v2}, Lwq/facemask/MpFastBackend$FastSample;->toResult()Lwq/facemask/FaceBackend$Result;
-
-    move-result-object v1
-
-    .line 172
-    :cond_46
-    if-nez v1, :cond_50
-
-    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastBroken:Z
-
-    if-eqz v0, :cond_50
-
-    .line 173
     invoke-direct/range {p0 .. p7}, Lwq/facemask/MpFastBackend;->heavyCall([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
 
-    move-result-object v1
+    move-result-object v0
 
-    .line 177
-    :cond_50
-    iget-object v14, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
-
-    monitor-enter v14
-
-    .line 178
-    :try_start_53
-    iget-object v0, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
-
-    .line 179
-    iget-wide v2, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
-
-    sub-long v2, v11, v2
-
-    .line 177
-    monitor-exit v14
-    :try_end_5a
-    .catchall {:try_start_53 .. :try_end_5a} :catchall_72
-
-    .line 181
-    if-nez v1, :cond_63
-
-    if-eqz v0, :cond_63
-
-    cmp-long v2, v2, v5
-
-    if-gtz v2, :cond_63
-
-    .line 182
-    move-object v1, v0
-
-    .line 184
-    :cond_63
-    if-eqz v1, :cond_71
-
-    .line 185
+    .line 164
     iget-object v2, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     monitor-enter v2
 
-    .line 186
-    :try_start_68
-    iput-object v1, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
+    .line 165
+    if-eqz v0, :cond_3e
 
-    .line 187
-    iput-wide v11, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
-
-    .line 185
-    monitor-exit v2
-
-    goto :goto_71
-
-    :catchall_6e
-    move-exception v0
-
-    monitor-exit v2
-    :try_end_70
-    .catchall {:try_start_68 .. :try_end_70} :catchall_6e
-
-    throw v0
-
-    .line 190
-    :cond_71
-    :goto_71
-    return-object v1
-
-    .line 177
-    :catchall_72
-    move-exception v0
-
-    :try_start_73
-    monitor-exit v14
-    :try_end_74
-    .catchall {:try_start_73 .. :try_end_74} :catchall_72
-
-    throw v0
-
-    .line 195
-    :cond_75
-    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastBroken:Z
-
-    if-eqz v0, :cond_91
-
-    .line 196
-    invoke-direct/range {p0 .. p7}, Lwq/facemask/MpFastBackend;->heavyCall([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
-
-    move-result-object v0
-
-    .line 197
-    iget-object v14, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
-
-    monitor-enter v14
-
-    .line 198
-    if-eqz v0, :cond_8c
-
-    :try_start_82
+    :try_start_34
     invoke-virtual {v0}, Lwq/facemask/FaceBackend$Result;->hasEyes()Z
 
     move-result v1
 
-    if-eqz v1, :cond_8c
+    if-eqz v1, :cond_3e
 
-    .line 199
+    .line 166
     iput-object v0, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
 
-    .line 200
+    .line 167
     iput-wide v11, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
 
-    .line 197
-    :cond_8c
-    monitor-exit v14
+    .line 164
+    :cond_3e
+    monitor-exit v2
 
-    .line 203
+    .line 170
     return-object v0
 
-    .line 197
-    :catchall_8e
+    .line 164
+    :catchall_40
     move-exception v0
 
-    monitor-exit v14
-    :try_end_90
-    .catchall {:try_start_82 .. :try_end_90} :catchall_8e
+    monitor-exit v2
+    :try_end_42
+    .catchall {:try_start_34 .. :try_end_42} :catchall_40
 
     throw v0
 
-    .line 206
-    :cond_91
+    .line 173
+    :cond_43
     nop
 
-    .line 207
-    if-eqz v3, :cond_ce
+    .line 174
+    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastBroken:Z
 
-    .line 208
+    if-nez v0, :cond_55
+
+    .line 176
+    :try_start_48
+    invoke-direct/range {p0 .. p0}, Lwq/facemask/MpFastBackend;->ensureFast()V
+
+    .line 177
+    invoke-direct/range {p0 .. p7}, Lwq/facemask/MpFastBackend;->detectFast([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/MpFastBackend$FastSample;
+
+    move-result-object v0
+    :try_end_4f
+    .catchall {:try_start_48 .. :try_end_4f} :catchall_51
+
+    .line 178
+    move-object v2, v0
+
+    goto :goto_56
+
+    :catchall_51
+    move-exception v0
+
+    .line 179
+    invoke-direct {v13, v0}, Lwq/facemask/MpFastBackend;->noteFastFailure(Ljava/lang/Throwable;)V
+
+    .line 185
+    :cond_55
+    move-object v2, v1
+
+    :goto_56
+    iget-boolean v0, v13, Lwq/facemask/MpFastBackend;->fastBroken:Z
+
+    if-eqz v0, :cond_72
+
+    .line 186
     invoke-direct/range {p0 .. p7}, Lwq/facemask/MpFastBackend;->heavyCall([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
 
     move-result-object v0
 
-    .line 209
-    iget-object v14, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
+    .line 187
+    iget-object v5, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
-    monitor-enter v14
+    monitor-enter v5
 
-    .line 210
-    :try_start_9b
-    iget-wide v4, v13, Lwq/facemask/MpFastBackend;->heavySubmitted:J
+    .line 188
+    if-eqz v0, :cond_6d
 
-    add-long/2addr v4, v9
+    :try_start_63
+    invoke-virtual {v0}, Lwq/facemask/FaceBackend$Result;->hasEyes()Z
 
-    iput-wide v4, v13, Lwq/facemask/MpFastBackend;->heavySubmitted:J
+    move-result v1
 
-    .line 211
+    if-eqz v1, :cond_6d
+
+    .line 189
+    iput-object v0, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
+
+    .line 190
+    iput-wide v11, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
+
+    .line 187
+    :cond_6d
+    monitor-exit v5
+
+    .line 193
+    return-object v0
+
+    .line 187
+    :catchall_6f
+    move-exception v0
+
+    monitor-exit v5
+    :try_end_71
+    .catchall {:try_start_63 .. :try_end_71} :catchall_6f
+
+    throw v0
+
+    .line 196
+    :cond_72
+    nop
+
+    .line 197
+    if-eqz v3, :cond_af
+
+    .line 198
+    invoke-direct/range {p0 .. p7}, Lwq/facemask/MpFastBackend;->heavyCall([ILjava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
+
+    move-result-object v0
+
+    .line 199
+    iget-object v5, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
+
+    monitor-enter v5
+
+    .line 200
+    :try_start_7c
+    iget-wide v14, v13, Lwq/facemask/MpFastBackend;->heavySubmitted:J
+
+    add-long/2addr v14, v9
+
+    iput-wide v14, v13, Lwq/facemask/MpFastBackend;->heavySubmitted:J
+
+    .line 201
     iput-wide v11, v13, Lwq/facemask/MpFastBackend;->lastSubmitCall:J
 
-    .line 212
-    if-eqz v0, :cond_c9
+    .line 202
+    if-eqz v0, :cond_aa
 
     invoke-virtual {v0}, Lwq/facemask/FaceBackend$Result;->hasEyes()Z
 
-    move-result v4
+    move-result v6
 
-    if-eqz v4, :cond_c9
+    if-eqz v6, :cond_aa
 
-    if-eqz v2, :cond_c9
+    if-eqz v2, :cond_aa
 
-    .line 213
-    iget v4, v0, Lwq/facemask/FaceBackend$Result;->rx:F
+    .line 203
+    iget v6, v0, Lwq/facemask/FaceBackend$Result;->rx:F
 
-    iget v5, v0, Lwq/facemask/FaceBackend$Result;->lx:F
-
-    sub-float/2addr v4, v5
-
-    float-to-double v4, v4
-
-    .line 214
-    iget v6, v0, Lwq/facemask/FaceBackend$Result;->ry:F
-
-    iget v9, v0, Lwq/facemask/FaceBackend$Result;->ly:F
+    iget v9, v0, Lwq/facemask/FaceBackend$Result;->lx:F
 
     sub-float/2addr v6, v9
 
     float-to-double v9, v6
 
-    .line 213
-    invoke-static {v4, v5, v9, v10}, Ljava/lang/Math;->hypot(DD)D
+    .line 204
+    iget v6, v0, Lwq/facemask/FaceBackend$Result;->ry:F
 
-    move-result-wide v4
+    iget v14, v0, Lwq/facemask/FaceBackend$Result;->ly:F
 
-    .line 214
-    const-wide/high16 v9, 0x4010000000000000L    # 4.0
+    sub-float/2addr v6, v14
 
-    cmpl-double v4, v4, v9
+    float-to-double v14, v6
 
-    if-ltz v4, :cond_c9
+    .line 203
+    invoke-static {v9, v10, v14, v15}, Ljava/lang/Math;->hypot(DD)D
 
-    .line 215
-    new-instance v4, Lwq/facemask/MpFastBackend$Anchor;
+    move-result-wide v9
 
-    invoke-direct {v4, v0, v2, v7, v8}, Lwq/facemask/MpFastBackend$Anchor;-><init>(Lwq/facemask/FaceBackend$Result;Lwq/facemask/MpFastBackend$FastSample;II)V
+    .line 204
+    const-wide/high16 v14, 0x4010000000000000L    # 4.0
 
-    iput-object v4, v13, Lwq/facemask/MpFastBackend;->anchor:Lwq/facemask/MpFastBackend$Anchor;
+    cmpl-double v6, v9, v14
 
-    .line 209
-    :cond_c9
-    monitor-exit v14
+    if-ltz v6, :cond_aa
 
-    goto :goto_cf
+    .line 205
+    new-instance v6, Lwq/facemask/MpFastBackend$Anchor;
 
-    :catchall_cb
+    invoke-direct {v6, v0, v2, v7, v8}, Lwq/facemask/MpFastBackend$Anchor;-><init>(Lwq/facemask/FaceBackend$Result;Lwq/facemask/MpFastBackend$FastSample;II)V
+
+    iput-object v6, v13, Lwq/facemask/MpFastBackend;->anchor:Lwq/facemask/MpFastBackend$Anchor;
+
+    .line 199
+    :cond_aa
+    monitor-exit v5
+
+    goto :goto_b0
+
+    :catchall_ac
     move-exception v0
 
-    monitor-exit v14
-    :try_end_cd
-    .catchall {:try_start_9b .. :try_end_cd} :catchall_cb
+    monitor-exit v5
+    :try_end_ae
+    .catchall {:try_start_7c .. :try_end_ae} :catchall_ac
 
     throw v0
 
-    .line 207
-    :cond_ce
+    .line 197
+    :cond_af
     move-object v0, v1
 
-    .line 223
-    :goto_cf
-    iget-object v4, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
+    .line 213
+    :goto_b0
+    iget-object v5, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
-    monitor-enter v4
+    monitor-enter v5
 
-    .line 224
-    :try_start_d2
-    iget-object v5, v13, Lwq/facemask/MpFastBackend;->anchor:Lwq/facemask/MpFastBackend$Anchor;
+    .line 214
+    :try_start_b3
+    iget-object v6, v13, Lwq/facemask/MpFastBackend;->anchor:Lwq/facemask/MpFastBackend$Anchor;
 
-    .line 225
-    iget-object v6, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
+    .line 215
+    iget-object v9, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
 
-    .line 226
-    iget-wide v9, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
+    .line 216
+    iget-wide v14, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
 
-    sub-long v9, v11, v9
+    sub-long v14, v11, v14
 
-    .line 223
-    monitor-exit v4
-    :try_end_db
-    .catchall {:try_start_d2 .. :try_end_db} :catchall_14e
+    .line 213
+    monitor-exit v5
+    :try_end_bc
+    .catchall {:try_start_b3 .. :try_end_bc} :catchall_12c
 
-    .line 229
+    .line 219
     nop
 
-    .line 230
+    .line 220
     nop
 
-    .line 231
-    const/4 v4, 0x1
+    .line 221
+    const/4 v5, 0x1
 
-    if-eqz v2, :cond_f4
+    if-eqz v2, :cond_d5
 
-    if-eqz v5, :cond_f4
+    if-eqz v6, :cond_d5
 
-    iget v14, v5, Lwq/facemask/MpFastBackend$Anchor;->outW:I
+    iget v10, v6, Lwq/facemask/MpFastBackend$Anchor;->outW:I
 
-    if-ne v14, v7, :cond_f4
+    if-ne v10, v7, :cond_d5
 
-    iget v14, v5, Lwq/facemask/MpFastBackend$Anchor;->outH:I
+    iget v10, v6, Lwq/facemask/MpFastBackend$Anchor;->outH:I
 
-    if-ne v14, v8, :cond_f4
+    if-ne v10, v8, :cond_d5
 
-    .line 232
-    invoke-direct {v13, v2, v5}, Lwq/facemask/MpFastBackend;->anchored(Lwq/facemask/MpFastBackend$FastSample;Lwq/facemask/MpFastBackend$Anchor;)Lwq/facemask/FaceBackend$Result;
+    .line 222
+    invoke-direct {v13, v2, v6}, Lwq/facemask/MpFastBackend;->anchored(Lwq/facemask/MpFastBackend$FastSample;Lwq/facemask/MpFastBackend$Anchor;)Lwq/facemask/FaceBackend$Result;
 
     move-result-object v1
 
-    .line 233
-    if-nez v1, :cond_f2
+    .line 223
+    if-nez v1, :cond_d3
 
-    .line 236
-    move v14, v4
+    .line 226
+    const/4 v10, 0x1
 
-    goto :goto_f5
+    goto :goto_d6
 
-    .line 233
-    :cond_f2
-    const/4 v14, 0x0
+    .line 223
+    :cond_d3
+    const/4 v10, 0x0
 
-    goto :goto_f5
+    goto :goto_d6
 
-    .line 239
-    :cond_f4
-    const/4 v14, 0x0
+    .line 229
+    :cond_d5
+    const/4 v10, 0x0
 
-    :goto_f5
-    if-nez v1, :cond_fd
+    :goto_d6
+    if-nez v1, :cond_de
 
-    if-eqz v2, :cond_fd
+    if-eqz v2, :cond_de
 
-    .line 240
+    .line 230
     invoke-virtual {v2}, Lwq/facemask/MpFastBackend$FastSample;->toResult()Lwq/facemask/FaceBackend$Result;
 
     move-result-object v1
 
-    .line 242
-    :cond_fd
-    if-nez v1, :cond_108
+    .line 232
+    :cond_de
+    if-nez v1, :cond_e9
 
-    if-eqz v0, :cond_108
+    if-eqz v0, :cond_e9
 
     invoke-virtual {v0}, Lwq/facemask/FaceBackend$Result;->hasEyes()Z
 
-    move-result v18
+    move-result v16
 
-    if-eqz v18, :cond_108
+    if-eqz v16, :cond_e9
 
-    .line 243
+    .line 233
     move-object v1, v0
 
-    .line 245
-    :cond_108
-    if-nez v1, :cond_116
+    .line 235
+    :cond_e9
+    if-nez v1, :cond_f7
 
-    if-nez v2, :cond_116
+    if-nez v2, :cond_f7
 
-    if-eqz v6, :cond_116
+    if-eqz v9, :cond_f7
 
     const-wide/16 v16, 0x4
 
-    cmp-long v9, v9, v16
+    cmp-long v18, v14, v16
 
-    if-gtz v9, :cond_116
+    if-gtz v18, :cond_f7
 
-    .line 249
-    move-object v10, v6
+    .line 239
+    move-object v14, v9
 
-    goto :goto_117
+    goto :goto_f8
 
-    .line 252
-    :cond_116
-    move-object v10, v1
+    .line 242
+    :cond_f7
+    move-object v14, v1
 
-    :goto_117
-    if-eqz v10, :cond_129
+    :goto_f8
+    if-eqz v14, :cond_10a
 
-    if-nez v2, :cond_11d
+    if-nez v2, :cond_fe
 
-    if-eqz v0, :cond_129
+    if-eqz v0, :cond_10a
 
-    .line 253
-    :cond_11d
+    .line 243
+    :cond_fe
     iget-object v1, v13, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     monitor-enter v1
 
-    .line 254
-    :try_start_120
-    iput-object v10, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
+    .line 244
+    :try_start_101
+    iput-object v14, v13, Lwq/facemask/MpFastBackend;->lastResult:Lwq/facemask/FaceBackend$Result;
 
-    .line 255
+    .line 245
     iput-wide v11, v13, Lwq/facemask/MpFastBackend;->lastGoodCall:J
 
-    .line 253
+    .line 243
     monitor-exit v1
 
-    goto :goto_129
+    goto :goto_10a
 
-    :catchall_126
+    :catchall_107
     move-exception v0
 
     monitor-exit v1
-    :try_end_128
-    .catchall {:try_start_120 .. :try_end_128} :catchall_126
+    :try_end_109
+    .catchall {:try_start_101 .. :try_end_109} :catchall_107
 
     throw v0
 
-    .line 259
-    :cond_129
-    :goto_129
-    if-nez v3, :cond_14c
+    .line 249
+    :cond_10a
+    :goto_10a
+    if-nez v3, :cond_12b
 
-    .line 260
+    .line 250
     nop
 
-    .line 261
-    if-nez v14, :cond_134
+    .line 251
+    if-nez v10, :cond_115
 
-    if-eqz v2, :cond_134
+    if-eqz v2, :cond_115
 
-    if-eqz v5, :cond_134
+    if-eqz v6, :cond_115
 
-    const/4 v15, 0x0
+    const/4 v0, 0x0
 
-    goto :goto_135
+    goto :goto_116
 
-    :cond_134
-    move v15, v4
+    :cond_115
+    const/4 v0, 0x1
 
-    .line 260
-    :goto_135
+    .line 250
+    :goto_116
     move-object/from16 v1, p0
 
     move-object/from16 v3, p1
@@ -2704,49 +2680,41 @@
 
     move/from16 v9, p7
 
-    move-object v0, v10
-
     move-wide v10, v11
 
-    move v12, v15
+    move v12, v0
 
     invoke-direct/range {v1 .. v12}, Lwq/facemask/MpFastBackend;->scheduleHeavy(Lwq/facemask/MpFastBackend$FastSample;[ILjava/nio/ByteBuffer;IIIIFJZ)V
 
-    goto :goto_14d
+    .line 253
+    :cond_12b
+    return-object v14
 
-    .line 259
-    :cond_14c
-    move-object v0, v10
-
-    .line 263
-    :goto_14d
-    return-object v0
-
-    .line 223
-    :catchall_14e
+    .line 213
+    :catchall_12c
     move-exception v0
 
-    :try_start_14f
-    monitor-exit v4
-    :try_end_150
-    .catchall {:try_start_14f .. :try_end_150} :catchall_14e
+    :try_start_12d
+    monitor-exit v5
+    :try_end_12e
+    .catchall {:try_start_12d .. :try_end_12e} :catchall_12c
 
     throw v0
 
-    .line 147
-    :catchall_151
+    .line 150
+    :catchall_12f
     move-exception v0
 
-    :try_start_152
+    :try_start_130
     monitor-exit v2
-    :try_end_153
-    .catchall {:try_start_152 .. :try_end_153} :catchall_151
+    :try_end_131
+    .catchall {:try_start_130 .. :try_end_131} :catchall_12f
 
     throw v0
 
-    .line 142
-    :cond_154
-    :goto_154
+    .line 145
+    :cond_132
+    :goto_132
     return-object v1
 .end method
 
@@ -2758,21 +2726,21 @@
         }
     .end annotation
 
-    .line 636
-    if-eqz p0, :cond_61
+    .line 628
+    if-eqz p0, :cond_64
 
     invoke-virtual {p0}, Ljava/io/File;->isFile()Z
 
     move-result v0
 
-    if-eqz v0, :cond_61
+    if-eqz v0, :cond_64
 
-    .line 639
+    .line 631
     new-instance v0, Ljava/util/zip/ZipFile;
 
     invoke-direct {v0, p0}, Ljava/util/zip/ZipFile;-><init>(Ljava/io/File;)V
 
-    .line 641
+    .line 633
     :try_start_d
     const-string p0, "face_detector.tflite"
 
@@ -2780,17 +2748,17 @@
 
     move-result-object p0
 
-    .line 642
-    if-eqz p0, :cond_54
+    .line 634
+    if-eqz p0, :cond_57
 
-    .line 645
+    .line 637
     invoke-virtual {v0, p0}, Ljava/util/zip/ZipFile;->getInputStream(Ljava/util/zip/ZipEntry;)Ljava/io/InputStream;
 
     move-result-object v1
     :try_end_19
-    .catchall {:try_start_d .. :try_end_19} :catchall_5c
+    .catchall {:try_start_d .. :try_end_19} :catchall_5f
 
-    .line 647
+    .line 639
     :try_start_19
     invoke-virtual {p0}, Ljava/util/zip/ZipEntry;->getSize()J
 
@@ -2798,7 +2766,7 @@
 
     long-to-int p0, v2
 
-    .line 648
+    .line 640
     new-instance v2, Ljava/io/ByteArrayOutputStream;
 
     if-lez p0, :cond_23
@@ -2811,12 +2779,12 @@
     :goto_25
     invoke-direct {v2, p0}, Ljava/io/ByteArrayOutputStream;-><init>(I)V
 
-    .line 649
+    .line 641
     const/16 p0, 0x4000
 
     new-array p0, p0, [B
 
-    .line 651
+    .line 643
     nop
 
     :goto_2d
@@ -2824,67 +2792,71 @@
 
     move-result v3
 
-    if-gtz v3, :cond_4a
+    if-gtz v3, :cond_4d
 
-    .line 654
+    .line 646
     invoke-virtual {v2}, Ljava/io/ByteArrayOutputStream;->toByteArray()[B
 
     move-result-object p0
 
-    .line 655
+    .line 647
     array-length v2, p0
 
     invoke-static {v2}, Ljava/nio/ByteBuffer;->allocateDirect(I)Ljava/nio/ByteBuffer;
 
     move-result-object v2
 
-    .line 656
+    .line 648
     invoke-virtual {v2, p0}, Ljava/nio/ByteBuffer;->put([B)Ljava/nio/ByteBuffer;
 
-    .line 657
+    .line 649
     invoke-virtual {v2}, Ljava/nio/ByteBuffer;->rewind()Ljava/nio/Buffer;
-    :try_end_42
-    .catchall {:try_start_19 .. :try_end_42} :catchall_4f
 
-    .line 658
+    move-result-object p0
+
+    check-cast p0, Ljava/nio/ByteBuffer;
+    :try_end_45
+    .catchall {:try_start_19 .. :try_end_45} :catchall_52
+
+    .line 650
     nop
 
-    .line 660
-    :try_start_43
+    .line 652
+    :try_start_46
     invoke-virtual {v1}, Ljava/io/InputStream;->close()V
-    :try_end_46
-    .catchall {:try_start_43 .. :try_end_46} :catchall_5c
+    :try_end_49
+    .catchall {:try_start_46 .. :try_end_49} :catchall_5f
 
-    .line 663
+    .line 655
     invoke-virtual {v0}, Ljava/util/zip/ZipFile;->close()V
 
-    .line 658
+    .line 650
     return-object v2
 
-    .line 652
-    :cond_4a
+    .line 644
+    :cond_4d
     const/4 v4, 0x0
 
-    :try_start_4b
+    :try_start_4e
     invoke-virtual {v2, p0, v4, v3}, Ljava/io/ByteArrayOutputStream;->write([BII)V
-    :try_end_4e
-    .catchall {:try_start_4b .. :try_end_4e} :catchall_4f
+    :try_end_51
+    .catchall {:try_start_4e .. :try_end_51} :catchall_52
 
     goto :goto_2d
 
-    .line 659
-    :catchall_4f
+    .line 651
+    :catchall_52
     move-exception p0
 
-    .line 660
-    :try_start_50
+    .line 652
+    :try_start_53
     invoke-virtual {v1}, Ljava/io/InputStream;->close()V
 
-    .line 661
+    .line 653
     throw p0
 
-    .line 643
-    :cond_54
+    .line 635
+    :cond_57
     new-instance p0, Ljava/lang/IllegalStateException;
 
     const-string v1, "task has no face_detector.tflite"
@@ -2892,21 +2864,21 @@
     invoke-direct {p0, v1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
 
     throw p0
-    :try_end_5c
-    .catchall {:try_start_50 .. :try_end_5c} :catchall_5c
+    :try_end_5f
+    .catchall {:try_start_53 .. :try_end_5f} :catchall_5f
 
-    .line 662
-    :catchall_5c
+    .line 654
+    :catchall_5f
     move-exception p0
 
-    .line 663
+    .line 655
     invoke-virtual {v0}, Ljava/util/zip/ZipFile;->close()V
 
-    .line 664
+    .line 656
     throw p0
 
-    .line 637
-    :cond_61
+    .line 629
+    :cond_64
     new-instance p0, Ljava/lang/IllegalStateException;
 
     const-string v0, "no face_landmarker.task"
@@ -2917,12 +2889,12 @@
 .end method
 
 .method private scheduleHeavy(Lwq/facemask/MpFastBackend$FastSample;[ILjava/nio/ByteBuffer;IIIIFJZ)V
-    .registers 26
+    .registers 27
 
-    .line 292
+    .line 282
     move-object v1, p0
 
-    move-object v0, p1
+    move-object/from16 v0, p1
 
     move/from16 v2, p4
 
@@ -2934,158 +2906,170 @@
 
     monitor-enter v6
 
-    .line 293
-    :try_start_b
+    .line 283
+    :try_start_c
     iget-boolean v7, v1, Lwq/facemask/MpFastBackend;->closed:Z
 
-    if-nez v7, :cond_a7
+    if-nez v7, :cond_b1
 
     iget-boolean v7, v1, Lwq/facemask/MpFastBackend;->heavyBusy:Z
 
-    if-nez v7, :cond_a7
+    if-nez v7, :cond_b1
 
     iget-boolean v7, v1, Lwq/facemask/MpFastBackend;->jobReady:Z
 
-    if-eqz v7, :cond_19
+    if-eqz v7, :cond_1a
 
-    goto/16 :goto_a7
+    goto/16 :goto_b1
 
-    .line 296
-    :cond_19
+    .line 286
+    :cond_1a
     iget-wide v7, v1, Lwq/facemask/MpFastBackend;->heavySubmitted:J
 
     const-wide/16 v9, 0x10
 
-    cmp-long v7, v7, v9
+    const/4 v11, 0x0
 
-    const/4 v8, 0x0
+    const/4 v12, 0x1
 
-    const/4 v9, 0x1
+    cmp-long v13, v7, v9
 
-    if-gez v7, :cond_25
+    if-gez v13, :cond_26
 
-    move v7, v9
+    const/4 v7, 0x1
 
-    goto :goto_26
+    goto :goto_27
 
-    :cond_25
-    move v7, v8
-
-    .line 297
-    :goto_26
-    if-nez v7, :cond_36
-
-    iget v10, v1, Lwq/facemask/MpFastBackend;->landmarkEvery:I
-
-    int-to-long v10, v10
-
-    rem-long v10, v4, v10
-
-    const-wide/16 v12, 0x0
-
-    cmp-long v10, v10, v12
-
-    if-eqz v10, :cond_36
-
-    if-nez p11, :cond_36
-
-    goto :goto_37
-
-    :cond_36
-    move v8, v9
-
-    .line 298
-    :goto_37
-    if-nez v8, :cond_3b
-
-    .line 299
-    monitor-exit v6
-
-    return-void
-
-    .line 301
-    :cond_3b
-    if-nez v0, :cond_4b
-
-    iget-wide v10, v1, Lwq/facemask/MpFastBackend;->lastSubmitCall:J
-
-    sub-long v10, v4, v10
-
-    const-wide/16 v12, 0x3
-
-    cmp-long v8, v10, v12
-
-    if-gez v8, :cond_4b
-
-    if-nez v7, :cond_4b
-
-    .line 302
-    monitor-exit v6
-
-    return-void
-
-    .line 305
-    :cond_4b
-    nop
-
-    .line 306
+    :cond_26
     const/4 v7, 0x0
 
-    if-eqz p3, :cond_74
+    .line 287
+    :goto_27
+    if-nez v7, :cond_37
 
-    .line 307
+    iget v8, v1, Lwq/facemask/MpFastBackend;->landmarkEvery:I
+
+    int-to-long v8, v8
+
+    rem-long v8, v4, v8
+
+    const-wide/16 v13, 0x0
+
+    cmp-long v10, v8, v13
+
+    if-eqz v10, :cond_37
+
+    if-nez p11, :cond_37
+
+    goto :goto_38
+
+    :cond_37
+    const/4 v11, 0x1
+
+    .line 288
+    :goto_38
+    if-nez v11, :cond_3c
+
+    .line 289
+    monitor-exit v6
+
+    return-void
+
+    .line 291
+    :cond_3c
+    if-nez v0, :cond_4c
+
+    iget-wide v8, v1, Lwq/facemask/MpFastBackend;->lastSubmitCall:J
+
+    sub-long v8, v4, v8
+
+    const-wide/16 v10, 0x3
+
+    cmp-long v13, v8, v10
+
+    if-gez v13, :cond_4c
+
+    if-nez v7, :cond_4c
+
+    .line 292
+    monitor-exit v6
+
+    return-void
+
+    .line 295
+    :cond_4c
+    nop
+
+    .line 296
+    const/4 v7, 0x0
+
+    if-eqz p3, :cond_7e
+
+    .line 297
     mul-int v8, v2, v3
 
     mul-int/lit8 v8, v8, 0x4
 
-    .line 308
+    .line 298
     invoke-virtual/range {p3 .. p3}, Ljava/nio/ByteBuffer;->rewind()Ljava/nio/Buffer;
 
-    .line 309
+    move-result-object v9
+
+    check-cast v9, Ljava/nio/ByteBuffer;
+
+    .line 299
     invoke-virtual/range {p3 .. p3}, Ljava/nio/ByteBuffer;->remaining()I
 
-    move-result v10
+    move-result v9
 
-    if-ge v10, v8, :cond_5e
+    if-ge v9, v8, :cond_62
 
-    .line 310
+    .line 300
     monitor-exit v6
 
     return-void
 
-    .line 312
-    :cond_5e
+    .line 302
+    :cond_62
     invoke-static {v8}, Ljava/nio/ByteBuffer;->allocateDirect(I)Ljava/nio/ByteBuffer;
+
+    move-result-object v9
+
+    .line 303
+    invoke-virtual/range {p3 .. p3}, Ljava/nio/ByteBuffer;->slice()Ljava/nio/ByteBuffer;
 
     move-result-object v10
 
-    .line 313
-    invoke-virtual/range {p3 .. p3}, Ljava/nio/ByteBuffer;->slice()Ljava/nio/ByteBuffer;
+    .line 304
+    invoke-virtual {v10, v8}, Ljava/nio/ByteBuffer;->limit(I)Ljava/nio/Buffer;
 
-    move-result-object v11
+    move-result-object v8
 
-    .line 314
-    invoke-virtual {v11, v8}, Ljava/nio/ByteBuffer;->limit(I)Ljava/nio/Buffer;
+    check-cast v8, Ljava/nio/ByteBuffer;
 
-    .line 315
-    invoke-virtual {v10, v11}, Ljava/nio/ByteBuffer;->put(Ljava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;
+    .line 305
+    invoke-virtual {v9, v10}, Ljava/nio/ByteBuffer;->put(Ljava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;
 
-    .line 316
-    invoke-virtual {v10}, Ljava/nio/ByteBuffer;->flip()Ljava/nio/Buffer;
+    .line 306
+    invoke-virtual {v9}, Ljava/nio/ByteBuffer;->flip()Ljava/nio/Buffer;
 
-    .line 317
-    iput-object v10, v1, Lwq/facemask/MpFastBackend;->jobBuffer:Ljava/nio/ByteBuffer;
+    move-result-object v8
 
-    .line 318
+    check-cast v8, Ljava/nio/ByteBuffer;
+
+    .line 307
+    iput-object v9, v1, Lwq/facemask/MpFastBackend;->jobBuffer:Ljava/nio/ByteBuffer;
+
+    .line 308
     iput-object v7, v1, Lwq/facemask/MpFastBackend;->jobPixels:[I
 
-    .line 319
-    goto :goto_81
+    .line 309
+    goto :goto_8b
 
-    :cond_74
-    if-eqz p2, :cond_a5
+    :cond_7e
+    if-eqz p2, :cond_af
 
-    .line 320
+    .line 310
     invoke-virtual/range {p2 .. p2}, [I->clone()Ljava/lang/Object;
 
     move-result-object v8
@@ -3094,41 +3078,41 @@
 
     iput-object v8, v1, Lwq/facemask/MpFastBackend;->jobPixels:[I
 
-    .line 321
+    .line 311
     iput-object v7, v1, Lwq/facemask/MpFastBackend;->jobBuffer:Ljava/nio/ByteBuffer;
 
-    .line 322
+    .line 312
     nop
 
-    .line 325
-    :goto_81
+    .line 315
+    :goto_8b
     iput v2, v1, Lwq/facemask/MpFastBackend;->jobSrcW:I
 
-    .line 326
+    .line 316
     iput v3, v1, Lwq/facemask/MpFastBackend;->jobSrcH:I
 
-    .line 327
+    .line 317
     move/from16 v2, p6
 
     iput v2, v1, Lwq/facemask/MpFastBackend;->jobOutW:I
 
-    .line 328
+    .line 318
     move/from16 v2, p7
 
     iput v2, v1, Lwq/facemask/MpFastBackend;->jobOutH:I
 
-    .line 329
+    .line 319
     move/from16 v2, p8
 
     iput v2, v1, Lwq/facemask/MpFastBackend;->jobTimestamp:F
 
-    .line 330
+    .line 320
     iput-object v0, v1, Lwq/facemask/MpFastBackend;->jobSample:Lwq/facemask/MpFastBackend$FastSample;
 
-    .line 331
-    iput-boolean v9, v1, Lwq/facemask/MpFastBackend;->jobReady:Z
+    .line 321
+    iput-boolean v12, v1, Lwq/facemask/MpFastBackend;->jobReady:Z
 
-    .line 332
+    .line 322
     iget-wide v2, v1, Lwq/facemask/MpFastBackend;->heavySubmitted:J
 
     const-wide/16 v7, 0x1
@@ -3137,40 +3121,40 @@
 
     iput-wide v2, v1, Lwq/facemask/MpFastBackend;->heavySubmitted:J
 
-    .line 333
+    .line 323
     iput-wide v4, v1, Lwq/facemask/MpFastBackend;->lastSubmitCall:J
 
-    .line 334
+    .line 324
     iget-object v0, v1, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     invoke-virtual {v0}, Ljava/lang/Object;->notifyAll()V
 
-    .line 292
+    .line 282
     monitor-exit v6
 
-    .line 336
+    .line 326
     return-void
 
-    .line 323
-    :cond_a5
-    monitor-exit v6
-
-    return-void
-
-    .line 294
-    :cond_a7
-    :goto_a7
+    .line 313
+    :cond_af
     monitor-exit v6
 
     return-void
 
-    .line 292
-    :catchall_a9
+    .line 284
+    :cond_b1
+    :goto_b1
+    monitor-exit v6
+
+    return-void
+
+    .line 282
+    :catchall_b3
     move-exception v0
 
     monitor-exit v6
-    :try_end_ab
-    .catchall {:try_start_b .. :try_end_ab} :catchall_a9
+    :try_end_b5
+    .catchall {:try_start_c .. :try_end_b5} :catchall_b3
 
     throw v0
 .end method
@@ -3178,7 +3162,7 @@
 .method static setLiveLandmarkEvery(I)V
     .registers 1
 
-    .line 632
+    .line 624
     if-lez p0, :cond_3
 
     goto :goto_4
@@ -3189,7 +3173,7 @@
     :goto_4
     sput p0, Lwq/facemask/MpFastBackend;->liveLandmarkEvery:I
 
-    .line 633
+    .line 625
     return-void
 .end method
 
@@ -3198,49 +3182,49 @@
 .method public close()V
     .registers 7
 
-    .line 686
+    .line 678
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     monitor-enter v0
 
-    .line 687
+    .line 679
     const/4 v1, 0x1
 
     :try_start_4
     iput-boolean v1, p0, Lwq/facemask/MpFastBackend;->closed:Z
 
-    .line 688
+    .line 680
     const/4 v1, 0x0
 
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->jobBuffer:Ljava/nio/ByteBuffer;
 
-    .line 689
+    .line 681
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->jobPixels:[I
 
-    .line 690
+    .line 682
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->jobSample:Lwq/facemask/MpFastBackend$FastSample;
 
-    .line 691
+    .line 683
     const/4 v2, 0x0
 
     iput-boolean v2, p0, Lwq/facemask/MpFastBackend;->jobReady:Z
 
-    .line 692
+    .line 684
     iget-object v3, p0, Lwq/facemask/MpFastBackend;->lock:Ljava/lang/Object;
 
     invoke-virtual {v3}, Ljava/lang/Object;->notifyAll()V
 
-    .line 686
+    .line 678
     monitor-exit v0
     :try_end_16
     .catchall {:try_start_4 .. :try_end_16} :catchall_61
 
-    .line 694
+    .line 686
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
 
     if-eqz v0, :cond_2a
 
-    .line 696
+    .line 688
     :try_start_1a
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->heavyThread:Ljava/lang/Thread;
 
@@ -3250,32 +3234,32 @@
     :try_end_21
     .catch Ljava/lang/InterruptedException; {:try_start_1a .. :try_end_21} :catch_22
 
-    .line 697
+    .line 689
     goto :goto_2a
 
     :catch_22
     move-exception v0
 
-    .line 698
+    .line 690
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
     move-result-object v0
 
     invoke-virtual {v0}, Ljava/lang/Thread;->interrupt()V
 
-    .line 701
+    .line 693
     :cond_2a
     :goto_2a
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->landmarks:Lwq/facemask/MpDetector;
 
     if-eqz v0, :cond_44
 
-    .line 702
+    .line 694
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->heavyLock:Ljava/lang/Object;
 
     monitor-enter v0
 
-    .line 704
+    .line 696
     :try_start_31
     iget-object v3, p0, Lwq/facemask/MpFastBackend;->landmarks:Lwq/facemask/MpDetector;
 
@@ -3283,13 +3267,13 @@
     :try_end_36
     .catchall {:try_start_31 .. :try_end_36} :catchall_37
 
-    .line 705
+    .line 697
     goto :goto_3f
 
     :catchall_37
     move-exception v3
 
-    .line 706
+    .line 698
     :try_start_38
     const-string v4, "facemask-fast"
 
@@ -3297,7 +3281,7 @@
 
     invoke-static {v4, v5, v3}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 702
+    .line 694
     :goto_3f
     monitor-exit v0
 
@@ -3312,14 +3296,14 @@
 
     throw v1
 
-    .line 710
+    .line 702
     :cond_44
     :goto_44
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->fast:Ljava/lang/Object;
 
     if-eqz v0, :cond_5c
 
-    .line 712
+    .line 704
     :try_start_48
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->fastClose:Ljava/lang/reflect/Method;
 
@@ -3331,34 +3315,34 @@
     :try_end_51
     .catchall {:try_start_48 .. :try_end_51} :catchall_52
 
-    .line 713
+    .line 705
     goto :goto_5a
 
     :catchall_52
     move-exception v0
 
-    .line 714
+    .line 706
     const-string v2, "facemask-fast"
 
     const-string v3, "fast close"
 
     invoke-static {v2, v3, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 716
+    .line 708
     :goto_5a
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->fast:Ljava/lang/Object;
 
-    .line 718
+    .line 710
     :cond_5c
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->fastBitmap:Landroid/graphics/Bitmap;
 
-    .line 719
+    .line 711
     iput-object v1, p0, Lwq/facemask/MpFastBackend;->modelBuffer:Ljava/nio/ByteBuffer;
 
-    .line 720
+    .line 712
     return-void
 
-    .line 686
+    .line 678
     :catchall_61
     move-exception v1
 
@@ -3373,7 +3357,7 @@
 .method public detect([IIIF)Lwq/facemask/FaceBackend$Result;
     .registers 13
 
-    .line 130
+    .line 133
     const/4 v2, 0x0
 
     move-object v0, p0
@@ -3400,7 +3384,7 @@
 .method public detectBuffer(Ljava/nio/ByteBuffer;IIIIF)Lwq/facemask/FaceBackend$Result;
     .registers 15
 
-    .line 136
+    .line 139
     const/4 v1, 0x0
 
     move-object v0, p0
@@ -3427,79 +3411,61 @@
 .method public name()Ljava/lang/String;
     .registers 4
 
-    .line 674
-    iget-boolean v0, p0, Lwq/facemask/MpFastBackend;->fastOnly:Z
+    .line 666
+    iget-object v0, p0, Lwq/facemask/MpFastBackend;->landmarks:Lwq/facemask/MpDetector;
 
-    const-string v1, ")"
+    if-eqz v0, :cond_b
 
-    if-eqz v0, :cond_23
-
-    .line 675
-    iget-boolean v0, p0, Lwq/facemask/MpFastBackend;->fastBroken:Z
-
-    if-eqz v0, :cond_20
-
-    new-instance v0, Ljava/lang/StringBuilder;
-
-    const-string v2, "BlazeFace (fallback: "
-
-    invoke-direct {v0, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    iget-object v2, p0, Lwq/facemask/MpFastBackend;->fastError:Ljava/lang/String;
-
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    goto :goto_22
-
-    :cond_20
-    const-string v0, "BlazeFace fast"
-
-    :goto_22
-    return-object v0
-
-    .line 677
-    :cond_23
     iget-object v0, p0, Lwq/facemask/MpFastBackend;->landmarks:Lwq/facemask/MpDetector;
 
     invoke-virtual {v0}, Lwq/facemask/MpDetector;->name()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 678
-    iget-boolean v2, p0, Lwq/facemask/MpFastBackend;->fastBroken:Z
+    goto :goto_d
 
-    if-eqz v2, :cond_4b
+    :cond_b
+    const-string v0, "MediaPipe"
 
-    .line 679
-    new-instance v2, Ljava/lang/StringBuilder;
+    .line 667
+    :goto_d
+    iget-boolean v1, p0, Lwq/facemask/MpFastBackend;->fastStage:Z
 
-    invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+    if-nez v1, :cond_12
+
+    .line 668
+    return-object v0
+
+    .line 670
+    :cond_12
+    iget-boolean v1, p0, Lwq/facemask/MpFastBackend;->fastBroken:Z
+
+    const-string v2, "FaceDetector + "
+
+    if-eqz v1, :cond_38
+
+    .line 671
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
-    invoke-direct {v2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    const-string v1, " (fast: "
 
-    const-string v0, " (fast: "
-
-    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
-    iget-object v2, p0, Lwq/facemask/MpFastBackend;->fastError:Ljava/lang/String;
+    iget-object v1, p0, Lwq/facemask/MpFastBackend;->fastError:Ljava/lang/String;
 
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
+
+    const-string v1, ")"
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -3511,17 +3477,11 @@
 
     return-object v0
 
-    .line 681
-    :cond_4b
+    .line 673
+    :cond_38
     new-instance v1, Ljava/lang/StringBuilder;
 
-    invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-direct {v1, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    const-string v0, " fast"
+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
     invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -3537,7 +3497,7 @@
 .method public supportsDirectBuffer()Z
     .registers 2
 
-    .line 669
+    .line 661
     const/4 v0, 0x1
 
     return v0

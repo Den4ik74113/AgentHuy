@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "tools" / "java" / "wq" / "facemask" / "EncoderMaskOverlay.java"
 MP_FAST = ROOT / "tools" / "java" / "wq" / "facemask" / "MpFastBackend.java"
+LIVE_PREVIEW = ROOT / "tools" / "java" / "wq" / "facemask" / "LivePreview.java"
 REBUILD = ROOT / "tools" / "rebuild_dex.py"
 
 
@@ -18,6 +19,12 @@ def source():
 
 def mp_fast_source():
     return MP_FAST.read_text(encoding="utf-8")
+
+
+def test_live_preview_uses_the_hybrid_live_cadence():
+    src = LIVE_PREVIEW.read_text(encoding="utf-8")
+    assert 'cfg.detector = "mediapipe_hybrid_live";' in src
+    assert "mediapipe_cpu_live" not in src
 
 
 def test_texture_keeps_image_orientation():
@@ -72,25 +79,70 @@ def test_overlay_snapshot_reflection_is_resilient():
     assert "captureFailures" in src
 
 
-def test_mp_fast_can_run_without_landmark_model():
+def test_capture_uses_the_encoder_transform_without_a_shader_flip():
+    src = source()
+    # The capture must render exactly the same frame as the encoder.  A
+    # texture-space flip does not commute with mvpMatrix's 90/270-degree
+    # rotation, which rotated the tracked face and the mask.
+    assert "vUv = t.xy;" in src
+    assert "vUv = vec2(t.x, 1.0 - t.y);" not in src
+    # glReadPixels returns bottom-up rows; they are flipped once, in software.
+    assert "(capSize - 1 - y) * w" in src
+
+
+def test_overlay_has_a_camera_gate_that_keeps_the_worker():
+    src = source()
+    assert "private static volatile boolean cameraAllowed = true;" in src
+    assert "public static void setCameraAllowed(boolean allowed)" in src
+    on_frame = src[src.index("public static void onFrame"):
+                   src.index("public static void reset()")]
+    assert "!cameraAllowed" in on_frame
+    capture = src[src.index("private static void capture(Object frame)"):
+                  src.index("private static Capture reserveCapture()")]
+    assert "!cameraAllowed" in capture
+    worker = src[src.index("public void run()", src.index("private static final class Worker")):
+                 src.index("private void readPixels(Capture shot)")]
+    assert worker.count("if (!cameraAllowed)") >= 2
+    # Closing the gate on the UI thread must not delete GL resources.
+    gate = src[src.index("public static void setCameraAllowed(boolean allowed)"):
+               src.index("public static void release()")]
+    assert "glDelete" not in gate
+    assert "MaskPose.clearEncoder();" in gate
+
+
+def test_mp_fast_has_hybrid_and_precise_modes():
     src = mp_fast_source()
-    assert "boolean fastOnly" in src
+    assert "boolean fastStage" in src
+    assert "if (!fastStage)" in src
     assert "private Result heavyCall" in src
     assert "MpDetector detector = landmarks;" in src
     assert "detector == null" in src
-    assert "if (landmarks != null)" in src
+    # The UI and diagnostics no longer expose the removed BlazeFace name.
+    assert "BlazeFace" not in src
+    assert "FaceDetector + " in src
 
 
-def test_entry_selects_fast_backend_without_opening_landmarks():
+def test_entry_selects_hybrid_or_precise_mediapipe_backend():
     src = REBUILD.read_text(encoding="utf-8")
-    assert '"mediapipe_fast"' in src
+    assert '"mediapipe_hybrid"' in src
+    assert '"mediapipe_fast"' in src          # legacy alias from old configs
+    assert '"_live"' in src                   # live cadence for both modes
     assert "Lwq/facemask/MpFastBackend;-><init>" in src
     assert "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V" in src
-    # BlazeFace-only mode must not call MpDetector.open on the fast path.
-    fast = src[src.index('const-string v1, "mediapipe_fast"'):
-               src.index(":cond_heavy")]
-    assert "MpDetector;->open" not in fast
-    # The 5-argument constructor occupies six registers (this + 5 args).
-    # A 7-register range would make the dex fail verification on device.
+    # Both modes need the landmark detector; the precise mode simply does not
+    # initialise the fast FaceDetector stage.
+    assert "MpDetector;->open" in src
+    # The 6-register range is the 5-argument constructor + this.
     assert "{v0 .. v6}, Lwq/facemask/MpFastBackend;-><init>" not in src
-    assert src.count("{v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>") == 2
+    assert src.count("{v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>") == 1
+
+
+def test_prepare_video_prefers_the_ready_encoder_overlay():
+    src = (ROOT / "facemask.py").read_text(encoding="utf-8")
+    body = src[src.index("def _on_prepare_video"):]
+    ready = body.index("if ready and self._overlay_used:")
+    blocked = body.index('getattr(self, "_camera_blocked", False)')
+    assert ready < blocked
+    switch = src[src.index("def _on_camera_switch"):src.index("def _start_live_preview")]
+    assert "_set_overlay_camera(allowed)" in switch
+    assert "_reset_overlay()" not in switch

@@ -74,9 +74,12 @@ public final class EncoderMaskOverlay {
             "varying vec2 vUv;\n" +
             "void main() {\n" +
             "  vec4 t = uSt * vec4(aUv, 0.0, 1.0);\n" +
-            // glReadPixels returns the bottom GL row first; flipping here
-            // makes row 0 of the int[] the top row of the encoded frame.
-            "  vUv = vec2(t.x, 1.0 - t.y);\n" +
+            // Render exactly what the encoder draws.  Flipping the texture
+            // here used to break the orientation whenever extera rotated the
+            // frame in mvpMatrix (90/270 degrees): a texture-space flip does
+            // not commute with a position-space rotation.  The readback is
+            // flipped row-by-row after glReadPixels instead.
+            "  vUv = t.xy;\n" +
             "  gl_Position = uMvp * vec4(aPos, 1.0);\n" +
             "}\n";
 
@@ -90,6 +93,13 @@ public final class EncoderMaskOverlay {
             "}\n";
 
     private static volatile boolean enabled;
+    /**
+     * False while the camera selected in exteraGram is disabled in the plugin
+     * settings.  The worker and all GL resources stay alive: closing the gate
+     * only stops capture/draw, so switching back to an allowed camera resumes
+     * the mask without re-initialising MediaPipe.
+     */
+    private static volatile boolean cameraAllowed = true;
     private static volatile String error = "";
     private static volatile int generation;
     private static int videoW;
@@ -176,6 +186,7 @@ public final class EncoderMaskOverlay {
     public static void configure(int width, int height, String cfg) {
         release();
         resetStats();
+        cameraAllowed = true;
         error = "";
         videoW = width;
         videoH = height;
@@ -256,7 +267,7 @@ public final class EncoderMaskOverlay {
      * app classes); it is only read synchronously.
      */
     public static void onFrame(Object frame) {
-        if (!enabled || texture == 0) {
+        if (!enabled || texture == 0 || !cameraAllowed) {
             return;
         }
         long now = SystemClock.uptimeMillis();
@@ -349,6 +360,7 @@ public final class EncoderMaskOverlay {
      */
     public static void reset() {
         enabled = false;
+        cameraAllowed = true;
         headless = false;
         captureReady = false;
         wantCapture = false;
@@ -384,9 +396,59 @@ public final class EncoderMaskOverlay {
         Arrays.fill(readyPose, 0f);
     }
 
+    /**
+     * Opens or closes the camera gate without restarting the worker.
+     *
+     * <p>Called from the settings/UI thread after switchCamera/setFrontface.
+     * Closing the gate invalidates the ready texture and the pose history so
+     * the encoder stops drawing on the very next frame; the worker keeps its
+     * engine and MediaPipe session.  Opening it again asks for a fresh frame
+     * and the same worker resumes publishing poses.</p>
+     */
+    public static void setCameraAllowed(boolean allowed) {
+        if (cameraAllowed == allowed) {
+            return;
+        }
+        cameraAllowed = allowed;
+        if (!allowed) {
+            wantCapture = false;
+            skipFrames = 0;
+            synchronized (LOCK) {
+                ready = null;
+                readyVersion = -1;
+                readyAlpha = 0.0f;
+                readyVisible = false;
+            }
+            synchronized (CAP_LOCK) {
+                if (captures != null) {
+                    for (Capture c : captures) {
+                        if (c != null) {
+                            c.state = 0;
+                        }
+                    }
+                }
+                CAP_LOCK.notifyAll();
+            }
+            uploadedVersion = -1;
+            uploadedAlpha = 0.0f;
+            uploadedVisible = false;
+            Arrays.fill(uploadedPose, 0f);
+            // Keep encoder mode (and the engine) but drop stale poses: the
+            // forbidden camera must not inherit the last allowed frame.
+            MaskPose.clearEncoder();
+            Diag.log("overlay: camera gate closed");
+        } else {
+            MaskPose.clearEncoder();
+            skipFrames = 0;
+            wantCapture = true;
+            Diag.log("overlay: camera gate open");
+        }
+    }
+
     /** Called after the encoder surface was destroyed, on the encoder thread. */
     public static void release() {
         enabled = false;
+        cameraAllowed = true;
         headless = false;
         captureReady = false;
         generation++;
@@ -517,6 +579,7 @@ public final class EncoderMaskOverlay {
 
     public static String stats() {
         String s = "overlay " + (enabled ? "on" : "off")
+                + (cameraAllowed ? "" : " camera=off")
                 + " " + videoW + "x" + videoH + " tex=" + texSize
                 + " cap=" + (captureReady ? captureSize : 0)
                 + " poses=" + renderedPoses + " visible=" + visiblePoses
@@ -702,7 +765,7 @@ public final class EncoderMaskOverlay {
     private static void capture(Object frame) {
         long now = SystemClock.uptimeMillis();
         latestFrameMs = now;
-        if (!captureReady || !headless || !wantCapture) {
+        if (!cameraAllowed || !captureReady || !headless || !wantCapture) {
             return;
         }
         if (skipFrames > 0) {
@@ -1187,6 +1250,16 @@ public final class EncoderMaskOverlay {
 
                 while (running && gen == generation) {
                     long now = SystemClock.uptimeMillis();
+                    if (!cameraAllowed) {
+                        // Keep the worker (engine + MediaPipe session) alive,
+                        // but drain any readback queued before the gate closed
+                        // so it cannot be rendered on the new camera.
+                        Capture staleShot = takeCapture(20);
+                        if (staleShot != null) {
+                            releaseCapture(staleShot);
+                        }
+                        continue;
+                    }
                     Capture shot = takeCapture(40);
                     if (shot != null) {
                         try {
@@ -1235,6 +1308,9 @@ public final class EncoderMaskOverlay {
                     }
                     if (!running) {
                         break;
+                    }
+                    if (!cameraAllowed) {
+                        continue;
                     }
 
                     // Render the texture at the freshest known frame.  Every
@@ -1404,11 +1480,20 @@ public final class EncoderMaskOverlay {
             shot.buffer.position(0);
             java.nio.IntBuffer ints = shot.buffer.asIntBuffer();
             int[] out = shot.pixels;
-            int count = out.length;
-            for (int i = 0; i < count; i++) {
-                int c = ints.get(i);
-                // GL returns R,G,B,A bytes; Android ints are 0xAARRGGBB.
-                out[i] = (c & 0xFF00FF00) | ((c & 0xFF) << 16) | ((c >> 16) & 0xFF);
+            int w = capSize;
+            // glReadPixels returns the bottom GL row first while the mask
+            // engine and FaceTracker use top-down image rows.  Flip here, in
+            // one place, instead of rotating/flipping the capture texture in
+            // the shader (that broke frames rotated by mvpMatrix).
+            for (int y = 0; y < capSize; y++) {
+                int src = (capSize - 1 - y) * w;
+                int dst = y * w;
+                for (int x = 0; x < w; x++) {
+                    int c = ints.get(src + x);
+                    // GL returns R,G,B,A bytes; Android ints are 0xAARRGGBB.
+                    out[dst + x] = (c & 0xFF00FF00)
+                            | ((c & 0xFF) << 16) | ((c >> 16) & 0xFF);
+                }
             }
         }
 

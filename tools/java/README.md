@@ -6,10 +6,12 @@ the helper classes that are not present in the original decompiled dex (or
 replace patched core classes). Their compiled smali lives in
 `tools/dex-extra/wq/facemask/` and is merged by `tools/rebuild_dex.py`.
 
-`MpFastBackend` runs the small BlazeFace detector from `face_detector.tflite`
-(bundled inside `face_landmarker.task`) on every backend call and refreshes the
-expensive `FaceLandmarker` on its own worker thread every few calls. The live
-preview uses the same backend, config and anti-aliasing as the final video; it
+`MpFastBackend` has two neural modes. The hybrid mode runs the MediaPipe
+`FaceDetector` from `face_detector.tflite` (bundled inside
+`face_landmarker.task`) on every backend call and refreshes the expensive
+`FaceLandmarker` on its own worker thread; the precise mode runs
+`FaceLandmarker` directly on every frame. The live preview uses the same
+backend, config and anti-aliasing as the final video; it
 only samples Telegram's existing camera `TextureView` instead of opening a
 second camera session. `SettingsPreview` opens a small Camera1 preview for the
 settings dialog and feeds it to the same `LivePreview`; `EncoderMaskOverlay`

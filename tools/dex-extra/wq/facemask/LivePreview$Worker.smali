@@ -117,7 +117,7 @@
     move-result-object v0
 
     .line 321
-    const-string v5, "mediapipe_cpu_live"
+    const-string v5, "mediapipe_hybrid_live"
 
     iput-object v5, v0, Lwq/facemask/Config;->detector:Ljava/lang/String;
 

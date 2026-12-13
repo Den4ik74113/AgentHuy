@@ -10,8 +10,8 @@ What it does:
   3. merges the helper classes from tools/dex-extra (MpFastBackend,
      LivePreview, EncoderMaskOverlay, MaskPose, AudioSync, SettingsPreview)
      that are compiled from tools/java;
-  4. forces MediaPipe CPU, builds the fast two-stage backend and keeps the
-     live-preview engine in sync with the final render;
+  4. forces MediaPipe CPU and wires the hybrid (FaceDetector + landmark
+     refresh) and precise (landmark on every frame) backends;
   5. fixes the cascade reuse gate and raises the I-frame interval;
   6. assembles a new dex with smali;
   7. updates DEX_B64, DEX_VERSION and tests/test_blobs.py.
@@ -38,10 +38,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.10.10"
-NEW_VERSION = "1.10.10"
-OLD_DEX_VERSION = "2.12"
-NEW_DEX_VERSION = "2.12"
+OLD_VERSION = "1.11.0"
+NEW_VERSION = "1.11.0"
+OLD_DEX_VERSION = "2.13"
+NEW_DEX_VERSION = "2.13"
 
 
 def fail(msg):
@@ -104,7 +104,10 @@ def patch_entry(path):
         "    .registers 1\n\n"
         '    const-string v0, "%s"' % NEW_DEX_VERSION
     )
-    text = replace_once(text, old, new, "Entry.version")
+    if new in text:
+        pass                     # maintenance rebuild: version already bumped
+    else:
+        text = replace_once(text, old, new, "Entry.version")
 
     # LivePreview runs in the plugin dex and needs the loaders installed.
     if ".method private static ensureLoader()V" in text:
@@ -139,9 +142,11 @@ def patch_entry(path):
         )
 
     # MediaPipe backend selection.  Replace the whole generated method: the
-    # patch stays idempotent across rebuilds, and "mediapipe_fast" must not
-    # open the heavy landmark model at all.  Auto/precise modes keep the
-    # two-stage backend (BlazeFace every call + landmark worker).
+    # patch stays idempotent across rebuilds.  Both modes open the landmark
+    # model, but the hybrid mode also runs the neural FaceDetector on every
+    # frame; the precise mode lets the landmark model own the frame.  The
+    # "_live" suffix switches the cadence to the preview one and is accepted
+    # for both modes.
     new_backend = (
         ".method static synthetic lambda$ensureBackends$0"
         "(Ljava/lang/String;Lwq/facemask/Config;)Lwq/facemask/FaceBackend;\n"
@@ -166,21 +171,22 @@ def patch_entry(path):
         "    invoke-virtual {v0}, Ljava/io/File;->exists()Z\n\n"
         "    move-result v1\n\n"
         "    if-eqz v1, :cond_missing\n\n"
+        # v5 = hybrid (fast FaceDetector stage); legacy "mediapipe_fast" is
+        # accepted as an alias so old configs keep working.
+        '    const-string v1, "mediapipe_hybrid"\n\n'
+        "    invoke-virtual {p0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z\n\n"
+        "    move-result v5\n\n"
+        "    if-eqz v5, :fast_alias\n\n"
+        "    goto :cond_live\n\n"
+        "    :fast_alias\n"
         '    const-string v1, "mediapipe_fast"\n\n'
-        "    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
-        "    move-result v1\n\n"
-        "    if-eqz v1, :cond_heavy\n\n"
-        "    move-object v3, v0\n\n"
-        "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
-        "    move-result-object v2\n\n"
-        "    new-instance v0, Lwq/facemask/MpFastBackend;\n\n"
-        "    const/4 v1, 0x0\n\n"
-        "    const/4 v4, 0x0\n\n"
-        "    const/4 v5, 0x1\n\n"
-        "    invoke-direct/range {v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>"
-        "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V\n\n"
-        "    return-object v0\n\n"
-        "    :cond_heavy\n"
+        "    invoke-virtual {p0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z\n\n"
+        "    move-result v5\n\n"
+        "    :cond_live\n"
+        # v4 = live cadence for both ..._live modes.
+        '    const-string v1, "_live"\n\n'
+        "    invoke-virtual {p0, v1}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z\n\n"
+        "    move-result v4\n\n"
         "    move-object v3, v0\n\n"
         "    invoke-static {}, Lwq/facemask/Entry;->context()Ljava/lang/Object;\n\n"
         "    move-result-object v2\n\n"
@@ -188,10 +194,6 @@ def patch_entry(path):
         "    invoke-static {v2, v3, v1}, Lwq/facemask/MpDetector;->open"
         "(Ljava/lang/Object;Ljava/io/File;Z)Lwq/facemask/MpDetector;\n\n"
         "    move-result-object v1\n\n"
-        '    const-string v4, "mediapipe_cpu_live"\n\n'
-        "    invoke-virtual {p0, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n\n"
-        "    move-result v4\n\n"
-        "    const/4 v5, 0x0\n\n"
         "    new-instance v0, Lwq/facemask/MpFastBackend;\n\n"
         "    invoke-direct/range {v0 .. v5}, Lwq/facemask/MpFastBackend;-><init>"
         "(Lwq/facemask/MpDetector;Ljava/lang/Object;Ljava/io/File;ZZ)V\n\n"
@@ -434,7 +436,7 @@ def update_test_blobs(text, raw):
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: two-stage MediaPipe + encoder mask overlay'
+        '    assert fm.DEX_VERSION == "%s"  # dex: hybrid FaceDetector + precise MediaPipe'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text, count = pattern.subn(lambda m: new, text, count=1)

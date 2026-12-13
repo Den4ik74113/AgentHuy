@@ -84,45 +84,35 @@ def test_reset_mask(plugin):
     assert "scale=1.0" in plugin._cfg()
 
 
-def test_presets(plugin):
-    plugin._preset("fast")
-    assert plugin.get_setting("detector_idx") == 1
-    assert plugin.get_setting("aa") == "1"
-    assert plugin.get_setting("ovCap") == "224"
-    assert plugin.get_setting("ovEvery") == "1"
-    assert plugin.get_setting("ovRefresh") == "0"
-    plugin._preset("turbo")
-    assert plugin.get_setting("detector_idx") == 1
-    assert plugin.get_setting("ovCap") == "192"
-    assert plugin.get_setting("ovEvery") == "2"
-    assert plugin.get_setting("ovRefresh") == "33"
-    plugin._preset("quality")
-    assert plugin.get_setting("detector_idx") == 2
-    assert plugin.get_setting("aa") == "2"
-    assert plugin.get_setting("ovCap") == "256"
-    assert plugin.get_setting("ovEvery") == "1"
-    assert plugin.get_setting("ovRefresh") == "0"
+def test_detector_presets_and_guide_removed(plugin):
+    page = plugin._page_detector()
+    texts = [getattr(it, "text", "") for it in page]
+    assert texts
+    assert not any("Пресет" in str(t) for t in texts)
+    assert not any("478" in str(t) for t in texts)
+    assert not hasattr(plugin, "_preset")
 
 
 def test_video_config_respects_user(plugin):
-    plugin.set_setting("detector_idx", 0)                  # auto
+    plugin.set_setting("detector_idx", 0)                  # hybrid
     plugin.set_setting("aa", "2")
     plugin.set_setting("ovCap", "160")
     plugin.set_setting("ovEvery", "2")
     plugin.set_setting("ovRefresh", "40")
     cfg = plugin._cfg(video=True)
-    assert "detector=auto" in cfg
+    assert "detector=mediapipe_hybrid" in cfg
     assert "aa=2" in cfg and "ovCap=160" in cfg
     assert "ovEvery=2" in cfg and "ovRefresh=40" in cfg
     # Удалённые legacy-поля больше не попадают в конфиг dex.
     for legacy in ("detectSize=", "cascadeEvery=", "sensitivity=", "cascade="):
         assert legacy not in cfg
     # detector выбирается строго из нового списка
-    plugin.set_setting("detector_idx", 2)
+    plugin.set_setting("detector_idx", 1)
     cfg = plugin._cfg(video=True)
     assert "detector=mediapipe_cpu" in cfg
-    plugin.set_setting("detector_idx", 1)
-    assert "detector=mediapipe_fast" in plugin._cfg(video=True)
+    # Out-of-range persisted values fall back to the hybrid detector.
+    plugin.set_setting("detector_idx", 9)
+    assert "detector=mediapipe_hybrid" in plugin._cfg(video=True)
     # значения ограничиваются безопасными диапазонами
     plugin.set_setting("aa", "0")
     plugin.set_setting("ovCap", "999")
@@ -191,6 +181,7 @@ def test_overlay_class_finds_methods_without_primitive_classes(plugin):
         _Method("onFrame", 1),
         _Method("release", 0),
         _Method("reset", 0),
+        _Method("setCameraAllowed", 1),
         _Method("resetStats", 0),
         _Method("isReady", 0, True),
         _Method("stats", 0, "overlay on"),
@@ -210,14 +201,15 @@ def test_overlay_class_finds_methods_without_primitive_classes(plugin):
             return _Loader()
 
     for name in ("_overlay_cls", "_overlay_configure", "_overlay_frame",
-                 "_overlay_release", "_overlay_reset", "_overlay_ready",
-                 "_overlay_stats"):
+                 "_overlay_release", "_overlay_reset", "_overlay_camera",
+                 "_overlay_ready", "_overlay_stats"):
         setattr(plugin, name, None)
     plugin._entry = _Entry()
     plugin._String = "cfg"
 
     assert plugin._overlay_class() is not None
     assert plugin._overlay_configure.getName() == "configure"
+    assert plugin._overlay_camera.getName() == "setCameraAllowed"
     ready, stats = plugin._overlay_state()
     assert ready is True
     assert stats == "overlay on"
@@ -230,15 +222,21 @@ def test_encoder_surface_uses_primitive_wrappers(plugin):
         def invoke(self, obj, *args):
             calls["args"] = args
 
+    class _Gate:
+        def invoke(self, obj, *args):
+            calls["gate"] = args
+
     class _Param:
         args = (720, 720)
 
     plugin._overlay_cls = object()
     plugin._overlay_configure = _Method()
+    plugin._overlay_camera = _Gate()
     plugin._overlay_used = False
     plugin._preview_active = True
     plugin._preview_cfg = "mask=cat"
     plugin._front = True
+    plugin._camera_blocked = False
 
     plugin._on_encoder_surface(_Param())
 
@@ -251,6 +249,69 @@ def test_encoder_surface_uses_primitive_wrappers(plugin):
     assert args[2].startswith("mask=cat")
     assert ";ovHeavy=" in args[2]
     assert len(args) == 3                                # mirror parameter removed
+    assert calls["gate"][0].value is True
+
+
+def test_encoder_surface_keeps_blocked_flag_mid_recording(plugin):
+    class _Configure:
+        def invoke(self, obj, *args):
+            pass
+
+    class _Gate:
+        def invoke(self, obj, *args):
+            pass
+
+    class _Param:
+        args = (720, 720)
+
+    plugin._overlay_cls = object()
+    plugin._overlay_configure = _Configure()
+    plugin._overlay_camera = _Gate()
+    plugin._preview_active = True
+    plugin._preview_cfg = "mask=cat"
+    plugin._front = True
+    plugin._recording = True
+    plugin._camera_blocked = True
+
+    plugin._on_encoder_surface(_Param())
+
+    # A recreated encoder surface must not erase the fact that a forbidden
+    # camera was active earlier in the same circle.
+    assert plugin._camera_blocked is True
+
+
+def test_encoder_surface_configures_overlay_on_disabled_camera(plugin):
+    calls = {"configure": None, "gate": None}
+
+    class _Configure:
+        def invoke(self, obj, *args):
+            calls["configure"] = args
+
+    class _Gate:
+        def invoke(self, obj, *args):
+            calls["gate"] = args
+
+    class _Param:
+        args = (720, 720)
+
+    plugin._overlay_cls = object()
+    plugin._overlay_configure = _Configure()
+    plugin._overlay_camera = _Gate()
+    plugin._overlay_used = False
+    plugin._preview_active = True
+    plugin._preview_cfg = "mask=cat"
+    plugin._front = True
+    plugin._camera_blocked = False
+    plugin.set_setting("use_front", False)
+
+    plugin._on_encoder_surface(_Param())
+
+    # The worker must be configured even for a forbidden camera: switching
+    # back later reuses it and only opens the gate.
+    assert calls["configure"] is not None
+    assert plugin._overlay_used is True
+    assert plugin._camera_blocked is True
+    assert calls["gate"][0].value is False
 
 
 def test_preview_presets_are_sane():
@@ -400,45 +461,48 @@ def test_camera_allowed_respects_settings(plugin):
     assert plugin._effective_front() is False
 
 
-def test_camera_switch_to_disabled_stops_overlay(plugin, monkeypatch):
-    calls = []
+def test_camera_switch_gates_overlay_without_killing_worker(plugin, monkeypatch):
+    gates = []
     plugin._recording = True
     plugin._camera_blocked = False
     plugin._front = True
     plugin.set_setting("use_front", False)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
-    monkeypatch.setattr(plugin, "_reset_overlay", lambda: calls.append(True))
+    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
+    reset = []
+    monkeypatch.setattr(plugin, "_reset_overlay", lambda: reset.append(True))
 
     plugin._on_camera_switch(object())
 
     assert plugin._camera_blocked is True
-    assert calls == [True]
-    # Новая запись снова разрешает маску.
+    assert gates == [False]
+    # reset() would stop the worker and force a full MediaPipe re-init.
+    assert reset == []
+    # Returning to an allowed camera reopens the same worker.  The circle is
+    # still marked as blocked: post-processing the whole file would mask the
+    # forbidden segment too.
     plugin.set_setting("use_front", True)
-    plugin._recording = False
-    plugin._camera_blocked = False
-    calls.clear()
     plugin._on_camera_switch(object())
-    assert plugin._camera_blocked is False
-    assert calls == []
+    assert gates == [False, True]
+    assert plugin._camera_blocked is True
 
 
 def test_camera_switch_uses_setfrontface_hint(plugin, monkeypatch):
     # Если поля view не удалось прочитать, setFrontface(boolean) — источник истины.
-    calls = []
+    gates = []
     plugin._recording = True
     plugin._camera_blocked = False
     plugin._front = None
     plugin._dual_camera = False
     plugin.set_setting("use_back", False)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
-    monkeypatch.setattr(plugin, "_reset_overlay", lambda: calls.append(True))
+    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
 
     plugin._on_camera_switch(object(), front=False)
 
     assert plugin._front is False
     assert plugin._camera_blocked is True
-    assert calls == [True]
+    assert gates == [False]
 
 
 def test_logs_are_separate_page(plugin):
@@ -467,13 +531,26 @@ def test_preview_uses_video_cadence(plugin):
     plugin.set_setting("detector_idx", 0)
     plugin.set_setting("aa", "2")
     plugin.set_setting("ovCap", "256")
-    cfg = plugin._cfg(extra="detector=mediapipe_cpu_live", video=True)
-    assert "detector=mediapipe_cpu_live" in cfg
+    cfg = plugin._cfg(extra="detector=mediapipe_hybrid_live", video=True)
+    assert "detector=mediapipe_hybrid_live" in cfg
     assert "aa=2" in cfg
     assert "ovCap=256" in cfg
     assert "cascadeEvery=" not in cfg
     # Extra-параметры заменяют одноимённые значения, а не дублируют их:
     # парсеры dex расходятся в том, какое вхождение считать главным.
-    cfg = plugin._cfg(extra="detector=mediapipe_fast;ovCap=160")
+    cfg = plugin._cfg(extra="detector=mediapipe_cpu;ovCap=160")
     assert cfg.count("ovCap=") == 1 and "ovCap=160" in cfg
-    assert cfg.count("detector=") == 1 and "detector=mediapipe_fast" in cfg
+    assert cfg.count("detector=") == 1 and "detector=mediapipe_cpu" in cfg
+
+
+def test_live_preview_dialog_uses_telegram_listener():
+    with open(fm.__file__, encoding="utf-8") as f:
+        src = f.read()
+    body = src[src.index("def _act_preview_live"):src.index("def create_settings")]
+    # AlertDialog.Builder expects its own OnButtonClickListener; the framework
+    # DialogInterface listener makes Builder.show() throw before the dialog
+    # appears and leaves the camera running.
+    assert "org.telegram.ui.ActionBar.AlertDialog$OnButtonClickListener" in body
+    assert "DialogInterface$OnClickListener" not in body
+    # Both the close button and the dismiss listener must release the camera.
+    assert body.count('getMethod("stop")') >= 3

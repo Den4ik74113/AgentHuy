@@ -318,7 +318,7 @@ public final class LivePreview implements Runnable {
             try {
                 Entry.ensureLoader();
                 Config cfg = Config.parse(config);
-                cfg.detector = "mediapipe_cpu_live";
+                cfg.detector = "mediapipe_hybrid_live";
                 local = new MaskEngine(cfg);
                 if (local.lastError != null && !local.lastError.isEmpty()) {
                     throw new IllegalStateException(local.lastError);
