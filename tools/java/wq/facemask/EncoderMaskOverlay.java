@@ -32,19 +32,29 @@ public final class EncoderMaskOverlay {
     private static final Object LOCK = new Object();
     private static final Object CAP_LOCK = new Object();
 
-    /** Re-render the mask for every encoded frame, not only on pose updates. */
+    /** Re-render the mask texture at most this often. */
     private static final long FRAME_MS = 33;
-    /** Default compensation for worker render + upload + draw latency. */
-    private static final int DEFAULT_LOOKAHEAD_MS = 33;
     private static final int DEFAULT_CAPTURE_SIZE = 224;
     private static final int DEFAULT_CAPTURE_POOL = 3;
 
+    /**
+     * The texture is rendered at the pose that was current on the worker and
+     * then warped on every encoded frame to the fresh pose.  This removes the
+     * jump that appeared when the worker (10-20 Hz) was slower than the
+     * encoder (30 Hz): the mask can no longer be "baked" at an old position.
+     */
     private static final String VERTEX =
             "attribute vec2 aPos;\n" +
-            "attribute vec2 aUv;\n" +
+            "uniform mat3 uWarp;\n" +
+            "uniform float uMirror;\n" +
             "varying vec2 vUv;\n" +
             "void main() {\n" +
-            "  vUv = aUv;\n" +
+            "  vec2 q = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);\n" +
+            "  vec2 p = (uWarp * vec3(q, 1.0)).xy;\n" +
+            "  float u = mix(p.x, 1.0 - p.x, uMirror);\n" +
+            // q and the pose use image coordinates with y growing down, and
+            // the mask texture stores its top row at v=0.
+            "  vUv = vec2(u, p.y);\n" +
             "  gl_Position = vec4(aPos, 0.0, 1.0);\n" +
             "}\n";
 
@@ -89,16 +99,20 @@ public final class EncoderMaskOverlay {
     private static int texSize;
     private static int program;
     private static int aPos;
-    private static int aUv;
     private static int uTex;
     private static int uAlpha;
+    private static int uWarp;
+    private static int uMirror;
+    private static boolean mirrorX;
     private static int texture;
     private static boolean texAllocated;
     private static int uploadedVersion = -1;
     private static float uploadedAlpha;
     private static boolean uploadedVisible;
+    private static final float[] uploadedPose = new float[7];
+    private static final float[] drawPose = new float[7];
+    private static final float[] warp = new float[9];
     private static FloatBuffer quad;
-    private static FloatBuffer uvs;
     private static Worker worker;
 
     // Encoder-frame capture (headless tracking).
@@ -109,7 +123,6 @@ public final class EncoderMaskOverlay {
     private static volatile boolean wantCapture = true;
     private static volatile int skipFrames;
     private static int captureSize;
-    private static int lookaheadMs;
     private static int trackEvery;
     private static int renderIntervalMs;
     private static int capProgram;
@@ -137,14 +150,17 @@ public final class EncoderMaskOverlay {
     private static volatile long visiblePoses;
     private static volatile long emptyPoses;
     private static volatile int lastRenderMs;
+    private static volatile int lastDrawMs;
     private static volatile long capturedFrames;
     private static volatile long droppedCaptures;
     private static volatile long processedFrames;
+    private static volatile long statsStartMs;
 
     private static ByteBuffer ready;
     private static int readyVersion = -1;
     private static float readyAlpha;
     private static boolean readyVisible;
+    private static final float[] readyPose = new float[7];
 
     private EncoderMaskOverlay() {
     }
@@ -190,11 +206,13 @@ public final class EncoderMaskOverlay {
         // The capture is only a tracking source; reading back more pixels
         // than the overlay texture would waste bandwidth.
         captureSize = Math.min(captureSize, texSize);
-        lookaheadMs = Math.max(0, Math.min(80, cfgInt(cfg, "ovLook", DEFAULT_LOOKAHEAD_MS)));
+        // A fixed ovLook is obsolete: the pose history predicts ahead of the
+        // newest measured pose itself, and every frame is warped separately.
         trackEvery = Math.max(1, Math.min(4, cfgInt(cfg, "ovEvery", 1)));
         renderIntervalMs = Math.max(0, Math.min(100, cfgInt(cfg, "ovRefresh", 0)));
         wantCapture = true;
         skipFrames = 0;
+        EncoderMaskOverlay.mirrorX = mirrorX;
         try {
             initGl(mirrorX);
         } catch (Throwable t) {
@@ -220,7 +238,7 @@ public final class EncoderMaskOverlay {
         enabled = true;
         int gen = ++generation;
         worker = new Worker(cfg, texSize, captureSize, gen, cap,
-                lookaheadMs, renderIntervalMs);
+                renderIntervalMs);
         worker.setName("facemask-overlay");
         worker.setDaemon(true);
         worker.start();
@@ -239,23 +257,27 @@ public final class EncoderMaskOverlay {
         if (!enabled || texture == 0) {
             return;
         }
+        long now = SystemClock.uptimeMillis();
         if (headless && frame != null) {
             capture(frame);
-        } else if (!headless && latestFrameMs == 0) {
-            // Keep the frame clock current while the engine warms up, so the
-            // first published pose is sampled against a real frame time.
-            latestFrameMs = SystemClock.uptimeMillis();
+        } else if (!headless) {
+            // Preview fallback and engine warm-up still need a live frame
+            // clock: the pose history is sampled against it every frame.
+            latestFrameMs = now;
         }
         ByteBuffer buffer = null;
         int version = -1;
         float alpha = 0.0f;
         boolean visible = false;
+        float[] pose = null;
         synchronized (LOCK) {
             if (ready != null) {
                 buffer = ready;
                 version = readyVersion;
                 alpha = readyAlpha;
                 visible = readyVisible;
+                pose = new float[7];
+                System.arraycopy(readyPose, 0, pose, 0, 7);
                 ready = null;
                 readyVersion = -1;
             }
@@ -266,6 +288,9 @@ public final class EncoderMaskOverlay {
                 uploadedVersion = version;
                 uploadedAlpha = alpha;
                 uploadedVisible = visible;
+                if (pose != null) {
+                    System.arraycopy(pose, 0, uploadedPose, 0, 7);
+                }
             } catch (Throwable t) {
                 error = "upload " + t;
                 Diag.log("overlay: " + error);
@@ -273,13 +298,35 @@ public final class EncoderMaskOverlay {
                 return;
             }
         }
-        // A pose can be valid while the mask texture has no opaque pixels
-        // (for example a custom PNG the native session failed to draw).  Do
-        // not count such a frame as a successful overlay: otherwise
-        // post-processing is skipped and the mask silently disappears.
-        if (uploadedVersion >= 0 && uploadedAlpha > 0.003f && uploadedVisible) {
+        // Re-sample the pose for this exact encoded frame and warp the mask
+        // texture from the pose it was rendered at.  The worker may update
+        // only ~10 times per second, but the mask now follows every frame.
+        long frameMs = latestFrameMs != 0 ? latestFrameMs : now;
+        int ok = 0;
+        try {
+            ok = MaskPose.sample(frameMs, drawPose);
+            if (ok == 1) {
+                // Preview poses use the preview sample size; the texture and
+                // the warp matrix use texSize coordinates.
+                float ps = texSize / (float) MaskPose.sourceSize();
+                drawPose[0] *= ps;
+                drawPose[1] *= ps;
+                drawPose[2] *= ps;
+            }
+        } catch (Throwable ignored) {
+        }
+        if (uploadedVersion >= 0 && uploadedAlpha > 0.003f && uploadedVisible
+                && ok == 1) {
             try {
-                draw(uploadedAlpha);
+                float a = drawPose[6];
+                if (a < 0f) {
+                    a = 0f;
+                } else if (a > 1f) {
+                    a = 1f;
+                }
+                long t0 = SystemClock.uptimeMillis();
+                draw(a, uploadedPose, drawPose);
+                lastDrawMs = (int) (SystemClock.uptimeMillis() - t0);
                 drawnFrames++;
             } catch (Throwable t) {
                 error = "draw " + t;
@@ -330,6 +377,8 @@ public final class EncoderMaskOverlay {
         uploadedVersion = -1;
         uploadedAlpha = 0.0f;
         uploadedVisible = false;
+        Arrays.fill(uploadedPose, 0f);
+        Arrays.fill(readyPose, 0f);
         try {
             if (texture != 0) {
                 GLES20.glDeleteTextures(1, new int[]{texture}, 0);
@@ -355,7 +404,6 @@ public final class EncoderMaskOverlay {
         capProgram = 0;
         texAllocated = false;
         quad = null;
-        uvs = null;
         capQuad = null;
         capUvBuffer = null;
         captures = null;
@@ -373,6 +421,7 @@ public final class EncoderMaskOverlay {
         visiblePoses = 0;
         emptyPoses = 0;
         lastRenderMs = 0;
+        lastDrawMs = 0;
         capturedFrames = 0;
         droppedCaptures = 0;
         processedFrames = 0;
@@ -381,6 +430,7 @@ public final class EncoderMaskOverlay {
         encoderTracking = false;
         wantCapture = true;
         skipFrames = 0;
+        statsStartMs = SystemClock.uptimeMillis();
     }
 
     /**
@@ -430,6 +480,17 @@ public final class EncoderMaskOverlay {
         if (lastRenderMs > 0) {
             s += " render=" + lastRenderMs + "ms";
         }
+        if (lastDrawMs > 0) {
+            s += " draw=" + lastDrawMs + "ms";
+        }
+        long span = SystemClock.uptimeMillis() - statsStartMs;
+        if (span > 1000) {
+            s += " poseHz=" + (renderedPoses * 1000 / span)
+                    + " drawHz=" + (drawnFrames * 1000 / span);
+            if (captureReady || capturedFrames > 0) {
+                s += " trackHz=" + (processedFrames * 1000 / span);
+            }
+        }
         int lead = AudioSync.leadMs();
         if (lead >= 0) {
             s += " sync=" + lead + "ms";
@@ -476,9 +537,10 @@ public final class EncoderMaskOverlay {
             throw new IllegalStateException("link " + log);
         }
         aPos = GLES20.glGetAttribLocation(program, "aPos");
-        aUv = GLES20.glGetAttribLocation(program, "aUv");
         uTex = GLES20.glGetUniformLocation(program, "uTex");
         uAlpha = GLES20.glGetUniformLocation(program, "uAlpha");
+        uWarp = GLES20.glGetUniformLocation(program, "uWarp");
+        uMirror = GLES20.glGetUniformLocation(program, "uMirror");
 
         int[] tex = new int[1];
         GLES20.glGenTextures(1, tex, 0);
@@ -491,10 +553,6 @@ public final class EncoderMaskOverlay {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
 
         quad = floatBuffer(new float[]{-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f});
-        float u0 = mirrorX ? 1f : 0f;
-        float u1 = mirrorX ? 0f : 1f;
-        // GL texture row 0 is the bottom, our byte buffer stores the top row first.
-        uvs = floatBuffer(new float[]{u0, 1f, u1, 1f, u0, 0f, u1, 0f});
     }
 
     private static boolean initCapture() {
@@ -792,7 +850,50 @@ public final class EncoderMaskOverlay {
         }
     }
 
-    private static void draw(float alpha) {
+    /**
+     * Builds the UV matrix that maps the current frame back into the mask
+     * texture rendered at {@code from}.  Both poses use the same square
+     * coordinate space, so translation, scale and roll are enough to track
+     * the head between worker updates.
+     */
+    private static void setWarp(float[] from, float[] to) {
+        float hw0 = from[2] > 1f ? from[2] : 1f;
+        float hw1 = to[2] > 1f ? to[2] : 1f;
+        // The texture was rendered at the face size hw0; the current frame
+        // has hw1.  Sampling the texture therefore needs the inverse scale.
+        float s = hw0 / hw1;
+        if (s < 0.25f) {
+            s = 0.25f;
+        } else if (s > 4f) {
+            s = 4f;
+        }
+        // Inverse of the rotation the renderer applied from `from` to `to`.
+        float roll = from[3] - to[3];
+        float cos = (float) Math.cos(roll);
+        float sin = (float) Math.sin(roll);
+        float c0x = from[0] / texSize;
+        float c0y = from[1] / texSize;
+        float c1x = to[0] / texSize;
+        float c1y = to[1] / texSize;
+        float m00 = s * cos;
+        float m01 = -s * sin;
+        float m10 = s * sin;
+        float m11 = s * cos;
+        // GLES2 has no transpose flag: the matrix must be column-major.
+        // Column 2 carries the translation, so it has to live in 6 and 7.
+        warp[0] = m00;
+        warp[1] = m10;
+        warp[2] = 0f;
+        warp[3] = m01;
+        warp[4] = m11;
+        warp[5] = 0f;
+        warp[6] = c0x - (m00 * c1x + m01 * c1y);
+        warp[7] = c0y - (m10 * c1x + m11 * c1y);
+        warp[8] = 1f;
+    }
+
+    private static void draw(float alpha, float[] from, float[] to) {
+        setWarp(from, to);
         int[] saved = new int[8];
         GLES20.glGetIntegerv(GLES20.GL_CURRENT_PROGRAM, saved, 0);
         int[] tex = bindTextureUnit0();
@@ -819,17 +920,15 @@ public final class EncoderMaskOverlay {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
             GLES20.glUniform1i(uTex, 0);
             GLES20.glUniform1f(uAlpha, alpha);
+            GLES20.glUniformMatrix3fv(uWarp, 1, false, warp, 0);
+            GLES20.glUniform1f(uMirror, mirrorX ? 1f : 0f);
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
 
             quad.position(0);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 0, quad);
             GLES20.glEnableVertexAttribArray(aPos);
-            uvs.position(0);
-            GLES20.glVertexAttribPointer(aUv, 2, GLES20.GL_FLOAT, false, 0, uvs);
-            GLES20.glEnableVertexAttribArray(aUv);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
             GLES20.glDisableVertexAttribArray(aPos);
-            GLES20.glDisableVertexAttribArray(aUv);
         } finally {
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, saved[2]);
             unbindTextureUnit0(tex);
@@ -879,12 +978,17 @@ public final class EncoderMaskOverlay {
     }
 
     private static void publish(ByteBuffer buffer, int version, float alpha,
-                                boolean visible) {
+                                boolean visible, float[] pose) {
         synchronized (LOCK) {
             ready = buffer;
             readyVersion = version;
             readyAlpha = alpha;
             readyVisible = visible;
+            if (pose != null) {
+                System.arraycopy(pose, 0, readyPose, 0, 7);
+            } else {
+                Arrays.fill(readyPose, 0f);
+            }
             LOCK.notifyAll();
         }
     }
@@ -903,18 +1007,16 @@ public final class EncoderMaskOverlay {
         private final int capSize;
         private final int gen;
         private final boolean headlessMode;
-        private final int lookahead;
         private final int refreshMs;
         private volatile boolean running = true;
 
         Worker(String config, int size, int capSize, int gen, boolean headlessMode,
-               int lookahead, int refreshMs) {
+               int refreshMs) {
             this.config = config;
             this.size = size;
             this.capSize = capSize;
             this.gen = gen;
             this.headlessMode = headlessMode;
-            this.lookahead = lookahead;
             this.refreshMs = refreshMs;
         }
 
@@ -976,6 +1078,8 @@ public final class EncoderMaskOverlay {
                 long invisibleStreak = 0;
                 int publishSeq = 0;
                 long lastRenderAt = 0;
+                long lastValidPoseMs = 0;
+                boolean hadPose = false;
                 long trackOrigin = SystemClock.uptimeMillis();
 
                 while (running && gen == generation) {
@@ -1006,8 +1110,15 @@ public final class EncoderMaskOverlay {
                                         MaskPose.publishEncoder(tracked.cx, tracked.cy, tracked.hw,
                                                 tracked.roll, tracked.yaw, tracked.pitch,
                                                 tracked.fade, shot.stampMs);
-                                    } else {
+                                        lastValidPoseMs = shot.stampMs;
+                                        hadPose = true;
+                                    } else if (hadPose
+                                            && shot.stampMs - lastValidPoseMs > 300) {
+                                        // A single miss is normal.  Only drop
+                                        // the pose after a longer loss, and
+                                        // then exactly once.
                                         MaskPose.clearEncoder();
+                                        hadPose = false;
                                     }
                                 }
                             }
@@ -1023,13 +1134,11 @@ public final class EncoderMaskOverlay {
                         break;
                     }
 
-                    // Preview fallback: sample the pose history at the time
-                    // the next encoded frame will be shown.
-                    boolean useEncoder = encoderPoses && headless && MaskPose.encoderMode();
+                    // Render the texture at the freshest known frame.  Every
+                    // encoded frame is then warped by onFrame(), so a fixed
+                    // lookahead would only overshoot the head.
                     int version = MaskPose.version();
-                    long target = useEncoder
-                            ? latestFrameMs + lookahead
-                            : now + lookahead;
+                    long target = latestFrameMs != 0 ? latestFrameMs : now;
                     if (refreshMs > 0 && now - lastRenderAt < refreshMs - 2) {
                         waitBrief(refreshMs - (now - lastRenderAt));
                         continue;
@@ -1044,7 +1153,7 @@ public final class EncoderMaskOverlay {
                         next = (next + 1) % pool.length;
                         fillEmpty(empty, n);
                         if (gen == generation) {
-                            publish(empty, ++publishSeq, 0.0f, false);
+                            publish(empty, ++publishSeq, 0.0f, false, null);
                             emptyPoses = ++emptyCount;
                         }
                         emptyPublished = true;
@@ -1066,7 +1175,7 @@ public final class EncoderMaskOverlay {
                             next = (next + 1) % pool.length;
                             fillEmpty(empty, n);
                             if (gen == generation) {
-                                publish(empty, ++publishSeq, 0.0f, false);
+                                publish(empty, ++publishSeq, 0.0f, false, null);
                                 emptyPoses = ++emptyCount;
                             }
                             emptyPublished = true;
@@ -1124,8 +1233,14 @@ public final class EncoderMaskOverlay {
                     // Requiring ~0.1% of the texture catches broken custom
                     // PNG/OBJ renders without rejecting small real masks.
                     boolean visible = visiblePixels >= Math.max(8, n / 1000);
+                    // The texture is texSize x texSize and onFrame() warps in
+                    // that space.  Preview poses may come from a smaller
+                    // sample, so publish everything in texture coordinates.
+                    pose[0] *= scale;
+                    pose[1] *= scale;
+                    pose[2] *= scale;
                     if (gen == generation) {
-                        publish(out, ++publishSeq, pose[6], visible);
+                        publish(out, ++publishSeq, pose[6], visible, pose);
                         EncoderMaskOverlay.lastRenderMs = (int) (SystemClock.uptimeMillis() - t0);
                         renderedPoses = ++rendered;
                         if (visible) {

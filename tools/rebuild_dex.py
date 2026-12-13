@@ -8,7 +8,8 @@ What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
   3. merges the helper classes from tools/dex-extra (MpFastBackend,
-     LivePreview) that are compiled from tools/java;
+     LivePreview, EncoderMaskOverlay, MaskPose, AudioSync, SettingsPreview)
+     that are compiled from tools/java;
   4. forces MediaPipe CPU, builds the fast two-stage backend and keeps the
      live-preview engine in sync with the final render;
   5. fixes the cascade reuse gate and raises the I-frame interval;
@@ -37,10 +38,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.10.8"
-NEW_VERSION = "1.10.8"
-OLD_DEX_VERSION = "2.10"
-NEW_DEX_VERSION = "2.10"
+OLD_VERSION = "1.10.9"
+NEW_VERSION = "1.10.9"
+OLD_DEX_VERSION = "2.11"
+NEW_DEX_VERSION = "2.11"
 
 
 def fail(msg):

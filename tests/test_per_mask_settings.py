@@ -394,7 +394,10 @@ def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
     assert items["overlay_send"].default is True
     assert items["overlay_mirror"].default is False
-    assert items["audio_sync"].default is True
+    # Звук синхронизируется всегда, камера определяется автоматически:
+    # лишних переключателей в настройках быть не должно.
+    assert "audio_sync" not in items
+    assert "swap_cameras" not in items
 
 
 def test_camera_allowed_respects_settings(plugin):
@@ -402,8 +405,35 @@ def test_camera_allowed_respects_settings(plugin):
     assert plugin._camera_allowed(plugin._effective_front())
     plugin.set_setting("use_front", False)
     assert not plugin._camera_allowed(plugin._effective_front())
-    plugin.set_setting("swap_cameras", True)               # теперь это задняя
-    assert plugin._camera_allowed(plugin._effective_front())
+    plugin.set_setting("use_front", True)
+    plugin.set_setting("use_back", False)
+    plugin._front = False
+    assert not plugin._camera_allowed(plugin._effective_front())
+    # Даже старое сохранённое значение не должно инвертировать автоопределение.
+    plugin.set_setting("swap_cameras", True)
+    assert plugin._effective_front() is False
+
+
+def test_logs_are_separate_page(plugin):
+    tests = plugin._page_tests()
+    texts = [getattr(it, "text", "") for it in tests]
+    assert "Показать лог" not in texts
+    assert "Скопировать лог в буфер обмена" not in texts
+    assert "Очистить лог" not in texts
+    logs = plugin._page_logs()
+    names = [getattr(it, "text", "") for it in logs]
+    assert "Показать лог" in names
+    assert "Скопировать лог в буфер обмена" in names
+    assert "Очистить лог" in names
+
+
+def test_live_preview_entry_and_page_order(plugin):
+    items = plugin.create_settings()
+    texts = [getattr(it, "text", "") for it in items]
+    assert any("Живой просмотр" in str(t) for t in texts)
+    subs = [getattr(it, "text", "") for it in items
+            if getattr(it, "create_sub_fragment", None) is not None]
+    assert subs[-2:] == ["Тесты и диагностика", "Логи"]
 
 
 def test_preview_uses_video_cadence(plugin):

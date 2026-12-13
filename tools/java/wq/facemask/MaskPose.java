@@ -28,6 +28,12 @@ public final class MaskPose {
      */
     private static final long ENCODER_PREDICT_MS = 100;
     private static final float ENCODER_PREDICT_FACTOR = 2.0f;
+    /**
+     * A short tracking miss must not blank the mask.  Hold the last pose for
+     * this long while the detector recovers; after that the mask disappears
+     * instead of sticking to a stale face position.
+     */
+    private static final long HOLD_MS = 300;
     private static long maxPredictMs = PREVIEW_PREDICT_MS;
     private static float maxPredictFactor = PREVIEW_PREDICT_FACTOR;
     private static final float[] CX = new float[CAP];
@@ -194,6 +200,11 @@ public final class MaskPose {
         }
         int newest = (head - 1 + CAP) % CAP;
         int oldest = (head - count + CAP) % CAP;
+        if (nowMs - TIME[newest] > HOLD_MS) {
+            // The tracker has not produced a pose for too long.  Keeping the
+            // last one would leave the mask frozen on a moving head.
+            return 0;
+        }
 
         int before = -1;
         int after = -1;
