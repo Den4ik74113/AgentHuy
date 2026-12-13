@@ -37,10 +37,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.10.6"
-NEW_VERSION = "1.10.7"
-OLD_DEX_VERSION = "2.8"
-NEW_DEX_VERSION = "2.9"
+OLD_VERSION = "1.10.8"
+NEW_VERSION = "1.10.8"
+OLD_DEX_VERSION = "2.10"
+NEW_DEX_VERSION = "2.10"
 
 
 def fail(msg):

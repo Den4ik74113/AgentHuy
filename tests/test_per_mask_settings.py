@@ -151,6 +151,16 @@ def test_video_config_respects_user(plugin):
     assert "scale=5" in plugin._cfg()
 
 
+def test_import_strips_cfg_separator_from_name(plugin, tmp_path, monkeypatch):
+    src = tmp_path / "my;mask.png"
+    src.write_bytes(b"png")
+    monkeypatch.setattr(plugin, "_optimize_mask_dir", lambda d: "")
+    monkeypatch.setattr(plugin, "_dialog", lambda *a: None)
+    plugin._import_from_path(str(src))
+    # A semicolon in maskDir would truncate the dex cfg string.
+    assert (tmp_path / "masks" / "mymask").is_dir()
+
+
 def test_optimize_mask_dir(plugin, tmp_path):
     d = tmp_path / "mask"
     d.mkdir()
@@ -193,7 +203,7 @@ def test_overlay_class_finds_methods_without_primitive_classes(plugin):
 
     methods = [
         _Method("configure", 4),
-        _Method("onFrame", 0),
+        _Method("onFrame", 1),
         _Method("release", 0),
         _Method("resetStats", 0),
         _Method("isReady", 0, True),
@@ -251,7 +261,9 @@ def test_encoder_surface_uses_primitive_wrappers(plugin):
     # jint/jboolean, not Integer/Long: Chaquopy keeps the primitive type.
     assert (args[0].sig, args[0].value) == ("I", 720)
     assert (args[1].sig, args[1].value) == ("I", 720)
-    assert args[2] == "mask=cat"
+    # The overlay appends the encoder tracker's heavy-landmark cadence.
+    assert args[2].startswith("mask=cat")
+    assert ";ovHeavy=" in args[2]
     assert (args[3].sig, args[3].value) == ("Z", False)  # overlay_mirror выключен
 
 
@@ -291,6 +303,8 @@ def test_encoder_surface_resets_stale_overlay(plugin):
     plugin._front = None
     plugin._overlay_used = True
     plugin._overlay_frame_err = True
+    plugin._overlay_cls = None
+    plugin._entry = None
     plugin.set_setting("live_preview", False)
     plugin._on_encoder_surface(None)
     assert plugin._overlay_used is False
@@ -380,6 +394,7 @@ def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
     assert items["overlay_send"].default is True
     assert items["overlay_mirror"].default is False
+    assert items["audio_sync"].default is True
 
 
 def test_camera_allowed_respects_settings(plugin):

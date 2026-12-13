@@ -52,22 +52,24 @@
 
     move-result v0
 
-    if-eqz v0, :cond_1f
+    if-eqz v0, :cond_21
 
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
-    if-eqz v0, :cond_1f
+    if-eqz v0, :cond_21
+
+    iget-object v0, p0, Lwq/facemask/LivePreview$Show;->frame:Landroid/graphics/Bitmap;
 
     invoke-virtual {v0}, Landroid/graphics/Bitmap;->isRecycled()Z
 
     move-result v0
 
-    if-eqz v0, :cond_13
+    if-eqz v0, :cond_15
 
-    goto :goto_1f
+    goto :goto_21
 
     .line 425
-    :cond_13
+    :cond_15
     iget-object v0, p0, Lwq/facemask/LivePreview$Show;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
@@ -83,7 +85,7 @@
     return-void
 
     .line 423
-    :cond_1f
-    :goto_1f
+    :cond_21
+    :goto_21
     return-void
 .end method
