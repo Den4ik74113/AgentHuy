@@ -119,9 +119,14 @@ public final class EncoderMaskOverlay {
      * thread (the EGL context is current there).
      */
     public static void configure(int width, int height, String cfg) {
+        // configure() may be called while the recording is already running
+        // (encoder surface recreated after a camera switch).  release() would
+        // open the gate unconditionally; keep the current camera decision and
+        // let the caller re-apply it after this method returns.
+        boolean gate = cameraAllowed;
         release();
+        cameraAllowed = gate;
         resetStats();
-        cameraAllowed = true;
         error = "";
         videoW = width;
         videoH = height;

@@ -494,6 +494,75 @@ def test_camera_switch_uses_setfrontface_hint(plugin, monkeypatch):
     assert gates == [False]
 
 
+def test_camera_switch_overrides_stale_field_scan(plugin, monkeypatch):
+    # Некоторые сборки обновляют isFrontface только в колбэке камеры: после
+    # switchCamera() скан ещё видит старую камеру. Инверсия важнее скана.
+    gates = []
+    plugin._recording = True
+    plugin._camera_blocked = False
+    plugin._front = True
+    plugin.set_setting("use_front", True)
+    plugin.set_setting("use_back", False)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: True)
+    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
+
+    plugin._on_camera_switch(object(), switched_from=True)
+
+    assert plugin._front is False
+    assert gates == [False]
+    assert plugin._camera_blocked is True
+
+
+def test_setfrontface_overrides_stale_field_scan(plugin, monkeypatch):
+    # setFrontface(boolean) — прямой аргумент метода: даже если поле ещё
+    # старое, оверлей обязан закрыться для отключённой камеры.
+    gates = []
+    plugin._recording = True
+    plugin._camera_blocked = False
+    plugin._front = True
+    plugin.set_setting("use_back", False)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: True)
+    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
+
+    plugin._on_camera_switch(object(), front=False)
+
+    assert plugin._front is False
+    assert gates == [False]
+    assert plugin._camera_blocked is True
+
+
+def test_encoder_surface_rechecks_camera_after_configure(plugin):
+    # configure() освобождает старый worker и создаёт новый. Если в это время
+    # камеру переключили на отключённую, новый surface не должен открыть гейт.
+    gates = []
+
+    class _Configure:
+        def invoke(self, obj, *args):
+            plugin._front = False
+
+    class _Gate:
+        def invoke(self, obj, *args):
+            gates.append(args[0].value)
+
+    class _Param:
+        args = (720, 720)
+
+    plugin._overlay_cls = object()
+    plugin._overlay_configure = _Configure()
+    plugin._overlay_camera = _Gate()
+    plugin._preview_active = True
+    plugin._preview_cfg = "mask=cat"
+    plugin._front = True
+    plugin._recording = True
+    plugin._camera_blocked = False
+    plugin.set_setting("use_back", False)
+
+    plugin._on_encoder_surface(_Param())
+
+    assert gates == [False]
+    assert plugin._camera_blocked is True
+
+
 def test_logs_are_separate_page(plugin):
     tests = plugin._page_tests()
     texts = [getattr(it, "text", "") for it in tests]
@@ -541,4 +610,8 @@ def test_live_preview_dialog_uses_telegram_listener():
     assert "org.telegram.ui.ActionBar.AlertDialog$OnButtonClickListener" in body
     assert "DialogInterface$OnClickListener" not in body
     # Both the close button and the dismiss listener must release the camera.
-    assert body.count('getMethod("stop")') >= 3
+    # The button must not call dialog.dismiss(): AlertDialog dismisses after
+    # the listener returns, and the re-entrant call ran onDismiss (and the
+    # camera teardown) inside the click handler.
+    assert body.count("_live_stop()") >= 3
+    assert "dialog.dismiss()" not in body

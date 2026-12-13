@@ -12,6 +12,7 @@ JAVA = ROOT / "tools" / "java" / "wq" / "facemask"
 OVERLAY = JAVA / "EncoderMaskOverlay.java"
 LIVE_PREVIEW = JAVA / "LivePreview.java"
 MASK_POSE = JAVA / "MaskPose.java"
+SETTINGS_PREVIEW = JAVA / "SettingsPreview.java"
 REBUILD = ROOT / "tools" / "rebuild_dex.py"
 
 
@@ -21,6 +22,10 @@ def source():
 
 def preview_source():
     return LIVE_PREVIEW.read_text(encoding="utf-8")
+
+
+def settings_preview_source():
+    return SETTINGS_PREVIEW.read_text(encoding="utf-8")
 
 
 def test_live_preview_uses_the_single_mediapipe_path():
@@ -104,6 +109,46 @@ def test_overlay_has_a_camera_gate_that_keeps_the_worker():
                src.index("public static void release()")]
     assert "glDelete" not in gate
     assert "MaskPose.clear();" in gate
+
+
+def test_overlay_configure_preserves_the_camera_gate():
+    src = source()
+    configure = src[src.index("public static void configure("):
+                    src.index("public static void onFrame(")]
+    # release() (inside configure) opens the gate.  A surface recreated during
+    # a switch must not forget that the active camera is disabled, otherwise
+    # the mask reappears on the back camera for the rest of the circle.
+    assert "boolean gate = cameraAllowed;" in configure
+    assert "cameraAllowed = gate;" in configure
+    assert "cameraAllowed = true;" not in configure
+
+
+def test_preview_stop_detaches_asynchronously():
+    src = preview_source()
+    shutdown = src[src.index("private void shutdown()"):
+                   src.index("private void detach()")]
+    # stop() runs from InstantCameraView.destroy()/cancel() and from the
+    # settings dialog; removing the mask view must never block that caller.
+    assert "ui.post(detachRunnable);" in shutdown
+    assert "Looper.myLooper() == Looper.getMainLooper()" not in shutdown
+
+
+def test_settings_preview_stop_never_blocks_the_ui():
+    src = settings_preview_source()
+    # AlertDialog.dismiss() runs OnDismissListener before closing the window,
+    # so stop() may only flip state and hand the camera to a daemon thread.
+    assert "public static synchronized void stop()" in src
+    assert "setSurfaceTextureListener(null)" not in src
+    stop = src[src.index("private static void stopLocked()"):
+               src.index("private static String openLocked()")]
+    assert "releaseCameraAsync();" in stop
+    assert "join(" not in stop
+    # The late surface-destroy callback of a closed dialog must not stop the
+    # preview that the user opened after it.
+    destroy = src[src.index("public boolean onSurfaceTextureDestroyed"):
+                 src.index("public void onSurfaceTextureUpdated")]
+    assert "texture == view && session == token" in destroy
+    assert "stopLocked();" in destroy
 
 
 def test_preview_publishes_poses_for_the_encoder():

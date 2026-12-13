@@ -72,6 +72,15 @@ public final class LivePreview implements Runnable {
                 }
             };
 
+    /** Posted teardown; safe to call from any thread and more than once. */
+    private final Runnable detachRunnable = new Runnable() {
+        @Override
+        public void run() {
+            detach();
+        }
+    };
+    private boolean detached;
+
     private volatile MaskEngine engine;
     private volatile boolean running = true;
     private volatile boolean busy;
@@ -251,19 +260,17 @@ public final class LivePreview implements Runnable {
         ui.removeCallbacks(this);
         queue.clear();
         worker.interrupt();
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            detach();
-        } else {
-            ui.post(new Runnable() {
-                @Override
-                public void run() {
-                    detach();
-                }
-            });
-        }
+        // Never detach synchronously: stop() also runs from
+        // InstantCameraView.destroy()/cancel() and from the settings dialog's
+        // onDismiss, where removing the mask view used to stall the window.
+        ui.post(detachRunnable);
     }
 
     private void detach() {
+        if (detached) {
+            return;
+        }
+        detached = true;
         parent.removeOnLayoutChangeListener(layoutListener);
         view.setImageBitmap(null);
         parent.removeView(view);
@@ -529,12 +536,7 @@ public final class LivePreview implements Runnable {
                 Log.e(TAG, "init", t);
                 running = false;
                 ui.post(new Show(null));
-                ui.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        detach();
-                    }
-                });
+                ui.post(detachRunnable);
             } finally {
                 engine = null;
                 if (local != null) {

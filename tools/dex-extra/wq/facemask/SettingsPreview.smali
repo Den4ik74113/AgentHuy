@@ -16,6 +16,8 @@
 
 .field private static releaseThread:Ljava/lang/Thread;
 
+.field private static session:I
+
 .field private static texture:Landroid/view/TextureView;
 
 
@@ -23,10 +25,10 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 40
+    .line 45
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 41
+    .line 46
     return-void
 .end method
 
@@ -39,10 +41,19 @@
     return-object v0
 .end method
 
-.method static synthetic access$1()Ljava/lang/String;
+.method static synthetic access$1()I
     .registers 1
 
-    .line 121
+    .line 38
+    sget v0, Lwq/facemask/SettingsPreview;->session:I
+
+    return v0
+.end method
+
+.method static synthetic access$2()Ljava/lang/String;
+    .registers 1
+
+    .line 142
     invoke-static {}, Lwq/facemask/SettingsPreview;->openLocked()Ljava/lang/String;
 
     move-result-object v0
@@ -50,10 +61,19 @@
     return-object v0
 .end method
 
-.method static synthetic access$2(Landroid/hardware/Camera;)V
+.method static synthetic access$3()V
+    .registers 0
+
+    .line 122
+    invoke-static {}, Lwq/facemask/SettingsPreview;->stopLocked()V
+
+    return-void
+.end method
+
+.method static synthetic access$4(Landroid/hardware/Camera;)V
     .registers 1
 
-    .line 255
+    .line 282
     invoke-static {p0}, Lwq/facemask/SettingsPreview;->releaseDetached(Landroid/hardware/Camera;)V
 
     return-void
@@ -71,7 +91,7 @@
         }
     .end annotation
 
-    .line 192
+    .line 219
     if-eqz p0, :cond_47
 
     invoke-interface {p0}, Ljava/util/List;->isEmpty()Z
@@ -82,11 +102,11 @@
 
     goto :goto_47
 
-    .line 195
+    .line 222
     :cond_9
     nop
 
-    .line 196
+    .line 223
     const/4 v0, 0x0
 
     invoke-interface {p0, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
@@ -95,10 +115,10 @@
 
     check-cast v0, Landroid/hardware/Camera$Size;
 
-    .line 197
+    .line 224
     nop
 
-    .line 198
+    .line 225
     invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object p0
@@ -113,10 +133,10 @@
 
     if-nez v2, :cond_20
 
-    .line 208
+    .line 235
     return-object v0
 
-    .line 198
+    .line 225
     :cond_20
     invoke-interface {p0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
@@ -124,7 +144,7 @@
 
     check-cast v2, Landroid/hardware/Camera$Size;
 
-    .line 199
+    .line 226
     iget v3, v2, Landroid/hardware/Camera$Size;->width:I
 
     const/16 v4, 0x500
@@ -137,10 +157,10 @@
 
     if-le v3, v4, :cond_33
 
-    .line 200
+    .line 227
     goto :goto_19
 
-    .line 202
+    .line 229
     :cond_33
     iget v3, v2, Landroid/hardware/Camera$Size;->width:I
 
@@ -156,20 +176,20 @@
 
     move-result v3
 
-    .line 203
+    .line 230
     if-ge v3, v1, :cond_19
 
-    .line 204
+    .line 231
     nop
 
-    .line 205
+    .line 232
     move-object v0, v2
 
     move v1, v3
 
     goto :goto_19
 
-    .line 193
+    .line 220
     :cond_47
     :goto_47
     const/4 p0, 0x0
@@ -180,10 +200,10 @@
 .method private static displayOrientation(Landroid/content/Context;Landroid/hardware/Camera$CameraInfo;)I
     .registers 4
 
-    .line 212
+    .line 239
     nop
 
-    .line 214
+    .line 241
     const/4 v0, 0x1
 
     :try_start_2
@@ -195,7 +215,7 @@
 
     check-cast p0, Landroid/view/WindowManager;
 
-    .line 215
+    .line 242
     invoke-interface {p0}, Landroid/view/WindowManager;->getDefaultDisplay()Landroid/view/Display;
 
     move-result-object p0
@@ -206,13 +226,13 @@
     :try_end_12
     .catchall {:try_start_2 .. :try_end_12} :catchall_26
 
-    .line 216
+    .line 243
     if-ne p0, v0, :cond_18
 
-    .line 217
+    .line 244
     nop
 
-    .line 218
+    .line 245
     const/16 p0, 0x5a
 
     goto :goto_28
@@ -222,10 +242,10 @@
 
     if-ne p0, v1, :cond_1f
 
-    .line 219
+    .line 246
     nop
 
-    .line 220
+    .line 247
     const/16 p0, 0xb4
 
     goto :goto_28
@@ -235,10 +255,10 @@
 
     if-ne p0, v1, :cond_27
 
-    .line 221
+    .line 248
     nop
 
-    .line 223
+    .line 250
     const/16 p0, 0x10e
 
     goto :goto_28
@@ -246,7 +266,7 @@
     :catchall_26
     move-exception p0
 
-    .line 225
+    .line 252
     :cond_27
     const/4 p0, 0x0
 
@@ -255,21 +275,21 @@
 
     if-ne v1, v0, :cond_36
 
-    .line 226
+    .line 253
     iget p1, p1, Landroid/hardware/Camera$CameraInfo;->orientation:I
 
     add-int/2addr p1, p0
 
     rem-int/lit16 p1, p1, 0x168
 
-    .line 227
+    .line 254
     rsub-int p0, p1, 0x168
 
     rem-int/lit16 p0, p0, 0x168
 
     return p0
 
-    .line 229
+    .line 256
     :cond_36
     iget p1, p1, Landroid/hardware/Camera$CameraInfo;->orientation:I
 
@@ -285,17 +305,17 @@
 .method private static findFrontCamera()I
     .registers 6
 
-    .line 180
+    .line 207
     invoke-static {}, Landroid/hardware/Camera;->getNumberOfCameras()I
 
     move-result v0
 
-    .line 181
+    .line 208
     new-instance v1, Landroid/hardware/Camera$CameraInfo;
 
     invoke-direct {v1}, Landroid/hardware/Camera$CameraInfo;-><init>()V
 
-    .line 182
+    .line 209
     const/4 v2, 0x0
 
     const/4 v3, 0x0
@@ -303,7 +323,7 @@
     :goto_b
     if-lt v3, v0, :cond_12
 
-    .line 188
+    .line 215
     if-lez v0, :cond_10
 
     goto :goto_11
@@ -314,21 +334,21 @@
     :goto_11
     return v2
 
-    .line 183
+    .line 210
     :cond_12
     invoke-static {v3, v1}, Landroid/hardware/Camera;->getCameraInfo(ILandroid/hardware/Camera$CameraInfo;)V
 
-    .line 184
+    .line 211
     iget v4, v1, Landroid/hardware/Camera$CameraInfo;->facing:I
 
     const/4 v5, 0x1
 
     if-ne v4, v5, :cond_1b
 
-    .line 185
+    .line 212
     return v3
 
-    .line 182
+    .line 209
     :cond_1b
     add-int/lit8 v3, v3, 0x1
 
@@ -336,15 +356,15 @@
 .end method
 
 .method private static openLocked()Ljava/lang/String;
-    .registers 10
+    .registers 11
 
-    .line 122
+    .line 143
     const-string v0, "continuous-video"
 
     sget-object v1, Lwq/facemask/SettingsPreview;->texture:Landroid/view/TextureView;
 
-    .line 123
-    if-eqz v1, :cond_fa
+    .line 144
+    if-eqz v1, :cond_105
 
     invoke-virtual {v1}, Landroid/view/TextureView;->getSurfaceTexture()Landroid/graphics/SurfaceTexture;
 
@@ -352,214 +372,228 @@
 
     if-nez v2, :cond_e
 
-    goto/16 :goto_fa
+    goto/16 :goto_105
 
-    .line 126
+    .line 147
     :cond_e
+    sget-object v2, Lwq/facemask/SettingsPreview;->camera:Landroid/hardware/Camera;
+
+    const-string v3, ""
+
+    if-nez v2, :cond_104
+
+    sget-boolean v2, Lwq/facemask/SettingsPreview;->liveStarted:Z
+
+    if-eqz v2, :cond_1a
+
+    goto/16 :goto_104
+
+    .line 153
+    :cond_1a
     invoke-static {}, Lwq/facemask/SettingsPreview;->waitForRelease()V
 
-    .line 127
+    .line 154
     nop
 
-    .line 129
+    .line 156
     const/4 v2, 0x0
 
-    :try_start_13
+    :try_start_1f
     invoke-static {}, Lwq/facemask/SettingsPreview;->findFrontCamera()I
 
-    move-result v3
-    :try_end_17
-    .catchall {:try_start_13 .. :try_end_17} :catchall_da
+    move-result v4
+    :try_end_23
+    .catchall {:try_start_1f .. :try_end_23} :catchall_e4
 
-    .line 130
-    if-gez v3, :cond_1c
+    .line 157
+    if-gez v4, :cond_28
 
-    .line 131
+    .line 158
     const-string v0, "front camera not found"
 
     return-object v0
 
-    .line 133
-    :cond_1c
-    :try_start_1c
-    new-instance v4, Landroid/hardware/Camera$CameraInfo;
-
-    invoke-direct {v4}, Landroid/hardware/Camera$CameraInfo;-><init>()V
-
-    .line 134
-    invoke-static {v3, v4}, Landroid/hardware/Camera;->getCameraInfo(ILandroid/hardware/Camera$CameraInfo;)V
-
-    .line 135
-    invoke-static {v3}, Landroid/hardware/Camera;->open(I)Landroid/hardware/Camera;
-
-    move-result-object v5
-    :try_end_28
-    .catchall {:try_start_1c .. :try_end_28} :catchall_da
-
-    .line 136
+    .line 160
+    :cond_28
     :try_start_28
-    invoke-virtual {v5}, Landroid/hardware/Camera;->getParameters()Landroid/hardware/Camera$Parameters;
+    new-instance v5, Landroid/hardware/Camera$CameraInfo;
+
+    invoke-direct {v5}, Landroid/hardware/Camera$CameraInfo;-><init>()V
+
+    .line 161
+    invoke-static {v4, v5}, Landroid/hardware/Camera;->getCameraInfo(ILandroid/hardware/Camera$CameraInfo;)V
+
+    .line 162
+    invoke-static {v4}, Landroid/hardware/Camera;->open(I)Landroid/hardware/Camera;
 
     move-result-object v6
+    :try_end_34
+    .catchall {:try_start_28 .. :try_end_34} :catchall_e4
 
-    .line 137
-    invoke-virtual {v6}, Landroid/hardware/Camera$Parameters;->getSupportedPreviewSizes()Ljava/util/List;
+    .line 163
+    :try_start_34
+    invoke-virtual {v6}, Landroid/hardware/Camera;->getParameters()Landroid/hardware/Camera$Parameters;
 
     move-result-object v7
 
-    invoke-static {v7}, Lwq/facemask/SettingsPreview;->chooseSize(Ljava/util/List;)Landroid/hardware/Camera$Size;
-
-    move-result-object v7
-
-    .line 138
-    if-eqz v7, :cond_3d
-
-    .line 139
-    iget v8, v7, Landroid/hardware/Camera$Size;->width:I
-
-    iget v9, v7, Landroid/hardware/Camera$Size;->height:I
-
-    invoke-virtual {v6, v8, v9}, Landroid/hardware/Camera$Parameters;->setPreviewSize(II)V
-    :try_end_3d
-    .catchall {:try_start_28 .. :try_end_3d} :catchall_d8
-
-    .line 142
-    :cond_3d
-    :try_start_3d
-    invoke-virtual {v6}, Landroid/hardware/Camera$Parameters;->getSupportedFocusModes()Ljava/util/List;
+    .line 164
+    invoke-virtual {v7}, Landroid/hardware/Camera$Parameters;->getSupportedPreviewSizes()Ljava/util/List;
 
     move-result-object v8
 
-    .line 143
-    if-eqz v8, :cond_4f
+    invoke-static {v8}, Lwq/facemask/SettingsPreview;->chooseSize(Ljava/util/List;)Landroid/hardware/Camera$Size;
 
-    invoke-interface {v8, v0}, Ljava/util/List;->contains(Ljava/lang/Object;)Z
+    move-result-object v8
 
-    move-result v8
+    .line 165
+    if-eqz v8, :cond_49
 
-    if-eqz v8, :cond_4f
+    .line 166
+    iget v9, v8, Landroid/hardware/Camera$Size;->width:I
 
-    .line 144
-    invoke-virtual {v6, v0}, Landroid/hardware/Camera$Parameters;->setFocusMode(Ljava/lang/String;)V
-    :try_end_4c
-    .catchall {:try_start_3d .. :try_end_4c} :catchall_4d
+    iget v10, v8, Landroid/hardware/Camera$Size;->height:I
 
-    goto :goto_4e
+    invoke-virtual {v7, v9, v10}, Landroid/hardware/Camera$Parameters;->setPreviewSize(II)V
+    :try_end_49
+    .catchall {:try_start_34 .. :try_end_49} :catchall_e2
 
-    .line 146
-    :catchall_4d
+    .line 169
+    :cond_49
+    :try_start_49
+    invoke-virtual {v7}, Landroid/hardware/Camera$Parameters;->getSupportedFocusModes()Ljava/util/List;
+
+    move-result-object v9
+
+    .line 170
+    if-eqz v9, :cond_5b
+
+    invoke-interface {v9, v0}, Ljava/util/List;->contains(Ljava/lang/Object;)Z
+
+    move-result v9
+
+    if-eqz v9, :cond_5b
+
+    .line 171
+    invoke-virtual {v7, v0}, Landroid/hardware/Camera$Parameters;->setFocusMode(Ljava/lang/String;)V
+    :try_end_58
+    .catchall {:try_start_49 .. :try_end_58} :catchall_59
+
+    goto :goto_5a
+
+    .line 173
+    :catchall_59
     move-exception v0
 
-    :goto_4e
+    :goto_5a
     nop
 
-    .line 148
-    :cond_4f
-    :try_start_4f
-    invoke-virtual {v5, v6}, Landroid/hardware/Camera;->setParameters(Landroid/hardware/Camera$Parameters;)V
+    .line 175
+    :cond_5b
+    :try_start_5b
+    invoke-virtual {v6, v7}, Landroid/hardware/Camera;->setParameters(Landroid/hardware/Camera$Parameters;)V
 
-    .line 149
+    .line 176
     invoke-virtual {v1}, Landroid/view/TextureView;->getContext()Landroid/content/Context;
 
     move-result-object v0
 
-    invoke-static {v0, v4}, Lwq/facemask/SettingsPreview;->displayOrientation(Landroid/content/Context;Landroid/hardware/Camera$CameraInfo;)I
+    invoke-static {v0, v5}, Lwq/facemask/SettingsPreview;->displayOrientation(Landroid/content/Context;Landroid/hardware/Camera$CameraInfo;)I
 
     move-result v0
 
-    invoke-virtual {v5, v0}, Landroid/hardware/Camera;->setDisplayOrientation(I)V
+    invoke-virtual {v6, v0}, Landroid/hardware/Camera;->setDisplayOrientation(I)V
 
-    .line 150
+    .line 177
     invoke-virtual {v1}, Landroid/view/TextureView;->getSurfaceTexture()Landroid/graphics/SurfaceTexture;
 
     move-result-object v0
 
-    invoke-virtual {v5, v0}, Landroid/hardware/Camera;->setPreviewTexture(Landroid/graphics/SurfaceTexture;)V
+    invoke-virtual {v6, v0}, Landroid/hardware/Camera;->setPreviewTexture(Landroid/graphics/SurfaceTexture;)V
 
-    .line 151
-    invoke-virtual {v5}, Landroid/hardware/Camera;->startPreview()V
+    .line 178
+    invoke-virtual {v6}, Landroid/hardware/Camera;->startPreview()V
 
-    .line 152
-    sput-object v5, Lwq/facemask/SettingsPreview;->camera:Landroid/hardware/Camera;
+    .line 179
+    sput-object v6, Lwq/facemask/SettingsPreview;->camera:Landroid/hardware/Camera;
 
-    .line 154
+    .line 181
     invoke-virtual {v1}, Landroid/view/TextureView;->getParent()Landroid/view/ViewParent;
 
     move-result-object v0
 
     instance-of v0, v0, Landroid/view/ViewGroup;
 
-    if-eqz v0, :cond_78
+    if-eqz v0, :cond_84
 
-    .line 155
+    .line 182
     invoke-virtual {v1}, Landroid/view/TextureView;->getParent()Landroid/view/ViewParent;
 
     move-result-object v0
 
     check-cast v0, Landroid/view/ViewGroup;
 
-    goto :goto_79
+    goto :goto_85
 
-    :cond_78
+    :cond_84
     move-object v0, v2
 
-    .line 154
-    :goto_79
+    .line 181
+    :goto_85
     nop
 
-    .line 156
-    if-nez v0, :cond_82
+    .line 183
+    if-nez v0, :cond_8e
 
-    .line 157
+    .line 184
     invoke-static {}, Lwq/facemask/SettingsPreview;->releaseCameraAsync()V
-    :try_end_7f
-    .catchall {:try_start_4f .. :try_end_7f} :catchall_d8
+    :try_end_8b
+    .catchall {:try_start_5b .. :try_end_8b} :catchall_e2
 
-    .line 158
+    .line 185
     const-string v0, "camera container is missing"
 
     return-object v0
 
-    .line 160
-    :cond_82
-    :try_start_82
-    sget-object v4, Lwq/facemask/SettingsPreview;->config:Ljava/lang/String;
+    .line 187
+    :cond_8e
+    :try_start_8e
+    sget-object v5, Lwq/facemask/SettingsPreview;->config:Ljava/lang/String;
 
-    sget-object v6, Lwq/facemask/SettingsPreview;->quality:Ljava/lang/String;
+    sget-object v7, Lwq/facemask/SettingsPreview;->quality:Ljava/lang/String;
 
-    invoke-static {v1, v0, v4, v6}, Lwq/facemask/LivePreview;->start(Landroid/view/TextureView;Landroid/view/ViewGroup;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v1, v0, v5, v7}, Lwq/facemask/LivePreview;->start(Landroid/view/TextureView;Landroid/view/ViewGroup;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
 
-    .line 161
-    if-eqz v0, :cond_96
+    .line 188
+    if-eqz v0, :cond_a2
 
     invoke-virtual {v0}, Ljava/lang/String;->length()I
 
     move-result v1
 
-    if-lez v1, :cond_96
+    if-lez v1, :cond_a2
 
-    .line 162
+    .line 189
     invoke-static {}, Lwq/facemask/SettingsPreview;->releaseCameraAsync()V
 
-    .line 163
+    .line 190
     return-object v0
 
-    .line 165
-    :cond_96
+    .line 192
+    :cond_a2
     const/4 v0, 0x1
 
     sput-boolean v0, Lwq/facemask/SettingsPreview;->liveStarted:Z
 
-    .line 166
+    .line 193
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "settings preview: camera "
 
     invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
-    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
@@ -569,28 +603,28 @@
 
     move-result-object v0
 
-    .line 167
-    if-eqz v7, :cond_c8
+    .line 194
+    if-eqz v8, :cond_d4
 
     new-instance v1, Ljava/lang/StringBuilder;
 
-    iget v3, v7, Landroid/hardware/Camera$Size;->width:I
+    iget v4, v8, Landroid/hardware/Camera$Size;->width:I
 
-    invoke-static {v3}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
+    invoke-static {v4}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;
 
-    move-result-object v3
+    move-result-object v4
 
-    invoke-direct {v1, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {v1, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
-    const-string v3, "x"
+    const-string v4, "x"
 
-    invoke-virtual {v1, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v1, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v1
 
-    iget v3, v7, Landroid/hardware/Camera$Size;->height:I
+    iget v4, v8, Landroid/hardware/Camera$Size;->height:I
 
-    invoke-virtual {v1, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v1, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
     move-result-object v1
 
@@ -598,60 +632,58 @@
 
     move-result-object v1
 
-    goto :goto_ca
+    goto :goto_d6
 
-    :cond_c8
+    :cond_d4
     const-string v1, "default"
 
-    :goto_ca
+    :goto_d6
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
-    .line 166
+    .line 193
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object v0
 
     invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-    :try_end_d5
-    .catchall {:try_start_82 .. :try_end_d5} :catchall_d8
+    :try_end_e1
+    .catchall {:try_start_8e .. :try_end_e1} :catchall_e2
 
-    .line 168
-    const-string v0, ""
+    .line 195
+    return-object v3
 
-    return-object v0
-
-    .line 169
-    :catchall_d8
+    .line 196
+    :catchall_e2
     move-exception v0
 
-    goto :goto_dc
+    goto :goto_e6
 
-    :catchall_da
+    :catchall_e4
     move-exception v0
 
-    move-object v5, v2
+    move-object v6, v2
 
-    .line 170
-    :goto_dc
-    if-eqz v5, :cond_e1
+    .line 197
+    :goto_e6
+    if-eqz v6, :cond_eb
 
-    .line 171
-    invoke-static {v5}, Lwq/facemask/SettingsPreview;->releaseDetached(Landroid/hardware/Camera;)V
+    .line 198
+    invoke-static {v6}, Lwq/facemask/SettingsPreview;->releaseDetached(Landroid/hardware/Camera;)V
 
-    .line 173
-    :cond_e1
+    .line 200
+    :cond_eb
     sput-object v2, Lwq/facemask/SettingsPreview;->camera:Landroid/hardware/Camera;
 
-    .line 174
+    .line 201
     const-string v1, "facemask-settings-preview"
 
     const-string v2, "open"
 
     invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 175
+    .line 202
     new-instance v1, Ljava/lang/StringBuilder;
 
     const-string v2, "camera: "
@@ -668,9 +700,14 @@
 
     return-object v0
 
-    .line 124
-    :cond_fa
-    :goto_fa
+    .line 151
+    :cond_104
+    :goto_104
+    return-object v3
+
+    .line 145
+    :cond_105
+    :goto_105
     const-string v0, "camera surface is not ready"
 
     return-object v0
@@ -679,21 +716,21 @@
 .method private static releaseCameraAsync()V
     .registers 3
 
-    .line 234
+    .line 261
     sget-object v0, Lwq/facemask/SettingsPreview;->camera:Landroid/hardware/Camera;
 
-    .line 235
+    .line 262
     const/4 v1, 0x0
 
     sput-object v1, Lwq/facemask/SettingsPreview;->camera:Landroid/hardware/Camera;
 
-    .line 236
+    .line 263
     if-nez v0, :cond_8
 
-    .line 237
+    .line 264
     return-void
 
-    .line 239
+    .line 266
     :cond_8
     new-instance v1, Ljava/lang/Thread;
 
@@ -701,39 +738,39 @@
 
     invoke-direct {v2, v0}, Lwq/facemask/SettingsPreview$2;-><init>(Landroid/hardware/Camera;)V
 
-    .line 244
+    .line 271
     nop
 
-    .line 239
+    .line 266
     const-string v0, "facemask-camera-release"
 
     invoke-direct {v1, v2, v0}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;Ljava/lang/String;)V
 
-    .line 245
+    .line 272
     const/4 v0, 0x1
 
     invoke-virtual {v1, v0}, Ljava/lang/Thread;->setDaemon(Z)V
 
-    .line 246
+    .line 273
     sput-object v1, Lwq/facemask/SettingsPreview;->releaseThread:Ljava/lang/Thread;
 
-    .line 247
+    .line 274
     invoke-virtual {v1}, Ljava/lang/Thread;->start()V
 
-    .line 248
+    .line 275
     return-void
 .end method
 
 .method private static releaseDetached(Landroid/hardware/Camera;)V
     .registers 2
 
-    .line 257
+    .line 284
     :try_start_0
     invoke-virtual {p0}, Landroid/hardware/Camera;->stopPreview()V
     :try_end_3
     .catchall {:try_start_0 .. :try_end_3} :catchall_4
 
-    .line 258
+    .line 285
     :goto_3
     goto :goto_6
 
@@ -742,14 +779,14 @@
 
     goto :goto_3
 
-    .line 261
+    .line 288
     :goto_6
     :try_start_6
     invoke-virtual {p0}, Landroid/hardware/Camera;->release()V
     :try_end_9
     .catchall {:try_start_6 .. :try_end_9} :catchall_a
 
-    .line 262
+    .line 289
     :goto_9
     goto :goto_c
 
@@ -758,7 +795,7 @@
 
     goto :goto_9
 
-    .line 264
+    .line 291
     :goto_c
     return-void
 .end method
@@ -770,7 +807,7 @@
 
     monitor-enter v0
 
-    .line 45
+    .line 50
     :try_start_3
     invoke-static {}, Landroid/os/Looper;->myLooper()Landroid/os/Looper;
 
@@ -782,95 +819,102 @@
 
     if-eq v1, v2, :cond_11
 
-    .line 46
+    .line 51
     const-string p0, "preview must be started on the UI thread"
     :try_end_f
-    .catchall {:try_start_3 .. :try_end_f} :catchall_43
+    .catchall {:try_start_3 .. :try_end_f} :catchall_49
 
     monitor-exit v0
 
     return-object p0
 
-    .line 48
+    .line 53
     :cond_11
     :try_start_11
     invoke-static {}, Lwq/facemask/SettingsPreview;->stopLocked()V
 
-    .line 49
+    .line 54
     if-nez p0, :cond_1a
 
-    .line 50
+    .line 55
     const-string p0, "camera view is not ready"
     :try_end_18
-    .catchall {:try_start_11 .. :try_end_18} :catchall_43
+    .catchall {:try_start_11 .. :try_end_18} :catchall_49
 
     monitor-exit v0
 
     return-object p0
 
-    .line 52
+    .line 57
     :cond_1a
     :try_start_1a
     sput-object p0, Lwq/facemask/SettingsPreview;->texture:Landroid/view/TextureView;
 
-    .line 53
+    .line 58
     sput-object p1, Lwq/facemask/SettingsPreview;->config:Ljava/lang/String;
 
-    .line 54
+    .line 59
     sput-object p2, Lwq/facemask/SettingsPreview;->quality:Ljava/lang/String;
 
-    .line 55
+    .line 60
+    sget p1, Lwq/facemask/SettingsPreview;->session:I
+
+    add-int/lit8 p1, p1, 0x1
+
+    sput p1, Lwq/facemask/SettingsPreview;->session:I
+
+    .line 61
     invoke-virtual {p0}, Landroid/view/TextureView;->isAvailable()Z
 
-    move-result p1
+    move-result p2
 
-    if-eqz p1, :cond_37
+    if-eqz p2, :cond_3d
 
-    .line 56
+    .line 62
     invoke-static {}, Lwq/facemask/SettingsPreview;->openLocked()Ljava/lang/String;
 
     move-result-object p0
 
-    .line 57
-    if-eqz p0, :cond_35
+    .line 63
+    if-eqz p0, :cond_3b
 
     invoke-virtual {p0}, Ljava/lang/String;->length()I
 
     move-result p1
 
-    if-lez p1, :cond_35
+    if-lez p1, :cond_3b
 
-    .line 58
+    .line 64
     invoke-static {}, Lwq/facemask/SettingsPreview;->stopLocked()V
-    :try_end_35
-    .catchall {:try_start_1a .. :try_end_35} :catchall_43
+    :try_end_3b
+    .catchall {:try_start_1a .. :try_end_3b} :catchall_49
 
-    .line 60
-    :cond_35
+    .line 66
+    :cond_3b
     monitor-exit v0
 
     return-object p0
 
-    .line 62
-    :cond_37
-    :try_start_37
-    new-instance p1, Lwq/facemask/SettingsPreview$1;
+    .line 68
+    :cond_3d
+    :try_start_3d
+    new-instance p2, Lwq/facemask/SettingsPreview$1;
 
-    invoke-direct {p1, p0}, Lwq/facemask/SettingsPreview$1;-><init>(Landroid/view/TextureView;)V
+    invoke-direct {p2, p0, p1}, Lwq/facemask/SettingsPreview$1;-><init>(Landroid/view/TextureView;I)V
 
-    invoke-virtual {p0, p1}, Landroid/view/TextureView;->setSurfaceTextureListener(Landroid/view/TextureView$SurfaceTextureListener;)V
+    invoke-virtual {p0, p2}, Landroid/view/TextureView;->setSurfaceTextureListener(Landroid/view/TextureView$SurfaceTextureListener;)V
 
-    .line 92
+    .line 110
     const-string p0, ""
-    :try_end_41
-    .catchall {:try_start_37 .. :try_end_41} :catchall_43
+    :try_end_47
+    .catchall {:try_start_3d .. :try_end_47} :catchall_49
 
     monitor-exit v0
 
     return-object p0
 
-    .line 44
-    :catchall_43
+    .line 49
+    :catchall_49
     move-exception p0
 
     monitor-exit v0
@@ -885,18 +929,18 @@
 
     monitor-enter v0
 
-    .line 96
+    .line 119
     :try_start_3
     invoke-static {}, Lwq/facemask/SettingsPreview;->stopLocked()V
     :try_end_6
     .catchall {:try_start_3 .. :try_end_6} :catchall_8
 
-    .line 97
+    .line 120
     monitor-exit v0
 
     return-void
 
-    .line 95
+    .line 118
     :catchall_8
     move-exception v1
 
@@ -908,90 +952,74 @@
 .method private static stopLocked()V
     .registers 3
 
-    .line 100
-    sget-object v0, Lwq/facemask/SettingsPreview;->texture:Landroid/view/TextureView;
+    .line 127
+    sget v0, Lwq/facemask/SettingsPreview;->session:I
 
-    .line 101
-    const/4 v1, 0x0
+    add-int/lit8 v0, v0, 0x1
 
-    sput-object v1, Lwq/facemask/SettingsPreview;->texture:Landroid/view/TextureView;
+    sput v0, Lwq/facemask/SettingsPreview;->session:I
 
-    .line 102
-    sput-object v1, Lwq/facemask/SettingsPreview;->config:Ljava/lang/String;
+    .line 128
+    const/4 v0, 0x0
 
-    .line 103
-    sput-object v1, Lwq/facemask/SettingsPreview;->quality:Ljava/lang/String;
+    sput-object v0, Lwq/facemask/SettingsPreview;->texture:Landroid/view/TextureView;
 
-    .line 104
-    if-eqz v0, :cond_11
+    .line 129
+    sput-object v0, Lwq/facemask/SettingsPreview;->config:Ljava/lang/String;
 
-    .line 106
-    :try_start_b
-    invoke-virtual {v0, v1}, Landroid/view/TextureView;->setSurfaceTextureListener(Landroid/view/TextureView$SurfaceTextureListener;)V
-    :try_end_e
-    .catchall {:try_start_b .. :try_end_e} :catchall_f
+    .line 130
+    sput-object v0, Lwq/facemask/SettingsPreview;->quality:Ljava/lang/String;
 
-    .line 107
-    :goto_e
-    goto :goto_11
-
-    :catchall_f
-    move-exception v0
-
-    goto :goto_e
-
-    .line 110
-    :cond_11
-    :goto_11
+    .line 131
     sget-boolean v0, Lwq/facemask/SettingsPreview;->liveStarted:Z
 
-    if-eqz v0, :cond_24
+    if-eqz v0, :cond_20
 
-    .line 111
+    .line 132
     const/4 v0, 0x0
 
     sput-boolean v0, Lwq/facemask/SettingsPreview;->liveStarted:Z
 
-    .line 113
-    :try_start_18
+    .line 134
+    :try_start_14
     invoke-static {}, Lwq/facemask/LivePreview;->stop()V
-    :try_end_1b
-    .catchall {:try_start_18 .. :try_end_1b} :catchall_1c
+    :try_end_17
+    .catchall {:try_start_14 .. :try_end_17} :catchall_18
 
-    .line 114
-    goto :goto_24
+    .line 135
+    goto :goto_20
 
-    :catchall_1c
+    :catchall_18
     move-exception v0
 
-    .line 115
+    .line 136
     const-string v1, "facemask-settings-preview"
 
     const-string v2, "live preview stop"
 
     invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 118
-    :cond_24
-    :goto_24
+    .line 139
+    :cond_20
+    :goto_20
     invoke-static {}, Lwq/facemask/SettingsPreview;->releaseCameraAsync()V
 
-    .line 119
+    .line 140
     return-void
 .end method
 
 .method private static waitForRelease()V
     .registers 3
 
-    .line 268
+    .line 295
     sget-object v0, Lwq/facemask/SettingsPreview;->releaseThread:Ljava/lang/Thread;
 
-    .line 269
+    .line 296
     const/4 v1, 0x0
 
     sput-object v1, Lwq/facemask/SettingsPreview;->releaseThread:Ljava/lang/Thread;
 
-    .line 270
+    .line 297
     if-eqz v0, :cond_1d
 
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
@@ -1002,7 +1030,7 @@
 
     goto :goto_1d
 
-    .line 274
+    .line 301
     :cond_e
     const-wide/16 v1, 0x4b0
 
@@ -1011,24 +1039,24 @@
     :try_end_13
     .catch Ljava/lang/InterruptedException; {:try_start_10 .. :try_end_13} :catch_14
 
-    .line 275
+    .line 302
     goto :goto_1c
 
     :catch_14
     move-exception v0
 
-    .line 276
+    .line 303
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
     move-result-object v0
 
     invoke-virtual {v0}, Ljava/lang/Thread;->interrupt()V
 
-    .line 278
+    .line 305
     :goto_1c
     return-void
 
-    .line 271
+    .line 298
     :cond_1d
     :goto_1d
     return-void

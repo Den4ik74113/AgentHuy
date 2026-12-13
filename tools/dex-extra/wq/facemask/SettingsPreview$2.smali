@@ -25,7 +25,7 @@
 .method constructor <init>(Landroid/hardware/Camera;)V
     .registers 2
 
-    .line 239
+    .line 266
     iput-object p1, p0, Lwq/facemask/SettingsPreview$2;->val$active:Landroid/hardware/Camera;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +38,12 @@
 .method public run()V
     .registers 2
 
-    .line 242
+    .line 269
     iget-object v0, p0, Lwq/facemask/SettingsPreview$2;->val$active:Landroid/hardware/Camera;
 
     # invokes: Lwq/facemask/SettingsPreview;->releaseDetached(Landroid/hardware/Camera;)V
-    invoke-static {v0}, Lwq/facemask/SettingsPreview;->access$2(Landroid/hardware/Camera;)V
+    invoke-static {v0}, Lwq/facemask/SettingsPreview;->access$4(Landroid/hardware/Camera;)V
 
-    .line 243
+    .line 270
     return-void
 .end method

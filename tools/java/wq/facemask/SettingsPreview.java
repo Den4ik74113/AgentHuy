@@ -32,6 +32,11 @@ public final class SettingsPreview {
     private static String quality;
     private static boolean liveStarted;
     /**
+     * Every start/stop bumps the token.  Surface callbacks from a closed
+     * session are ignored instead of touching the current preview.
+     */
+    private static int session;
+    /**
      * Camera1 release is deferred: it can wait for the camera service and used
      * to keep AlertDialog.dismiss() (and therefore the whole window) blocked.
      */
@@ -52,6 +57,7 @@ public final class SettingsPreview {
         texture = view;
         config = cfg;
         quality = qualityString;
+        final int token = ++session;
         if (view.isAvailable()) {
             String err = openLocked();
             if (err != null && err.length() > 0) {
@@ -64,7 +70,10 @@ public final class SettingsPreview {
             public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
                 String err;
                 synchronized (SettingsPreview.class) {
-                    if (texture == null) {
+                    // The dialog may have been closed and reopened while this
+                    // surface was being created: only the live session may
+                    // open a camera.
+                    if (texture != view || session != token) {
                         return;
                     }
                     err = openLocked();
@@ -81,7 +90,16 @@ public final class SettingsPreview {
 
             @Override
             public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
-                stop();
+                // AlertDialog.dismiss() runs its OnDismissListener before the
+                // window is actually removed.  Keep this callback cheap: stop()
+                // only flips state and hands the camera to a background thread.
+                // A destroyed surface of an already closed dialog must not
+                // tear down the preview that was opened afterwards.
+                synchronized (SettingsPreview.class) {
+                    if (texture == view && session == token) {
+                        stopLocked();
+                    }
+                }
                 return true;
             }
 
@@ -92,21 +110,24 @@ public final class SettingsPreview {
         return "";
     }
 
+    /**
+     * Releases the preview without blocking the caller.  Safe to call from
+     * AlertDialog.onDismiss() and from surface callbacks: the camera is
+     * released on a daemon thread and LivePreview detaches asynchronously.
+     */
     public static synchronized void stop() {
         stopLocked();
     }
 
     private static void stopLocked() {
-        TextureView view = texture;
+        // Do not touch the TextureView listener here.  Removing it from
+        // onDismiss (which AlertDialog runs before closing the window) and from
+        // onSurfaceTextureDestroyed used to block the UI thread; the token
+        // check above already makes callbacks from this session inert.
+        session++;
         texture = null;
         config = null;
         quality = null;
-        if (view != null) {
-            try {
-                view.setSurfaceTextureListener(null);
-            } catch (Throwable ignored) {
-            }
-        }
         if (liveStarted) {
             liveStarted = false;
             try {
@@ -122,6 +143,12 @@ public final class SettingsPreview {
         TextureView view = texture;
         if (view == null || view.getSurfaceTexture() == null) {
             return "camera surface is not ready";
+        }
+        if (camera != null || liveStarted) {
+            // The TextureView may announce availability while the initial
+            // start already opened it.  A second Camera.open would leak or
+            // fail, so keep the active session.
+            return "";
         }
         waitForRelease();
         Camera opened = null;

@@ -252,7 +252,7 @@
 .method static synthetic access$4(Ljava/nio/ByteBuffer;I)V
     .registers 2
 
-    .line 878
+    .line 883
     invoke-static {p0, p1}, Lwq/facemask/EncoderMaskOverlay;->fillEmpty(Ljava/nio/ByteBuffer;I)V
 
     return-void
@@ -261,7 +261,7 @@
 .method static synthetic access$5(Ljava/nio/ByteBuffer;IFZ[F)V
     .registers 5
 
-    .line 639
+    .line 644
     invoke-static {p0, p1, p2, p3, p4}, Lwq/facemask/EncoderMaskOverlay;->publish(Ljava/nio/ByteBuffer;IFZ[F)V
 
     return-void
@@ -306,38 +306,38 @@
 .method private static bindTextureUnit0()[I
     .registers 3
 
-    .line 510
+    .line 515
     const/4 v0, 0x2
 
     new-array v0, v0, [I
 
-    .line 511
+    .line 516
     const v1, 0x84e0
 
     const/4 v2, 0x0
 
     invoke-static {v1, v0, v2}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 512
+    .line 517
     const v1, 0x84c0
 
     invoke-static {v1}, Landroid/opengl/GLES20;->glActiveTexture(I)V
 
-    .line 513
+    .line 518
     const v1, 0x8069
 
     const/4 v2, 0x1
 
     invoke-static {v1, v0, v2}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 514
+    .line 519
     return-object v0
 .end method
 
 .method private static cfgInt(Ljava/lang/String;Ljava/lang/String;I)I
     .registers 7
 
-    .line 434
+    .line 439
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-static {p1}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
@@ -356,7 +356,7 @@
 
     move-result-object p1
 
-    .line 436
+    .line 441
     :try_start_13
     const-string v0, ";"
 
@@ -364,7 +364,7 @@
 
     move-result-object p0
 
-    .line 437
+    .line 442
     array-length v0, p0
 
     const/4 v1, 0x0
@@ -372,26 +372,26 @@
     :goto_1b
     if-lt v1, v0, :cond_1e
 
-    .line 443
+    .line 448
     goto :goto_40
 
-    .line 437
+    .line 442
     :cond_1e
     aget-object v2, p0, v1
 
-    .line 438
+    .line 443
     invoke-virtual {v2}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object v2
 
-    .line 439
+    .line 444
     invoke-virtual {v2, p1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
 
     move-result v3
 
     if-eqz v3, :cond_3c
 
-    .line 440
+    .line 445
     invoke-virtual {p1}, Ljava/lang/String;->length()I
 
     move-result p0
@@ -414,17 +414,17 @@
 
     return p0
 
-    .line 437
+    .line 442
     :cond_3c
     add-int/lit8 v1, v1, 0x1
 
     goto :goto_1b
 
-    .line 443
+    .line 448
     :catchall_3f
     move-exception p0
 
-    .line 445
+    .line 450
     :goto_40
     return p2
 .end method
@@ -432,35 +432,35 @@
 .method private static compile(ILjava/lang/String;)I
     .registers 4
 
-    .line 496
+    .line 501
     invoke-static {p0}, Landroid/opengl/GLES20;->glCreateShader(I)I
 
     move-result p0
 
-    .line 497
+    .line 502
     invoke-static {p0, p1}, Landroid/opengl/GLES20;->glShaderSource(ILjava/lang/String;)V
 
-    .line 498
+    .line 503
     invoke-static {p0}, Landroid/opengl/GLES20;->glCompileShader(I)V
 
-    .line 499
+    .line 504
     const/4 p1, 0x1
 
     new-array p1, p1, [I
 
-    .line 500
+    .line 505
     const v0, 0x8b81
 
     const/4 v1, 0x0
 
     invoke-static {p0, v0, p1, v1}, Landroid/opengl/GLES20;->glGetShaderiv(II[II)V
 
-    .line 501
+    .line 506
     aget p1, p1, v1
 
     if-nez p1, :cond_32
 
-    .line 502
+    .line 507
     new-instance p1, Ljava/lang/StringBuilder;
 
     const-string v0, "overlay: shader "
@@ -481,93 +481,94 @@
 
     invoke-static {p1}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 503
+    .line 508
     invoke-static {p0}, Landroid/opengl/GLES20;->glDeleteShader(I)V
 
-    .line 504
+    .line 509
     return v1
 
-    .line 506
+    .line 511
     :cond_32
     return p0
 .end method
 
 .method public static configure(IILjava/lang/String;)V
-    .registers 10
-
-    .line 122
-    invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->release()V
-
-    .line 123
-    invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->resetStats()V
-
-    .line 124
-    const/4 v0, 0x1
-
-    sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
-
-    .line 125
-    const-string v1, ""
-
-    sput-object v1, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
+    .registers 9
 
     .line 126
-    sput p0, Lwq/facemask/EncoderMaskOverlay;->videoW:I
+    sget-boolean v0, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
     .line 127
-    sput p1, Lwq/facemask/EncoderMaskOverlay;->videoH:I
+    invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->release()V
 
     .line 128
-    const/4 v1, 0x0
+    sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
-    if-lez p0, :cond_14c
+    .line 129
+    invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->resetStats()V
 
-    if-lez p1, :cond_14c
+    .line 130
+    const-string v0, ""
 
-    if-eqz p2, :cond_14c
+    sput-object v0, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
+
+    .line 131
+    sput p0, Lwq/facemask/EncoderMaskOverlay;->videoW:I
+
+    .line 132
+    sput p1, Lwq/facemask/EncoderMaskOverlay;->videoH:I
+
+    .line 133
+    const/4 v0, 0x0
+
+    if-lez p0, :cond_14e
+
+    if-lez p1, :cond_14e
+
+    if-eqz p2, :cond_14e
 
     invoke-virtual {p2}, Ljava/lang/String;->length()I
 
+    move-result v1
+
+    if-nez v1, :cond_21
+
+    goto/16 :goto_14e
+
+    .line 141
+    :cond_21
+    sub-int v1, p0, p1
+
+    invoke-static {v1}, Ljava/lang/Math;->abs(I)I
+
+    move-result v1
+
+    div-int/lit8 v2, p0, 0x32
+
+    const/4 v3, 0x4
+
+    invoke-static {v3, v2}, Ljava/lang/Math;->max(II)I
+
     move-result v2
 
-    if-nez v2, :cond_20
+    const-string v3, "overlay: "
 
-    goto/16 :goto_14c
+    const-string v4, "x"
 
-    .line 136
-    :cond_20
-    sub-int v2, p0, p1
+    if-le v1, v2, :cond_62
 
-    invoke-static {v2}, Ljava/lang/Math;->abs(I)I
-
-    move-result v2
-
-    div-int/lit8 v3, p0, 0x32
-
-    const/4 v4, 0x4
-
-    invoke-static {v4, v3}, Ljava/lang/Math;->max(II)I
-
-    move-result v3
-
-    const-string v4, "overlay: "
-
-    const-string v5, "x"
-
-    if-le v2, v3, :cond_61
-
-    .line 137
+    .line 142
     new-instance p2, Ljava/lang/StringBuilder;
 
-    const-string v0, "non-square "
+    const-string v1, "non-square "
 
-    invoke-direct {p2, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {p2, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
     invoke-virtual {p2, p0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
     move-result-object p0
 
-    invoke-virtual {p0, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p0, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p0
 
@@ -581,13 +582,13 @@
 
     sput-object p0, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
-    .line 138
-    sput-boolean v1, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
+    .line 143
+    sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 139
+    .line 144
     new-instance p0, Ljava/lang/StringBuilder;
 
-    invoke-direct {p0, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {p0, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
     sget-object p1, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
@@ -601,148 +602,150 @@
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 140
+    .line 145
     return-void
 
-    .line 142
-    :cond_61
-    const-string v2, "ovTex"
+    .line 147
+    :cond_62
+    const-string v1, "ovTex"
 
-    invoke-static {p2, v2, v1}, Lwq/facemask/EncoderMaskOverlay;->cfgInt(Ljava/lang/String;Ljava/lang/String;I)I
+    invoke-static {p2, v1, v0}, Lwq/facemask/EncoderMaskOverlay;->cfgInt(Ljava/lang/String;Ljava/lang/String;I)I
 
-    move-result v2
+    move-result v1
 
-    .line 143
-    const/16 v3, 0xc0
+    .line 148
+    const/16 v2, 0xc0
 
-    const/16 v6, 0x1c0
+    const/16 v5, 0x1c0
 
-    if-lt v2, v3, :cond_80
+    if-lt v1, v2, :cond_81
 
-    .line 144
-    invoke-static {v2, v6}, Ljava/lang/Math;->min(II)I
+    .line 149
+    invoke-static {v1, v5}, Ljava/lang/Math;->min(II)I
 
-    move-result v2
+    move-result v1
 
     invoke-static {p0, p1}, Ljava/lang/Math;->min(II)I
 
-    move-result v3
-
-    div-int/lit8 v3, v3, 0x8
-
-    mul-int/lit8 v3, v3, 0x8
-
-    invoke-static {v2, v3}, Ljava/lang/Math;->min(II)I
-
     move-result v2
 
-    sput v2, Lwq/facemask/EncoderMaskOverlay;->texSize:I
+    div-int/lit8 v2, v2, 0x8
 
-    .line 145
-    goto :goto_96
+    mul-int/lit8 v2, v2, 0x8
+
+    invoke-static {v1, v2}, Ljava/lang/Math;->min(II)I
+
+    move-result v1
+
+    sput v1, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
     .line 150
-    :cond_80
-    invoke-static {p0, p1}, Ljava/lang/Math;->min(II)I
-
-    move-result v2
-
-    div-int/lit8 v2, v2, 0x2
-
-    div-int/lit8 v2, v2, 0x8
-
-    mul-int/lit8 v2, v2, 0x8
-
-    const/16 v3, 0x100
-
-    invoke-static {v3, v2}, Ljava/lang/Math;->max(II)I
-
-    move-result v2
-
-    invoke-static {v6, v2}, Ljava/lang/Math;->min(II)I
-
-    move-result v2
-
-    sput v2, Lwq/facemask/EncoderMaskOverlay;->texSize:I
-
-    .line 152
-    :goto_96
-    sget v2, Lwq/facemask/EncoderMaskOverlay;->texSize:I
-
-    div-int/lit8 v2, v2, 0x8
-
-    mul-int/lit8 v2, v2, 0x8
-
-    const/16 v3, 0x80
-
-    invoke-static {v3, v2}, Ljava/lang/Math;->max(II)I
-
-    move-result v2
-
-    sput v2, Lwq/facemask/EncoderMaskOverlay;->texSize:I
-
-    .line 153
-    const-string v2, "ovRefresh"
-
-    invoke-static {p2, v2, v1}, Lwq/facemask/EncoderMaskOverlay;->cfgInt(Ljava/lang/String;Ljava/lang/String;I)I
-
-    move-result v2
-
-    const/16 v3, 0x64
-
-    invoke-static {v3, v2}, Ljava/lang/Math;->min(II)I
-
-    move-result v2
-
-    invoke-static {v1, v2}, Ljava/lang/Math;->max(II)I
-
-    move-result v2
+    goto :goto_97
 
     .line 155
-    :try_start_b4
-    invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->initGl()V
-    :try_end_b7
-    .catchall {:try_start_b4 .. :try_end_b7} :catchall_125
+    :cond_81
+    invoke-static {p0, p1}, Ljava/lang/Math;->min(II)I
 
-    .line 156
+    move-result v1
+
+    div-int/lit8 v1, v1, 0x2
+
+    div-int/lit8 v1, v1, 0x8
+
+    mul-int/lit8 v1, v1, 0x8
+
+    const/16 v2, 0x100
+
+    invoke-static {v2, v1}, Ljava/lang/Math;->max(II)I
+
+    move-result v1
+
+    invoke-static {v5, v1}, Ljava/lang/Math;->min(II)I
+
+    move-result v1
+
+    sput v1, Lwq/facemask/EncoderMaskOverlay;->texSize:I
+
+    .line 157
+    :goto_97
+    sget v1, Lwq/facemask/EncoderMaskOverlay;->texSize:I
+
+    div-int/lit8 v1, v1, 0x8
+
+    mul-int/lit8 v1, v1, 0x8
+
+    const/16 v2, 0x80
+
+    invoke-static {v2, v1}, Ljava/lang/Math;->max(II)I
+
+    move-result v1
+
+    sput v1, Lwq/facemask/EncoderMaskOverlay;->texSize:I
+
+    .line 158
+    const-string v1, "ovRefresh"
+
+    invoke-static {p2, v1, v0}, Lwq/facemask/EncoderMaskOverlay;->cfgInt(Ljava/lang/String;Ljava/lang/String;I)I
+
+    move-result v1
+
+    const/16 v2, 0x64
+
+    invoke-static {v2, v1}, Ljava/lang/Math;->min(II)I
+
+    move-result v1
+
+    invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
+
+    move-result v1
+
+    .line 160
+    :try_start_b5
+    invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->initGl()V
+    :try_end_b8
+    .catchall {:try_start_b5 .. :try_end_b8} :catchall_127
+
+    .line 161
     nop
 
-    .line 162
-    sget v3, Lwq/facemask/EncoderMaskOverlay;->program:I
+    .line 167
+    sget v2, Lwq/facemask/EncoderMaskOverlay;->program:I
 
-    if-eqz v3, :cond_122
+    if-eqz v2, :cond_124
 
-    sget v3, Lwq/facemask/EncoderMaskOverlay;->texture:I
+    sget v2, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
-    if-nez v3, :cond_c1
+    if-nez v2, :cond_c2
 
-    goto :goto_122
+    goto :goto_124
 
-    .line 166
-    :cond_c1
+    .line 171
+    :cond_c2
+    const/4 v0, 0x1
+
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 167
-    sget v1, Lwq/facemask/EncoderMaskOverlay;->generation:I
-
-    add-int/2addr v1, v0
-
-    sput v1, Lwq/facemask/EncoderMaskOverlay;->generation:I
-
     .line 172
+    sget v2, Lwq/facemask/EncoderMaskOverlay;->generation:I
+
+    add-int/2addr v2, v0
+
+    sput v2, Lwq/facemask/EncoderMaskOverlay;->generation:I
+
+    .line 177
     new-instance v3, Lwq/facemask/EncoderMaskOverlay$Worker;
 
-    new-instance v4, Ljava/lang/StringBuilder;
+    new-instance v5, Ljava/lang/StringBuilder;
 
     invoke-static {p2}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
 
     move-result-object p2
 
-    invoke-direct {v4, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {v5, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
     const-string p2, ";detector=skin"
 
-    invoke-virtual {v4, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v5, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p2
 
@@ -750,30 +753,30 @@
 
     move-result-object p2
 
-    sget v4, Lwq/facemask/EncoderMaskOverlay;->texSize:I
+    sget v5, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
-    invoke-direct {v3, p2, v4, v1, v2}, Lwq/facemask/EncoderMaskOverlay$Worker;-><init>(Ljava/lang/String;III)V
+    invoke-direct {v3, p2, v5, v2, v1}, Lwq/facemask/EncoderMaskOverlay$Worker;-><init>(Ljava/lang/String;III)V
 
     sput-object v3, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
-    .line 173
+    .line 178
     sget-object p2, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
     const-string v1, "facemask-overlay"
 
     invoke-virtual {p2, v1}, Lwq/facemask/EncoderMaskOverlay$Worker;->setName(Ljava/lang/String;)V
 
-    .line 174
+    .line 179
     sget-object p2, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
     invoke-virtual {p2, v0}, Lwq/facemask/EncoderMaskOverlay$Worker;->setDaemon(Z)V
 
-    .line 175
+    .line 180
     sget-object p2, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
     invoke-virtual {p2}, Lwq/facemask/EncoderMaskOverlay$Worker;->start()V
 
-    .line 176
+    .line 181
     new-instance p2, Ljava/lang/StringBuilder;
 
     const-string v0, "overlay: surface "
@@ -784,7 +787,7 @@
 
     move-result-object p0
 
-    invoke-virtual {p0, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p0, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p0
 
@@ -804,36 +807,36 @@
 
     move-result-object p0
 
-    .line 177
+    .line 182
     const-string p1, " poses=preview"
 
     invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p0
 
-    .line 176
+    .line 181
     invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object p0
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 178
+    .line 183
     return-void
 
-    .line 163
-    :cond_122
-    :goto_122
-    sput-boolean v1, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
+    .line 168
+    :cond_124
+    :goto_124
+    sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 164
+    .line 169
     return-void
 
-    .line 156
-    :catchall_125
+    .line 161
+    :catchall_127
     move-exception p0
 
-    .line 157
+    .line 162
     new-instance p1, Ljava/lang/StringBuilder;
 
     const-string p2, "gl "
@@ -850,13 +853,13 @@
 
     sput-object p0, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
-    .line 158
-    sput-boolean v1, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
+    .line 163
+    sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 159
+    .line 164
     new-instance p0, Ljava/lang/StringBuilder;
 
-    invoke-direct {p0, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {p0, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
     sget-object p1, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
@@ -870,112 +873,112 @@
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 160
+    .line 165
     return-void
 
-    .line 129
-    :cond_14c
-    :goto_14c
-    sput-boolean v1, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
+    .line 134
+    :cond_14e
+    :goto_14e
+    sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 130
+    .line 135
     return-void
 .end method
 
 .method private static draw(F[F[F)V
     .registers 25
 
-    .line 583
+    .line 588
     invoke-static/range {p1 .. p2}, Lwq/facemask/EncoderMaskOverlay;->setWarp([F[F)V
 
-    .line 584
+    .line 589
     const/16 v0, 0x8
 
     new-array v1, v0, [I
 
-    .line 585
+    .line 590
     const v0, 0x8b8d
 
     const/4 v2, 0x0
 
     invoke-static {v0, v1, v2}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 586
+    .line 591
     invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->bindTextureUnit0()[I
 
     move-result-object v3
 
-    .line 587
+    .line 592
     const v0, 0x8894
 
     const/4 v4, 0x2
 
     invoke-static {v0, v1, v4}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 588
+    .line 593
     const v0, 0x80c9
 
     const/4 v5, 0x3
 
     invoke-static {v0, v1, v5}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 589
+    .line 594
     const v0, 0x80c8
 
     const/4 v6, 0x4
 
     invoke-static {v0, v1, v6}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 590
+    .line 595
     const v0, 0x80cb
 
     const/4 v7, 0x5
 
     invoke-static {v0, v1, v7}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 591
+    .line 596
     const v0, 0x80ca
 
     const/4 v8, 0x6
 
     invoke-static {v0, v1, v8}, Landroid/opengl/GLES20;->glGetIntegerv(I[II)V
 
-    .line 592
+    .line 597
     const/16 v9, 0xbe2
 
     invoke-static {v9}, Landroid/opengl/GLES20;->glIsEnabled(I)Z
 
     move-result v10
 
-    .line 593
+    .line 598
     const/16 v11, 0xb71
 
     invoke-static {v11}, Landroid/opengl/GLES20;->glIsEnabled(I)Z
 
     move-result v12
 
-    .line 594
+    .line 599
     const/16 v13, 0xc11
 
     invoke-static {v13}, Landroid/opengl/GLES20;->glIsEnabled(I)Z
 
     move-result v14
 
-    .line 595
+    .line 600
     const/16 v15, 0xb44
 
     invoke-static {v15}, Landroid/opengl/GLES20;->glIsEnabled(I)Z
 
     move-result v8
 
-    .line 596
+    .line 601
     const/16 v5, 0xb90
 
     invoke-static {v5}, Landroid/opengl/GLES20;->glIsEnabled(I)Z
 
     move-result v4
 
-    .line 599
+    .line 604
     const v6, 0x8892
 
     :try_start_56
@@ -983,28 +986,28 @@
 
     invoke-static {v0}, Landroid/opengl/GLES20;->glUseProgram(I)V
 
-    .line 600
+    .line 605
     invoke-static {v11}, Landroid/opengl/GLES20;->glDisable(I)V
 
-    .line 601
+    .line 606
     invoke-static {v13}, Landroid/opengl/GLES20;->glDisable(I)V
 
-    .line 602
+    .line 607
     invoke-static {v15}, Landroid/opengl/GLES20;->glDisable(I)V
 
-    .line 603
+    .line 608
     invoke-static {v5}, Landroid/opengl/GLES20;->glDisable(I)V
 
-    .line 604
+    .line 609
     invoke-static {v9}, Landroid/opengl/GLES20;->glEnable(I)V
 
-    .line 605
+    .line 610
     nop
 
-    .line 606
+    .line 611
     nop
 
-    .line 605
+    .line 610
     const/4 v0, 0x1
 
     const/16 v5, 0x303
@@ -1013,36 +1016,36 @@
 
     invoke-static {v15, v5, v0, v5}, Landroid/opengl/GLES20;->glBlendFuncSeparate(IIII)V
 
-    .line 607
+    .line 612
     sget v5, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
     const/16 v15, 0xde1
 
     invoke-static {v15, v5}, Landroid/opengl/GLES20;->glBindTexture(II)V
 
-    .line 608
+    .line 613
     sget v5, Lwq/facemask/EncoderMaskOverlay;->uTex:I
 
     invoke-static {v5, v2}, Landroid/opengl/GLES20;->glUniform1i(II)V
 
-    .line 609
+    .line 614
     sget v5, Lwq/facemask/EncoderMaskOverlay;->uAlpha:I
 
     move/from16 v15, p0
 
     invoke-static {v5, v15}, Landroid/opengl/GLES20;->glUniform1f(IF)V
 
-    .line 610
+    .line 615
     sget v5, Lwq/facemask/EncoderMaskOverlay;->uWarp:I
 
     sget-object v15, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     invoke-static {v5, v0, v2, v15, v2}, Landroid/opengl/GLES20;->glUniformMatrix3fv(IIZ[FI)V
 
-    .line 611
+    .line 616
     invoke-static {v6, v2}, Landroid/opengl/GLES20;->glBindBuffer(II)V
 
-    .line 613
+    .line 618
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->quad:Ljava/nio/FloatBuffer;
 
     invoke-virtual {v0, v2}, Ljava/nio/FloatBuffer;->position(I)Ljava/nio/Buffer;
@@ -1051,7 +1054,7 @@
 
     check-cast v0, Ljava/nio/FloatBuffer;
 
-    .line 614
+    .line 619
     sget v16, Lwq/facemask/EncoderMaskOverlay;->aPos:I
 
     sget-object v21, Lwq/facemask/EncoderMaskOverlay;->quad:Ljava/nio/FloatBuffer;
@@ -1066,42 +1069,42 @@
 
     invoke-static/range {v16 .. v21}, Landroid/opengl/GLES20;->glVertexAttribPointer(IIIZILjava/nio/Buffer;)V
 
-    .line 615
+    .line 620
     sget v0, Lwq/facemask/EncoderMaskOverlay;->aPos:I
 
     invoke-static {v0}, Landroid/opengl/GLES20;->glEnableVertexAttribArray(I)V
 
-    .line 616
+    .line 621
     const/4 v5, 0x4
 
     invoke-static {v7, v2, v5}, Landroid/opengl/GLES20;->glDrawArrays(III)V
 
-    .line 617
+    .line 622
     sget v0, Lwq/facemask/EncoderMaskOverlay;->aPos:I
 
     invoke-static {v0}, Landroid/opengl/GLES20;->glDisableVertexAttribArray(I)V
     :try_end_b6
     .catchall {:try_start_56 .. :try_end_b6} :catchall_e7
 
-    .line 618
+    .line 623
     nop
 
-    .line 619
+    .line 624
     const/4 v5, 0x2
 
     aget v0, v1, v5
 
     invoke-static {v6, v0}, Landroid/opengl/GLES20;->glBindBuffer(II)V
 
-    .line 620
+    .line 625
     invoke-static {v3}, Lwq/facemask/EncoderMaskOverlay;->unbindTextureUnit0([I)V
 
-    .line 621
+    .line 626
     aget v0, v1, v2
 
     invoke-static {v0}, Landroid/opengl/GLES20;->glUseProgram(I)V
 
-    .line 622
+    .line 627
     const/4 v2, 0x3
 
     aget v0, v1, v2
@@ -1118,48 +1121,48 @@
 
     invoke-static {v0, v2, v3, v1}, Landroid/opengl/GLES20;->glBlendFuncSeparate(IIII)V
 
-    .line 623
+    .line 628
     invoke-static {v9, v10}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 624
+    .line 629
     invoke-static {v11, v12}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 625
+    .line 630
     invoke-static {v13, v14}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 626
+    .line 631
     const/16 v1, 0xb44
 
     invoke-static {v1, v8}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 627
+    .line 632
     const/16 v1, 0xb90
 
     invoke-static {v1, v4}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 629
+    .line 634
     return-void
 
-    .line 618
+    .line 623
     :catchall_e7
     move-exception v0
 
-    .line 619
+    .line 624
     const/4 v5, 0x2
 
     aget v5, v1, v5
 
     invoke-static {v6, v5}, Landroid/opengl/GLES20;->glBindBuffer(II)V
 
-    .line 620
+    .line 625
     invoke-static {v3}, Lwq/facemask/EncoderMaskOverlay;->unbindTextureUnit0([I)V
 
-    .line 621
+    .line 626
     aget v2, v1, v2
 
     invoke-static {v2}, Landroid/opengl/GLES20;->glUseProgram(I)V
 
-    .line 622
+    .line 627
     const/4 v2, 0x3
 
     aget v2, v1, v2
@@ -1176,40 +1179,40 @@
 
     invoke-static {v2, v3, v5, v1}, Landroid/opengl/GLES20;->glBlendFuncSeparate(IIII)V
 
-    .line 623
+    .line 628
     invoke-static {v9, v10}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 624
+    .line 629
     invoke-static {v11, v12}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 625
+    .line 630
     invoke-static {v13, v14}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 626
+    .line 631
     const/16 v1, 0xb44
 
     invoke-static {v1, v8}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 627
+    .line 632
     const/16 v1, 0xb90
 
     invoke-static {v1, v4}, Lwq/facemask/EncoderMaskOverlay;->setEnabled(IZ)V
 
-    .line 628
+    .line 633
     throw v0
 .end method
 
 .method private static fillEmpty(Ljava/nio/ByteBuffer;I)V
     .registers 5
 
-    .line 879
+    .line 884
     invoke-virtual {p0}, Ljava/nio/ByteBuffer;->clear()Ljava/nio/Buffer;
 
     move-result-object v0
 
     check-cast v0, Ljava/nio/ByteBuffer;
 
-    .line 880
+    .line 885
     const/4 v0, 0x0
 
     const/4 v1, 0x0
@@ -1219,21 +1222,21 @@
 
     if-lt v1, v2, :cond_13
 
-    .line 883
+    .line 888
     invoke-virtual {p0}, Ljava/nio/ByteBuffer;->flip()Ljava/nio/Buffer;
 
     move-result-object p0
 
     check-cast p0, Ljava/nio/ByteBuffer;
 
-    .line 884
+    .line 889
     return-void
 
-    .line 881
+    .line 886
     :cond_13
     invoke-virtual {p0, v0}, Ljava/nio/ByteBuffer;->put(B)Ljava/nio/ByteBuffer;
 
-    .line 880
+    .line 885
     add-int/lit8 v1, v1, 0x1
 
     goto :goto_8
@@ -1242,7 +1245,7 @@
 .method private static floatBuffer([F)Ljava/nio/FloatBuffer;
     .registers 3
 
-    .line 487
+    .line 492
     array-length v0, p0
 
     mul-int/lit8 v0, v0, 0x4
@@ -1251,7 +1254,7 @@
 
     move-result-object v0
 
-    .line 488
+    .line 493
     invoke-static {}, Ljava/nio/ByteOrder;->nativeOrder()Ljava/nio/ByteOrder;
 
     move-result-object v1
@@ -1260,18 +1263,18 @@
 
     move-result-object v0
 
-    .line 487
+    .line 492
     nop
 
-    .line 489
+    .line 494
     invoke-virtual {v0}, Ljava/nio/ByteBuffer;->asFloatBuffer()Ljava/nio/FloatBuffer;
 
     move-result-object v0
 
-    .line 490
+    .line 495
     invoke-virtual {v0, p0}, Ljava/nio/FloatBuffer;->put([F)Ljava/nio/FloatBuffer;
 
-    .line 491
+    .line 496
     const/4 p0, 0x0
 
     invoke-virtual {v0, p0}, Ljava/nio/FloatBuffer;->position(I)Ljava/nio/Buffer;
@@ -1280,14 +1283,14 @@
 
     check-cast p0, Ljava/nio/FloatBuffer;
 
-    .line 492
+    .line 497
     return-object v0
 .end method
 
 .method private static initGl()V
     .registers 7
 
-    .line 449
+    .line 454
     const v0, 0x8b31
 
     const-string v1, "attribute vec2 aPos;\nuniform mat3 uWarp;\nvarying vec2 vUv;\nvoid main() {\n  vec2 q = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);\n  vec2 p = (uWarp * vec3(q, 1.0)).xy;\n  vUv = vec2(p.x, p.y);\n  gl_Position = vec4(aPos, 0.0, 1.0);\n}\n"
@@ -1296,7 +1299,7 @@
 
     move-result v0
 
-    .line 450
+    .line 455
     const v1, 0x8b30
 
     const-string v2, "precision mediump float;\nuniform sampler2D uTex;\nuniform float uAlpha;\nvarying vec2 vUv;\nvoid main() {\n  vec4 c = texture2D(uTex, vUv);\n  gl_FragColor = vec4(c.rgb, c.a * uAlpha);\n}\n"
@@ -1305,39 +1308,39 @@
 
     move-result v1
 
-    .line 451
+    .line 456
     if-eqz v0, :cond_c5
 
     if-eqz v1, :cond_c5
 
-    .line 454
+    .line 459
     invoke-static {}, Landroid/opengl/GLES20;->glCreateProgram()I
 
     move-result v2
 
     sput v2, Lwq/facemask/EncoderMaskOverlay;->program:I
 
-    .line 455
+    .line 460
     sget v2, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     invoke-static {v2, v0}, Landroid/opengl/GLES20;->glAttachShader(II)V
 
-    .line 456
+    .line 461
     sget v2, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     invoke-static {v2, v1}, Landroid/opengl/GLES20;->glAttachShader(II)V
 
-    .line 457
+    .line 462
     sget v2, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     invoke-static {v2}, Landroid/opengl/GLES20;->glLinkProgram(I)V
 
-    .line 458
+    .line 463
     const/4 v2, 0x1
 
     new-array v3, v2, [I
 
-    .line 459
+    .line 464
     sget v4, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     const v5, 0x8b82
@@ -1346,18 +1349,18 @@
 
     invoke-static {v4, v5, v3, v6}, Landroid/opengl/GLES20;->glGetProgramiv(II[II)V
 
-    .line 460
+    .line 465
     invoke-static {v0}, Landroid/opengl/GLES20;->glDeleteShader(I)V
 
-    .line 461
+    .line 466
     invoke-static {v1}, Landroid/opengl/GLES20;->glDeleteShader(I)V
 
-    .line 462
+    .line 467
     aget v0, v3, v6
 
     if-eqz v0, :cond_a3
 
-    .line 468
+    .line 473
     sget v0, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     const-string v1, "aPos"
@@ -1368,7 +1371,7 @@
 
     sput v0, Lwq/facemask/EncoderMaskOverlay;->aPos:I
 
-    .line 469
+    .line 474
     sget v0, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     const-string v1, "uTex"
@@ -1379,7 +1382,7 @@
 
     sput v0, Lwq/facemask/EncoderMaskOverlay;->uTex:I
 
-    .line 470
+    .line 475
     sget v0, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     const-string v1, "uAlpha"
@@ -1390,7 +1393,7 @@
 
     sput v0, Lwq/facemask/EncoderMaskOverlay;->uAlpha:I
 
-    .line 471
+    .line 476
     sget v0, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     const-string v1, "uWarp"
@@ -1401,52 +1404,52 @@
 
     sput v0, Lwq/facemask/EncoderMaskOverlay;->uWarp:I
 
-    .line 473
+    .line 478
     new-array v0, v2, [I
 
-    .line 474
+    .line 479
     invoke-static {v2, v0, v6}, Landroid/opengl/GLES20;->glGenTextures(I[II)V
 
-    .line 475
+    .line 480
     aget v0, v0, v6
 
     sput v0, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
-    .line 476
+    .line 481
     sget v0, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
     const/16 v1, 0xde1
 
     invoke-static {v1, v0}, Landroid/opengl/GLES20;->glBindTexture(II)V
 
-    .line 477
+    .line 482
     const/16 v0, 0x2801
 
     const/16 v2, 0x2601
 
     invoke-static {v1, v0, v2}, Landroid/opengl/GLES20;->glTexParameteri(III)V
 
-    .line 478
+    .line 483
     const/16 v0, 0x2800
 
     invoke-static {v1, v0, v2}, Landroid/opengl/GLES20;->glTexParameteri(III)V
 
-    .line 479
+    .line 484
     const/16 v0, 0x2802
 
     const v2, 0x812f
 
     invoke-static {v1, v0, v2}, Landroid/opengl/GLES20;->glTexParameteri(III)V
 
-    .line 480
+    .line 485
     const/16 v0, 0x2803
 
     invoke-static {v1, v0, v2}, Landroid/opengl/GLES20;->glTexParameteri(III)V
 
-    .line 481
+    .line 486
     invoke-static {v1, v6}, Landroid/opengl/GLES20;->glBindTexture(II)V
 
-    .line 483
+    .line 488
     const/16 v0, 0x8
 
     new-array v0, v0, [F
@@ -1459,10 +1462,10 @@
 
     sput-object v0, Lwq/facemask/EncoderMaskOverlay;->quad:Ljava/nio/FloatBuffer;
 
-    .line 484
+    .line 489
     return-void
 
-    .line 463
+    .line 468
     :cond_a3
     sget v0, Lwq/facemask/EncoderMaskOverlay;->program:I
 
@@ -1470,15 +1473,15 @@
 
     move-result-object v0
 
-    .line 464
+    .line 469
     sget v1, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     invoke-static {v1}, Landroid/opengl/GLES20;->glDeleteProgram(I)V
 
-    .line 465
+    .line 470
     sput v6, Lwq/facemask/EncoderMaskOverlay;->program:I
 
-    .line 466
+    .line 471
     new-instance v1, Ljava/lang/IllegalStateException;
 
     new-instance v2, Ljava/lang/StringBuilder;
@@ -1499,7 +1502,7 @@
 
     throw v1
 
-    .line 452
+    .line 457
     :cond_c5
     new-instance v0, Ljava/lang/IllegalStateException;
 
@@ -1527,7 +1530,7 @@
 .method public static isEnabled()Z
     .registers 1
 
-    .line 403
+    .line 408
     sget-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
     return v0
@@ -1536,7 +1539,7 @@
 .method public static isReady()Z
     .registers 5
 
-    .line 399
+    .line 404
     sget-wide v0, Lwq/facemask/EncoderMaskOverlay;->drawnFrames:J
 
     const-wide/16 v2, 0x0
@@ -1571,7 +1574,7 @@
 .method public static onFrame(Ljava/lang/Object;)V
     .registers 14
 
-    .line 186
+    .line 191
     sget-boolean p0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
     if-eqz p0, :cond_128
@@ -1586,36 +1589,36 @@
 
     goto/16 :goto_128
 
-    .line 189
+    .line 194
     :cond_e
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
-    .line 190
+    .line 195
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->latestFrameMs:J
 
-    .line 192
-    nop
-
-    .line 193
-    nop
-
-    .line 194
-    nop
-
-    .line 195
-    nop
-
-    .line 196
-    nop
-
     .line 197
+    nop
+
+    .line 198
+    nop
+
+    .line 199
+    nop
+
+    .line 200
+    nop
+
+    .line 201
+    nop
+
+    .line 202
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     monitor-enter p0
 
-    .line 198
+    .line 203
     :try_start_1c
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
@@ -1631,30 +1634,30 @@
 
     if-eqz v2, :cond_3b
 
-    .line 199
+    .line 204
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
-    .line 200
+    .line 205
     sget v8, Lwq/facemask/EncoderMaskOverlay;->readyVersion:I
 
-    .line 201
+    .line 206
     sget v9, Lwq/facemask/EncoderMaskOverlay;->readyAlpha:F
 
-    .line 202
+    .line 207
     sget-boolean v10, Lwq/facemask/EncoderMaskOverlay;->readyVisible:Z
 
-    .line 203
+    .line 208
     new-array v11, v4, [F
 
-    .line 204
+    .line 209
     sget-object v12, Lwq/facemask/EncoderMaskOverlay;->readyPose:[F
 
     invoke-static {v12, v7, v11, v7, v4}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
 
-    .line 205
+    .line 210
     sput-object v6, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
-    .line 206
+    .line 211
     sput v3, Lwq/facemask/EncoderMaskOverlay;->readyVersion:I
 
     move-object v6, v2
@@ -1663,7 +1666,7 @@
 
     goto :goto_3e
 
-    .line 198
+    .line 203
     :cond_3b
     move-object v11, v6
 
@@ -1671,49 +1674,49 @@
 
     const/4 v10, 0x0
 
-    .line 197
+    .line 202
     :goto_3e
     monitor-exit p0
     :try_end_3f
     .catchall {:try_start_1c .. :try_end_3f} :catchall_125
 
-    .line 209
+    .line 214
     if-eqz v6, :cond_7f
 
     sget p0, Lwq/facemask/EncoderMaskOverlay;->uploadedVersion:I
 
     if-eq v3, p0, :cond_7f
 
-    .line 211
+    .line 216
     :try_start_45
     invoke-static {v6}, Lwq/facemask/EncoderMaskOverlay;->upload(Ljava/nio/ByteBuffer;)V
 
-    .line 212
+    .line 217
     sput v3, Lwq/facemask/EncoderMaskOverlay;->uploadedVersion:I
 
-    .line 213
+    .line 218
     sput v9, Lwq/facemask/EncoderMaskOverlay;->uploadedAlpha:F
 
-    .line 214
+    .line 219
     sput-boolean v10, Lwq/facemask/EncoderMaskOverlay;->uploadedVisible:Z
 
-    .line 215
+    .line 220
     if-eqz v11, :cond_7f
 
-    .line 216
+    .line 221
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->uploadedPose:[F
 
     invoke-static {v11, v7, p0, v7, v4}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
     :try_end_55
     .catchall {:try_start_45 .. :try_end_55} :catchall_56
 
-    .line 218
+    .line 223
     goto :goto_7f
 
     :catchall_56
     move-exception p0
 
-    .line 219
+    .line 224
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "upload "
@@ -1730,7 +1733,7 @@
 
     sput-object p0, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
-    .line 220
+    .line 225
     new-instance p0, Ljava/lang/StringBuilder;
 
     const-string v0, "overlay: "
@@ -1749,13 +1752,13 @@
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 221
+    .line 226
     sput-boolean v7, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 222
+    .line 227
     return-void
 
-    .line 228
+    .line 233
     :cond_7f
     :goto_7f
     sget-wide v2, Lwq/facemask/EncoderMaskOverlay;->latestFrameMs:J
@@ -1768,11 +1771,11 @@
 
     sget-wide v0, Lwq/facemask/EncoderMaskOverlay;->latestFrameMs:J
 
-    .line 229
+    .line 234
     :cond_89
     nop
 
-    .line 231
+    .line 236
     const/4 p0, 0x1
 
     :try_start_8b
@@ -1784,10 +1787,10 @@
     :try_end_91
     .catchall {:try_start_8b .. :try_end_91} :catchall_b8
 
-    .line 232
+    .line 237
     if-ne v0, p0, :cond_bb
 
-    .line 235
+    .line 240
     :try_start_93
     sget v1, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
@@ -1801,7 +1804,7 @@
 
     div-float/2addr v1, v2
 
-    .line 236
+    .line 241
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->drawPose:[F
 
     aget v3, v2, v7
@@ -1810,7 +1813,7 @@
 
     aput v3, v2, v7
 
-    .line 237
+    .line 242
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->drawPose:[F
 
     aget v3, v2, p0
@@ -1819,7 +1822,7 @@
 
     aput v3, v2, p0
 
-    .line 238
+    .line 243
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->drawPose:[F
 
     const/4 v3, 0x2
@@ -1834,7 +1837,7 @@
 
     goto :goto_ba
 
-    .line 240
+    .line 245
     :catchall_b6
     move-exception v1
 
@@ -1848,7 +1851,7 @@
     :goto_ba
     nop
 
-    .line 242
+    .line 247
     :cond_bb
     sget v1, Lwq/facemask/EncoderMaskOverlay;->uploadedVersion:I
 
@@ -1866,10 +1869,10 @@
 
     if-eqz v1, :cond_124
 
-    .line 243
+    .line 248
     if-ne v0, p0, :cond_124
 
-    .line 245
+    .line 250
     :try_start_ce
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->drawPose:[F
 
@@ -1877,15 +1880,15 @@
 
     aget p0, p0, v0
 
-    .line 246
+    .line 251
     cmpg-float v0, p0, v5
 
     if-gez v0, :cond_d9
 
-    .line 247
+    .line 252
     nop
 
-    .line 248
+    .line 253
     goto :goto_e1
 
     :cond_d9
@@ -1895,27 +1898,27 @@
 
     if-lez v0, :cond_e0
 
-    .line 249
+    .line 254
     goto :goto_e1
 
-    .line 248
+    .line 253
     :cond_e0
     move v5, p0
 
-    .line 251
+    .line 256
     :goto_e1
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
-    .line 252
+    .line 257
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->uploadedPose:[F
 
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->drawPose:[F
 
     invoke-static {v5, p0, v2}, Lwq/facemask/EncoderMaskOverlay;->draw(F[F[F)V
 
-    .line 253
+    .line 258
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v2
@@ -1926,7 +1929,7 @@
 
     sput p0, Lwq/facemask/EncoderMaskOverlay;->lastDrawMs:I
 
-    .line 254
+    .line 259
     sget-wide v0, Lwq/facemask/EncoderMaskOverlay;->drawnFrames:J
 
     const-wide/16 v2, 0x1
@@ -1937,13 +1940,13 @@
     :try_end_fb
     .catchall {:try_start_ce .. :try_end_fb} :catchall_fc
 
-    .line 255
+    .line 260
     goto :goto_124
 
     :catchall_fc
     move-exception p0
 
-    .line 256
+    .line 261
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "draw "
@@ -1960,7 +1963,7 @@
 
     sput-object p0, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
-    .line 257
+    .line 262
     new-instance p0, Ljava/lang/StringBuilder;
 
     const-string v0, "overlay: "
@@ -1979,15 +1982,15 @@
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 258
+    .line 263
     sput-boolean v7, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 261
+    .line 266
     :cond_124
     :goto_124
     return-void
 
-    .line 197
+    .line 202
     :catchall_125
     move-exception v0
 
@@ -1998,7 +2001,7 @@
 
     throw v0
 
-    .line 187
+    .line 192
     :cond_128
     :goto_128
     return-void
@@ -2007,28 +2010,28 @@
 .method private static publish(Ljava/nio/ByteBuffer;IFZ[F)V
     .registers 6
 
-    .line 641
+    .line 646
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     monitor-enter v0
 
-    .line 642
+    .line 647
     :try_start_3
     sput-object p0, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
-    .line 643
+    .line 648
     sput p1, Lwq/facemask/EncoderMaskOverlay;->readyVersion:I
 
-    .line 644
+    .line 649
     sput p2, Lwq/facemask/EncoderMaskOverlay;->readyAlpha:F
 
-    .line 645
+    .line 650
     sput-boolean p3, Lwq/facemask/EncoderMaskOverlay;->readyVisible:Z
 
-    .line 646
+    .line 651
     if-eqz p4, :cond_15
 
-    .line 647
+    .line 652
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->readyPose:[F
 
     const/4 p1, 0x7
@@ -2037,10 +2040,10 @@
 
     invoke-static {p4, p2, p0, p2, p1}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
 
-    .line 648
+    .line 653
     goto :goto_1b
 
-    .line 649
+    .line 654
     :cond_15
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->readyPose:[F
 
@@ -2048,19 +2051,19 @@
 
     invoke-static {p0, p1}, Ljava/util/Arrays;->fill([FF)V
 
-    .line 651
+    .line 656
     :goto_1b
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     invoke-virtual {p0}, Ljava/lang/Object;->notifyAll()V
 
-    .line 641
+    .line 646
     monitor-exit v0
 
-    .line 653
+    .line 658
     return-void
 
-    .line 641
+    .line 646
     :catchall_22
     move-exception p0
 
@@ -2074,44 +2077,44 @@
 .method public static release()V
     .registers 7
 
-    .line 336
+    .line 341
     const/4 v0, 0x0
 
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 337
+    .line 342
     const/4 v1, 0x1
 
     sput-boolean v1, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
-    .line 338
+    .line 343
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->previewSeen:Z
 
-    .line 339
+    .line 344
     sget v2, Lwq/facemask/EncoderMaskOverlay;->generation:I
 
     add-int/2addr v2, v1
 
     sput v2, Lwq/facemask/EncoderMaskOverlay;->generation:I
 
-    .line 340
+    .line 345
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
-    .line 341
+    .line 346
     const/4 v3, 0x0
 
     sput-object v3, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
-    .line 342
+    .line 347
     if-eqz v2, :cond_28
 
-    .line 343
+    .line 348
     invoke-static {v2, v0}, Lwq/facemask/EncoderMaskOverlay$Worker;->access$0(Lwq/facemask/EncoderMaskOverlay$Worker;Z)V
 
-    .line 344
+    .line 349
     invoke-virtual {v2}, Lwq/facemask/EncoderMaskOverlay$Worker;->interrupt()V
 
-    .line 346
+    .line 351
     const-wide/16 v4, 0x320
 
     :try_start_1c
@@ -2119,79 +2122,79 @@
     :try_end_1f
     .catch Ljava/lang/InterruptedException; {:try_start_1c .. :try_end_1f} :catch_20
 
-    .line 347
+    .line 352
     goto :goto_28
 
     :catch_20
     move-exception v2
 
-    .line 348
+    .line 353
     invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
 
     move-result-object v2
 
     invoke-virtual {v2}, Ljava/lang/Thread;->interrupt()V
 
-    .line 351
+    .line 356
     :cond_28
     :goto_28
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     monitor-enter v2
 
-    .line 352
+    .line 357
     :try_start_2b
     sput-object v3, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
-    .line 353
+    .line 358
     const/4 v4, -0x1
 
     sput v4, Lwq/facemask/EncoderMaskOverlay;->readyVersion:I
 
-    .line 354
+    .line 359
     const/4 v5, 0x0
 
     sput v5, Lwq/facemask/EncoderMaskOverlay;->readyAlpha:F
 
-    .line 355
+    .line 360
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->readyVisible:Z
 
-    .line 356
+    .line 361
     sget-object v6, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     invoke-virtual {v6}, Ljava/lang/Object;->notifyAll()V
 
-    .line 351
+    .line 356
     monitor-exit v2
     :try_end_3b
     .catchall {:try_start_2b .. :try_end_3b} :catchall_71
 
-    .line 358
+    .line 363
     sput v4, Lwq/facemask/EncoderMaskOverlay;->uploadedVersion:I
 
-    .line 359
+    .line 364
     sput v5, Lwq/facemask/EncoderMaskOverlay;->uploadedAlpha:F
 
-    .line 360
+    .line 365
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->uploadedVisible:Z
 
-    .line 361
+    .line 366
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->uploadedPose:[F
 
     invoke-static {v2, v5}, Ljava/util/Arrays;->fill([FF)V
 
-    .line 362
+    .line 367
     sget-object v2, Lwq/facemask/EncoderMaskOverlay;->readyPose:[F
 
     invoke-static {v2, v5}, Ljava/util/Arrays;->fill([FF)V
 
-    .line 364
+    .line 369
     :try_start_4b
     sget v2, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
     if-eqz v2, :cond_58
 
-    .line 365
+    .line 370
     sget v2, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
     filled-new-array {v2}, [I
@@ -2200,13 +2203,13 @@
 
     invoke-static {v1, v2, v0}, Landroid/opengl/GLES20;->glDeleteTextures(I[II)V
 
-    .line 367
+    .line 372
     :cond_58
     sget v1, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     if-eqz v1, :cond_64
 
-    .line 368
+    .line 373
     sget v1, Lwq/facemask/EncoderMaskOverlay;->program:I
 
     invoke-static {v1}, Landroid/opengl/GLES20;->glDeleteProgram(I)V
@@ -2215,35 +2218,35 @@
 
     goto :goto_63
 
-    .line 370
+    .line 375
     :catchall_62
     move-exception v1
 
     :goto_63
     nop
 
-    .line 372
+    .line 377
     :cond_64
     sput v0, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
-    .line 373
+    .line 378
     sput v0, Lwq/facemask/EncoderMaskOverlay;->program:I
 
-    .line 374
+    .line 379
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->texAllocated:Z
 
-    .line 375
+    .line 380
     sput-object v3, Lwq/facemask/EncoderMaskOverlay;->quad:Ljava/nio/FloatBuffer;
 
-    .line 376
+    .line 381
     const-wide/16 v0, 0x0
 
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->latestFrameMs:J
 
-    .line 377
+    .line 382
     return-void
 
-    .line 351
+    .line 356
     :catchall_71
     move-exception v0
 
@@ -2258,99 +2261,99 @@
 .method public static reset()V
     .registers 5
 
-    .line 273
+    .line 278
     const/4 v0, 0x0
 
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->enabled:Z
 
-    .line 274
+    .line 279
     const/4 v1, 0x1
 
     sput-boolean v1, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
-    .line 275
+    .line 280
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->previewSeen:Z
 
-    .line 276
+    .line 281
     sget v2, Lwq/facemask/EncoderMaskOverlay;->generation:I
 
     add-int/2addr v2, v1
 
     sput v2, Lwq/facemask/EncoderMaskOverlay;->generation:I
 
-    .line 277
+    .line 282
     sget-object v1, Lwq/facemask/EncoderMaskOverlay;->worker:Lwq/facemask/EncoderMaskOverlay$Worker;
 
-    .line 278
+    .line 283
     if-eqz v1, :cond_17
 
-    .line 280
+    .line 285
     invoke-static {v1, v0}, Lwq/facemask/EncoderMaskOverlay$Worker;->access$0(Lwq/facemask/EncoderMaskOverlay$Worker;Z)V
 
-    .line 281
+    .line 286
     invoke-virtual {v1}, Lwq/facemask/EncoderMaskOverlay$Worker;->interrupt()V
 
-    .line 283
+    .line 288
     :cond_17
     invoke-static {}, Lwq/facemask/MaskPose;->clear()V
 
-    .line 284
+    .line 289
     sget-object v1, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     monitor-enter v1
 
-    .line 285
+    .line 290
     const/4 v2, 0x0
 
     :try_start_1e
     sput-object v2, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
-    .line 286
+    .line 291
     const/4 v2, -0x1
 
     sput v2, Lwq/facemask/EncoderMaskOverlay;->readyVersion:I
 
-    .line 287
+    .line 292
     const/4 v3, 0x0
 
     sput v3, Lwq/facemask/EncoderMaskOverlay;->readyAlpha:F
 
-    .line 288
+    .line 293
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->readyVisible:Z
 
-    .line 289
+    .line 294
     sget-object v4, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     invoke-virtual {v4}, Ljava/lang/Object;->notifyAll()V
 
-    .line 284
+    .line 289
     monitor-exit v1
     :try_end_2e
     .catchall {:try_start_1e .. :try_end_2e} :catchall_3f
 
-    .line 291
+    .line 296
     sput v2, Lwq/facemask/EncoderMaskOverlay;->uploadedVersion:I
 
-    .line 292
+    .line 297
     sput v3, Lwq/facemask/EncoderMaskOverlay;->uploadedAlpha:F
 
-    .line 293
+    .line 298
     sput-boolean v0, Lwq/facemask/EncoderMaskOverlay;->uploadedVisible:Z
 
-    .line 294
+    .line 299
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->uploadedPose:[F
 
     invoke-static {v0, v3}, Ljava/util/Arrays;->fill([FF)V
 
-    .line 295
+    .line 300
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->readyPose:[F
 
     invoke-static {v0, v3}, Ljava/util/Arrays;->fill([FF)V
 
-    .line 296
+    .line 301
     return-void
 
-    .line 284
+    .line 289
     :catchall_3f
     move-exception v0
 
@@ -2365,125 +2368,125 @@
 .method public static resetStats()V
     .registers 3
 
-    .line 381
+    .line 386
     const-wide/16 v0, 0x0
 
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->drawnFrames:J
 
-    .line 382
+    .line 387
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->renderedPoses:J
 
-    .line 383
+    .line 388
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->visiblePoses:J
 
-    .line 384
+    .line 389
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->emptyPoses:J
 
-    .line 385
+    .line 390
     const/4 v2, 0x0
 
     sput v2, Lwq/facemask/EncoderMaskOverlay;->lastRenderMs:I
 
-    .line 386
+    .line 391
     sput v2, Lwq/facemask/EncoderMaskOverlay;->lastDrawMs:I
 
-    .line 387
+    .line 392
     sput-boolean v2, Lwq/facemask/EncoderMaskOverlay;->previewSeen:Z
 
-    .line 388
+    .line 393
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->latestFrameMs:J
 
-    .line 389
+    .line 394
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->statsStartMs:J
 
-    .line 390
+    .line 395
     return-void
 .end method
 
 .method public static setCameraAllowed(Z)V
     .registers 5
 
-    .line 307
+    .line 312
     sget-boolean v0, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
     if-ne v0, p0, :cond_5
 
-    .line 308
+    .line 313
     return-void
 
-    .line 310
+    .line 315
     :cond_5
     sput-boolean p0, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
-    .line 311
+    .line 316
     if-nez p0, :cond_35
 
-    .line 312
+    .line 317
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     monitor-enter p0
 
-    .line 313
+    .line 318
     const/4 v0, 0x0
 
     :try_start_d
     sput-object v0, Lwq/facemask/EncoderMaskOverlay;->ready:Ljava/nio/ByteBuffer;
 
-    .line 314
+    .line 319
     const/4 v0, -0x1
 
     sput v0, Lwq/facemask/EncoderMaskOverlay;->readyVersion:I
 
-    .line 315
+    .line 320
     const/4 v1, 0x0
 
     sput v1, Lwq/facemask/EncoderMaskOverlay;->readyAlpha:F
 
-    .line 316
+    .line 321
     const/4 v2, 0x0
 
     sput-boolean v2, Lwq/facemask/EncoderMaskOverlay;->readyVisible:Z
 
-    .line 317
+    .line 322
     sget-object v3, Lwq/facemask/EncoderMaskOverlay;->LOCK:Ljava/lang/Object;
 
     invoke-virtual {v3}, Ljava/lang/Object;->notifyAll()V
 
-    .line 312
+    .line 317
     monitor-exit p0
     :try_end_1e
     .catchall {:try_start_d .. :try_end_1e} :catchall_32
 
-    .line 319
+    .line 324
     sput v0, Lwq/facemask/EncoderMaskOverlay;->uploadedVersion:I
 
-    .line 320
+    .line 325
     sput v1, Lwq/facemask/EncoderMaskOverlay;->uploadedAlpha:F
 
-    .line 321
+    .line 326
     sput-boolean v2, Lwq/facemask/EncoderMaskOverlay;->uploadedVisible:Z
 
-    .line 322
+    .line 327
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->uploadedPose:[F
 
     invoke-static {p0, v1}, Ljava/util/Arrays;->fill([FF)V
 
-    .line 325
+    .line 330
     invoke-static {}, Lwq/facemask/MaskPose;->clear()V
 
-    .line 326
+    .line 331
     const-string p0, "overlay: camera gate closed"
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 327
+    .line 332
     goto :goto_41
 
-    .line 312
+    .line 317
     :catchall_32
     move-exception v0
 
@@ -2494,21 +2497,21 @@
 
     throw v0
 
-    .line 328
+    .line 333
     :cond_35
     invoke-static {}, Lwq/facemask/MaskPose;->clear()V
 
-    .line 329
+    .line 334
     const-wide/16 v0, 0x0
 
     sput-wide v0, Lwq/facemask/EncoderMaskOverlay;->latestFrameMs:J
 
-    .line 330
+    .line 335
     const-string p0, "overlay: camera gate open"
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 332
+    .line 337
     :goto_41
     return-void
 .end method
@@ -2516,20 +2519,20 @@
 .method private static setEnabled(IZ)V
     .registers 2
 
-    .line 632
+    .line 637
     if-eqz p1, :cond_6
 
-    .line 633
+    .line 638
     invoke-static {p0}, Landroid/opengl/GLES20;->glEnable(I)V
 
-    .line 634
+    .line 639
     goto :goto_9
 
-    .line 635
+    .line 640
     :cond_6
     invoke-static {p0}, Landroid/opengl/GLES20;->glDisable(I)V
 
-    .line 637
+    .line 642
     :goto_9
     return-void
 .end method
@@ -2537,7 +2540,7 @@
 .method private static setWarp([F[F)V
     .registers 13
 
-    .line 547
+    .line 552
     const/4 v0, 0x2
 
     aget v1, p0, v0
@@ -2555,7 +2558,7 @@
     :cond_c
     const/high16 v1, 0x3f800000    # 1.0f
 
-    .line 548
+    .line 553
     :goto_e
     aget v3, p1, v0
 
@@ -2570,21 +2573,21 @@
     :cond_17
     const/high16 v3, 0x3f800000    # 1.0f
 
-    .line 551
+    .line 556
     :goto_19
     div-float/2addr v1, v3
 
-    .line 552
+    .line 557
     const/high16 v3, 0x3e800000    # 0.25f
 
     cmpg-float v4, v1, v3
 
     if-gez v4, :cond_24
 
-    .line 553
+    .line 558
     nop
 
-    .line 554
+    .line 559
     const/high16 v1, 0x3e800000    # 0.25f
 
     goto :goto_2c
@@ -2596,10 +2599,10 @@
 
     if-lez v4, :cond_2c
 
-    .line 555
+    .line 560
     const/high16 v1, 0x40800000    # 4.0f
 
-    .line 558
+    .line 563
     :cond_2c
     :goto_2c
     const/4 v3, 0x3
@@ -2610,7 +2613,7 @@
 
     sub-float/2addr v4, v5
 
-    .line 559
+    .line 564
     float-to-double v4, v4
 
     invoke-static {v4, v5}, Ljava/lang/Math;->cos(D)D
@@ -2619,14 +2622,14 @@
 
     double-to-float v6, v6
 
-    .line 560
+    .line 565
     invoke-static {v4, v5}, Ljava/lang/Math;->sin(D)D
 
     move-result-wide v4
 
     double-to-float v4, v4
 
-    .line 561
+    .line 566
     const/4 v5, 0x0
 
     aget v7, p0, v5
@@ -2637,7 +2640,7 @@
 
     div-float/2addr v7, v8
 
-    .line 562
+    .line 567
     const/4 v8, 0x1
 
     aget p0, p0, v8
@@ -2648,7 +2651,7 @@
 
     div-float/2addr p0, v9
 
-    .line 563
+    .line 568
     aget v9, p1, v5
 
     sget v10, Lwq/facemask/EncoderMaskOverlay;->texSize:I
@@ -2657,7 +2660,7 @@
 
     div-float/2addr v9, v10
 
-    .line 564
+    .line 569
     aget p1, p1, v8
 
     sget v10, Lwq/facemask/EncoderMaskOverlay;->texSize:I
@@ -2666,57 +2669,57 @@
 
     div-float/2addr p1, v10
 
-    .line 565
+    .line 570
     mul-float v6, v6, v1
 
-    .line 566
+    .line 571
     neg-float v10, v1
 
     mul-float v10, v10, v4
 
-    .line 567
+    .line 572
     mul-float v1, v1, v4
 
-    .line 568
+    .line 573
     nop
 
-    .line 571
+    .line 576
     sget-object v4, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     aput v6, v4, v5
 
-    .line 572
+    .line 577
     sget-object v4, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     aput v1, v4, v8
 
-    .line 573
+    .line 578
     sget-object v4, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     const/4 v5, 0x0
 
     aput v5, v4, v0
 
-    .line 574
+    .line 579
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     aput v10, v0, v3
 
-    .line 575
+    .line 580
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     const/4 v3, 0x4
 
     aput v6, v0, v3
 
-    .line 576
+    .line 581
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     const/4 v3, 0x5
 
     aput v5, v0, v3
 
-    .line 577
+    .line 582
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     mul-float v3, v6, v9
@@ -2731,7 +2734,7 @@
 
     aput v7, v0, v3
 
-    .line 578
+    .line 583
     sget-object v0, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     mul-float v1, v1, v9
@@ -2746,21 +2749,21 @@
 
     aput p0, v0, p1
 
-    .line 579
+    .line 584
     sget-object p0, Lwq/facemask/EncoderMaskOverlay;->warp:[F
 
     const/16 p1, 0x8
 
     aput v2, p0, p1
 
-    .line 580
+    .line 585
     return-void
 .end method
 
 .method public static stats()Ljava/lang/String;
     .registers 9
 
-    .line 407
+    .line 412
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "overlay "
@@ -2783,7 +2786,7 @@
 
     move-result-object v0
 
-    .line 408
+    .line 413
     sget-boolean v1, Lwq/facemask/EncoderMaskOverlay;->cameraAllowed:Z
 
     if-eqz v1, :cond_1b
@@ -2800,7 +2803,7 @@
 
     move-result-object v0
 
-    .line 409
+    .line 414
     const-string v1, " "
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -2837,7 +2840,7 @@
 
     move-result-object v0
 
-    .line 410
+    .line 415
     const-string v1, " poses="
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -2862,7 +2865,7 @@
 
     move-result-object v0
 
-    .line 411
+    .line 416
     const-string v1, " empty="
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -2887,19 +2890,19 @@
 
     move-result-object v0
 
-    .line 407
+    .line 412
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 412
+    .line 417
     sget v1, Lwq/facemask/EncoderMaskOverlay;->lastRenderMs:I
 
     const-string v2, "ms"
 
     if-lez v1, :cond_9c
 
-    .line 413
+    .line 418
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
@@ -2928,13 +2931,13 @@
 
     move-result-object v0
 
-    .line 415
+    .line 420
     :cond_9c
     sget v1, Lwq/facemask/EncoderMaskOverlay;->lastDrawMs:I
 
     if-lez v1, :cond_bd
 
-    .line 416
+    .line 421
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
@@ -2963,7 +2966,7 @@
 
     move-result-object v0
 
-    .line 418
+    .line 423
     :cond_bd
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -2973,14 +2976,14 @@
 
     sub-long/2addr v3, v5
 
-    .line 419
+    .line 424
     const-wide/16 v5, 0x3e8
 
     cmp-long v1, v3, v5
 
     if-lez v1, :cond_f5
 
-    .line 420
+    .line 425
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
@@ -3005,7 +3008,7 @@
 
     move-result-object v0
 
-    .line 421
+    .line 426
     const-string v1, " drawHz="
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -3022,21 +3025,21 @@
 
     move-result-object v0
 
-    .line 420
+    .line 425
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 423
+    .line 428
     :cond_f5
     invoke-static {}, Lwq/facemask/AudioSync;->leadMs()I
 
     move-result v1
 
-    .line 424
+    .line 429
     if-ltz v1, :cond_116
 
-    .line 425
+    .line 430
     new-instance v3, Ljava/lang/StringBuilder;
 
     invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
@@ -3063,7 +3066,7 @@
 
     move-result-object v0
 
-    .line 427
+    .line 432
     :cond_116
     sget-object v1, Lwq/facemask/EncoderMaskOverlay;->error:Ljava/lang/String;
 
@@ -3073,7 +3076,7 @@
 
     if-lez v1, :cond_137
 
-    .line 428
+    .line 433
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
@@ -3098,7 +3101,7 @@
 
     move-result-object v0
 
-    .line 430
+    .line 435
     :cond_137
     return-object v0
 .end method
@@ -3106,7 +3109,7 @@
 .method private static unbindTextureUnit0([I)V
     .registers 3
 
-    .line 518
+    .line 523
     const/4 v0, 0x1
 
     aget v0, p0, v0
@@ -3115,26 +3118,26 @@
 
     invoke-static {v1, v0}, Landroid/opengl/GLES20;->glBindTexture(II)V
 
-    .line 519
+    .line 524
     const/4 v0, 0x0
 
     aget p0, p0, v0
 
     invoke-static {p0}, Landroid/opengl/GLES20;->glActiveTexture(I)V
 
-    .line 520
+    .line 525
     return-void
 .end method
 
 .method private static upload(Ljava/nio/ByteBuffer;)V
     .registers 12
 
-    .line 523
+    .line 528
     invoke-static {}, Lwq/facemask/EncoderMaskOverlay;->bindTextureUnit0()[I
 
     move-result-object v0
 
-    .line 525
+    .line 530
     const/4 v1, 0x0
 
     :try_start_5
@@ -3144,27 +3147,27 @@
 
     check-cast v1, Ljava/nio/ByteBuffer;
 
-    .line 526
+    .line 531
     sget v1, Lwq/facemask/EncoderMaskOverlay;->texture:I
 
     const/16 v2, 0xde1
 
     invoke-static {v2, v1}, Landroid/opengl/GLES20;->glBindTexture(II)V
 
-    .line 527
+    .line 532
     sget-boolean v1, Lwq/facemask/EncoderMaskOverlay;->texAllocated:Z
 
     if-nez v1, :cond_2d
 
-    .line 528
+    .line 533
     nop
 
-    .line 529
+    .line 534
     sget v5, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
     sget v6, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
-    .line 528
+    .line 533
     const/16 v2, 0xde1
 
     const/4 v3, 0x0
@@ -3181,24 +3184,24 @@
 
     invoke-static/range {v2 .. v10}, Landroid/opengl/GLES20;->glTexImage2D(IIIIIIIILjava/nio/Buffer;)V
 
-    .line 530
+    .line 535
     const/4 p0, 0x1
 
     sput-boolean p0, Lwq/facemask/EncoderMaskOverlay;->texAllocated:Z
 
-    .line 531
+    .line 536
     goto :goto_40
 
-    .line 532
+    .line 537
     :cond_2d
     nop
 
-    .line 533
+    .line 538
     sget v5, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
     sget v6, Lwq/facemask/EncoderMaskOverlay;->texSize:I
 
-    .line 532
+    .line 537
     const/16 v1, 0xde1
 
     const/4 v2, 0x0
@@ -3217,23 +3220,23 @@
     :try_end_3f
     .catchall {:try_start_5 .. :try_end_3f} :catchall_44
 
-    .line 535
+    .line 540
     nop
 
-    .line 536
+    .line 541
     :goto_40
     invoke-static {v0}, Lwq/facemask/EncoderMaskOverlay;->unbindTextureUnit0([I)V
 
-    .line 538
+    .line 543
     return-void
 
-    .line 535
+    .line 540
     :catchall_44
     move-exception p0
 
-    .line 536
+    .line 541
     invoke-static {v0}, Lwq/facemask/EncoderMaskOverlay;->unbindTextureUnit0([I)V
 
-    .line 537
+    .line 542
     throw p0
 .end method

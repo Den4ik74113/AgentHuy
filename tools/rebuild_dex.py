@@ -38,10 +38,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.11.1"
-NEW_VERSION = "1.11.1"
-OLD_DEX_VERSION = "2.14"
-NEW_DEX_VERSION = "2.14"
+OLD_VERSION = "1.11.2"
+NEW_VERSION = "1.11.2"
+OLD_DEX_VERSION = "2.15"
+NEW_DEX_VERSION = "2.15"
 
 
 def fail(msg):
@@ -477,6 +477,7 @@ def main():
     # sources no longer provide.  Leaving them in the assembled dex would keep
     # dead versions of the old hybrid backend and capture overlay alive.
     for pattern in ("AsyncBackend*.smali", "LivePreview$Detach.smali",
+                    "LivePreview$Worker$2.smali",
                     "MpFastBackend*.smali", "EncoderMaskOverlay$Capture.smali"):
         for stale in (smali_dir / "wq" / "facemask").glob(pattern):
             stale.unlink()
