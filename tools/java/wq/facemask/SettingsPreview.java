@@ -9,6 +9,7 @@ import android.view.Surface;
 import android.view.TextureView;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 import java.util.List;
 
@@ -65,6 +66,7 @@ public final class SettingsPreview {
                 }
                 if (err != null && err.length() > 0) {
                     Diag.log("settings preview: " + err);
+                    Toast.makeText(view.getContext(), err, Toast.LENGTH_LONG).show();
                 }
             }
 

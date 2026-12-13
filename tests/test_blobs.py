@@ -10,8 +10,8 @@ import facemask as fm
 def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
-    assert len(raw) == 166004
-    assert hashlib.sha256(raw).hexdigest() == "8e455155a2ed6db74ceefd878784a44d3626e43b04689fd882b4e7b040910cb6"
+    assert len(raw) == 166216
+    assert hashlib.sha256(raw).hexdigest() == "dcb72bf8a30912d54b2b73f988d9cd615d3e92882941857f0ae94e933ca9ff5e"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
