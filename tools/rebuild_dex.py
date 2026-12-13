@@ -37,9 +37,9 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.10.1"
-NEW_VERSION = "1.10.2"
-OLD_DEX_VERSION = "2.7"
+OLD_VERSION = "1.10.2"
+NEW_VERSION = "1.10.3"
+OLD_DEX_VERSION = "2.8"
 NEW_DEX_VERSION = "2.8"
 
 

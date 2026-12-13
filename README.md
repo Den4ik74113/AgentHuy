@@ -5,7 +5,14 @@
 prebuilt-ядре (Java-dex `wq.facemask.Entry` + нативная Rust-библиотека
 `libfacemask_core.so`), встроенном прямо в `facemask.py`.
 
-**Версия плагина: 1.10.2** (dex 2.8 — маска в кодировщике, двухступенчатый MediaPipe, только CPU).
+**Версия плагина: 1.10.3** (dex 2.8 — маска в кодировщике, двухступенчатый MediaPipe, только CPU).
+
+## Что нового в 1.10.3
+
+- **Починен запуск мгновенного оверлея**: helper-методы `EncoderMaskOverlay`
+  теперь находятся перебором declared methods. Chaquopy не отдаёт
+  `Class.getField` у `java.lang.Integer`, из-за чего `configure` не вызывался
+  и маска уходила в постобработку.
 
 ## Что нового в 1.10.2
 

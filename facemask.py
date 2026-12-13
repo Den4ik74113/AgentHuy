@@ -23,7 +23,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.10.2"
+__version__ = "1.10.3"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -4271,6 +4271,8 @@ class FaceMaskPlugin(BasePlugin):
         self._overlay_configure = None
         self._overlay_release = None
         self._overlay_reset = None
+        self._overlay_ready = None
+        self._overlay_stats = None
         self._overlay_used = False
         self._overlay_frame_err = False
         try:
@@ -4622,6 +4624,8 @@ class FaceMaskPlugin(BasePlugin):
         self._overlay_frame = None
         self._overlay_release = None
         self._overlay_reset = None
+        self._overlay_ready = None
+        self._overlay_stats = None
         self._diag_cls = None
         self._diag_poll = None
         self._preview_cfg = None
@@ -6172,23 +6176,41 @@ class FaceMaskPlugin(BasePlugin):
         self._drain_diag()
 
     # ---------------- instant-оверлей в кодировщике ----------------
-    def _prim(self, name):
-        return jclass("java.lang." + name).getField("TYPE").get(None)
-
     def _overlay_class(self):
-        """Загружает helper один раз и кэширует Method-объекты."""
+        """Загружает helper один раз и кэширует Method-объекты.
+
+        Chaquopy не отдаёт Class.getField у java.lang.Integer, поэтому
+        сигнатуру configure ищем перебором declared methods, без
+        примитивных Class-объектов.
+        """
         if self._overlay_cls is not None:
             return self._overlay_cls
         if self._entry is None or self._String is None:
             return None
         try:
             cls = self._entry.getClassLoader().loadClass("wq.facemask.EncoderMaskOverlay")
-            Int = self._prim("Integer")
-            Bool = self._prim("Boolean")
-            self._overlay_configure = cls.getMethod("configure", Int, Int, self._String, Bool)
-            self._overlay_frame = cls.getMethod("onFrame")
-            self._overlay_release = cls.getMethod("release")
-            self._overlay_reset = cls.getMethod("resetStats")
+            for m in cls.getDeclaredMethods():
+                n = str(m.getName())
+                try:
+                    argc = len(m.getParameterTypes())
+                except Exception:
+                    continue
+                if n == "configure" and argc == 4:
+                    self._overlay_configure = m
+                elif n == "onFrame" and argc == 0:
+                    self._overlay_frame = m
+                elif n == "release" and argc == 0:
+                    self._overlay_release = m
+                elif n == "resetStats" and argc == 0:
+                    self._overlay_reset = m
+                elif n == "isReady" and argc == 0:
+                    self._overlay_ready = m
+                elif n == "stats" and argc == 0:
+                    self._overlay_stats = m
+            if None in (self._overlay_configure, self._overlay_frame,
+                        self._overlay_release, self._overlay_reset,
+                        self._overlay_ready, self._overlay_stats):
+                raise RuntimeError("overlay methods not found")
             self._overlay_cls = cls
         except Exception:
             self._log("overlay helper: " + traceback.format_exc()[-500:])
@@ -6234,11 +6256,11 @@ class FaceMaskPlugin(BasePlugin):
 
     def _overlay_state(self):
         cls = self._overlay_class()
-        if cls is None:
+        if cls is None or self._overlay_ready is None or self._overlay_stats is None:
             return False, ""
         try:
-            ready = bool(cls.getMethod("isReady").invoke(None))
-            stats = str(cls.getMethod("stats").invoke(None))
+            ready = bool(self._overlay_ready.invoke(None))
+            stats = str(self._overlay_stats.invoke(None))
             return ready, stats
         except Exception:
             return False, ""

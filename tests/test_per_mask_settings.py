@@ -173,6 +173,60 @@ def test_settings_labels_short():
         assert len(name) <= 28, name
 
 
+def test_overlay_class_finds_methods_without_primitive_classes(plugin):
+    # Chaquopy не даёт Class.getField у java.lang.Integer, поэтому helper
+    # обязан находить configure перебором declared methods.
+    class _Method:
+        def __init__(self, name, argc, result=None):
+            self.name = name
+            self.argc = argc
+            self.result = result
+
+        def getName(self):
+            return self.name
+
+        def getParameterTypes(self):
+            return [object()] * self.argc
+
+        def invoke(self, obj, *args):
+            return self.result
+
+    methods = [
+        _Method("configure", 4),
+        _Method("onFrame", 0),
+        _Method("release", 0),
+        _Method("resetStats", 0),
+        _Method("isReady", 0, True),
+        _Method("stats", 0, "overlay on"),
+    ]
+
+    class _Helper:
+        def getDeclaredMethods(self):
+            return methods
+
+    class _Loader:
+        def loadClass(self, name):
+            assert name == "wq.facemask.EncoderMaskOverlay"
+            return _Helper()
+
+    class _Entry:
+        def getClassLoader(self):
+            return _Loader()
+
+    for name in ("_overlay_cls", "_overlay_configure", "_overlay_frame",
+                 "_overlay_release", "_overlay_reset", "_overlay_ready",
+                 "_overlay_stats"):
+        setattr(plugin, name, None)
+    plugin._entry = _Entry()
+    plugin._String = "cfg"
+
+    assert plugin._overlay_class() is not None
+    assert plugin._overlay_configure.getName() == "configure"
+    ready, stats = plugin._overlay_state()
+    assert ready is True
+    assert stats == "overlay on"
+
+
 def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
     assert items["overlay_send"].default is True
