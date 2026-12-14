@@ -36,13 +36,13 @@ public final class LivePreview implements Runnable {
 
     private static final String TAG = "facemask-preview";
     /**
-     * The preview resolution feeds the mask pose and the landmarker sample,
-     * so it is the main realtime-quality knob.  320 px at 30 fps is close to
-     * the post-processing quality while still fitting the CPU budget of a
-     * mid-range phone; users can pick 384 in the settings.
+     * The preview resolution feeds the mask pose and the landmarker sample.
+     * The video mask itself is rendered by post-processing, so the preview is
+     * only a viewfinder: 256 px at 25 fps is a good default and users can pick
+     * 384 in the settings for a sharper live mask.
      */
-    private static final int DEFAULT_SIZE = 320;
-    private static final int DEFAULT_INTERVAL_MS = 33;
+    private static final int DEFAULT_SIZE = 256;
+    private static final int DEFAULT_INTERVAL_MS = 40;
     private static final int MIN_SIZE = 160;
     private static final int MAX_SIZE = 384;
     private static final int MIN_INTERVAL_MS = 28;
@@ -50,9 +50,9 @@ public final class LivePreview implements Runnable {
     /**
      * A camera switch briefly detaches/destroys the TextureView surface while
      * Telegram reopens the camera.  Stopping the preview on the first such
-     * frame permanently killed the pose source, so the encoder overlay stayed
-     * empty after switching back to an allowed camera.  Keep retrying for this
-     * long; only a really closed window stops the preview.
+     * frame permanently killed the pose source, so the live mask stayed
+     * hidden after switching back to an allowed camera.  Keep retrying for
+     * this long; only a really closed window stops the preview.
      */
     private static final long SURFACE_GRACE_MS = 6000;
 
@@ -78,8 +78,16 @@ public final class LivePreview implements Runnable {
     private final int intervalMs;
     private final Thread worker;
     private final Bitmap[] buffers = new Bitmap[2];
-    /** Full TextureView frame, reused for a square center crop. */
+    /** Full TextureView frame, reused only for a non-square center crop. */
     private Bitmap fullBuffer;
+    /**
+     * Coalesced display update: the worker can produce frames faster than the
+     * UI thread drains posts.  Keeping one pending bitmap means the UI always
+     * paints the newest frame instead of a queue of stale ones.
+     */
+    private final Object showLock = new Object();
+    private Bitmap pendingFrame;
+    private boolean showPosted;
 
     private final android.view.View.OnLayoutChangeListener layoutListener =
             new ViewGroup.OnLayoutChangeListener() {
@@ -98,6 +106,31 @@ public final class LivePreview implements Runnable {
             detach();
         }
     };
+    /**
+     * One shared UI runnable for all frames.  The bitmap is read from
+     * {@link #pendingFrame} at execution time, so a burst of processed frames
+     * costs at most one queued UI post.
+     */
+    private final Runnable showRunnable = new Runnable() {
+        @Override
+        public void run() {
+            Bitmap frame;
+            synchronized (showLock) {
+                frame = pendingFrame;
+                pendingFrame = null;
+                showPosted = false;
+            }
+            if (!running || suspended) {
+                return;
+            }
+            updateOverlays();
+            if (!cameraAllowed || frame == null || frame.isRecycled()) {
+                view.setImageBitmap(null);
+                return;
+            }
+            view.setImageBitmap(frame);
+        }
+    };
     private boolean detached;
 
     private volatile MaskEngine engine;
@@ -105,10 +138,11 @@ public final class LivePreview implements Runnable {
     /**
      * True while the host plays the recorded preview file in the same
      * TextureView (pause or unsent circle).  The worker stops sampling and
-     * the mask/HUD/flash layers are cleared, so the already encoded mask is
-     * the only mask on screen.  The camera and this preview stay alive: the
-     * Camera2 implementation resumes recording without calling showCamera(),
-     * so the layer must come back without a full restart.
+     * the mask/HUD/flash layers are cleared, so only the plain recorded file
+     * is visible; post-processing adds the mask when the circle is sent.
+     * The camera and this preview stay alive: the Camera2 implementation
+     * resumes recording without calling showCamera(), so the layer must come
+     * back without a full restart.
      */
     private volatile boolean suspended;
     private volatile boolean busy;
@@ -130,7 +164,6 @@ public final class LivePreview implements Runnable {
         configVersion = 1;
         size = sampleSize;
         intervalMs = sampleIntervalMs;
-        MaskPose.configure(size, cfg);
         ViewGroup actual = null;
         if (textureView.getParent() instanceof ViewGroup) {
             actual = (ViewGroup) textureView.getParent();
@@ -284,11 +317,12 @@ public final class LivePreview implements Runnable {
      * Hides or restores the live layer while the host plays a recorded file.
      *
      * <p>Pause and the unsent-circle preview attach an ExoPlayer to the same
-     * TextureView.  The file already contains the encoder mask, so a visible
-     * LivePreview would put a second mask over it.  Suspending keeps the
-     * worker/camera session intact for resume without sampling video frames
-     * or painting anything.  Calling it without a running preview is a
-     * no-op; a freshly started preview is never suspended.</p>
+     * TextureView.  The recorded file has no mask yet (it is added on send),
+     * and running the engine on ExoPlayer frames would paint a bogus live
+     * mask there.  Suspending keeps the worker/camera session intact for
+     * resume without sampling video frames or painting anything.  Calling it
+     * without a running preview is a no-op; a freshly started preview is
+     * never suspended.</p>
      */
     public static void setSuspended(boolean suspended) {
         final LivePreview preview = current;
@@ -297,7 +331,7 @@ public final class LivePreview implements Runnable {
         }
         preview.suspended = suspended;
         if (!suspended) {
-            // Do not let the first resumed encoder frames reuse a pose from
+            // Do not let the first resumed camera frames reuse a pose from
             // before the pause; the next camera frame publishes a fresh one.
             MaskPose.clear();
         }
@@ -396,6 +430,50 @@ public final class LivePreview implements Runnable {
             fullBuffer.recycle();
             fullBuffer = null;
         }
+        synchronized (showLock) {
+            pendingFrame = null;
+            showPosted = false;
+        }
+    }
+
+    /** Hands the newest frame to the UI thread, coalescing pending posts. */
+    private void postShow(Bitmap frame) {
+        synchronized (showLock) {
+            pendingFrame = frame;
+            if (showPosted) {
+                return;
+            }
+            showPosted = true;
+        }
+        ui.post(showRunnable);
+    }
+
+    /**
+     * The HUD text is produced by the Python scenario engine, the flash alpha
+     * by {@link TrackSignals}.  Reading them here keeps both in sync with the
+     * preview without another timer.
+     */
+    private void updateOverlays() {
+        String text = TrackSignals.hudEnabled() ? TrackSignals.hudText() : "";
+        if (text == null) {
+            text = "";
+        }
+        if (text.length() == 0) {
+            if (hud.getVisibility() != android.view.View.GONE) {
+                hud.setVisibility(android.view.View.GONE);
+            }
+        } else {
+            if (!text.equals(hud.getText().toString())) {
+                hud.setText(text);
+            }
+            if (hud.getVisibility() != android.view.View.VISIBLE) {
+                hud.setVisibility(android.view.View.VISIBLE);
+            }
+        }
+        float alpha = TrackSignals.flashAlpha();
+        if (Math.abs(flash.getAlpha() - alpha) > 0.01f) {
+            flash.setAlpha(alpha);
+        }
     }
 
     @Override
@@ -417,8 +495,7 @@ public final class LivePreview implements Runnable {
         if (!texture.isAttachedToWindow() || !texture.isAvailable()) {
             // switchCamera()/setFrontface() may detach or recreate the surface
             // for a few hundred milliseconds.  Never stop on the first miss:
-            // the preview is the only pose source for the encoder overlay and
-            // stopping it meant "no mask after switching back".  Wait for the
+            // the live mask must return after switching back.  Wait for the
             // engine/camera to reconnect, with a bounded grace period so a
             // closed chat still releases the thread.
             long now = SystemClock.uptimeMillis();
@@ -453,9 +530,8 @@ public final class LivePreview implements Runnable {
             boolean ok = false;
             // The camera preview surface runs one or two frames behind the
             // encoder.  The pose must be stamped with the time the captured
-            // image was produced, otherwise the encoder overlay predicts
-            // from a timestamp that is already too new and the mask trails
-            // the face.  getTimestamp() is in System.nanoTime() timebase on
+            // image was produced, otherwise the mask trails the face in the
+            // live layer.  getTimestamp() is in System.nanoTime() timebase on
             // conforming cameras; implausible values fall back to wall time.
             long nowMs = SystemClock.uptimeMillis();
             long frameMs = frameStamp(nowMs);
@@ -463,27 +539,34 @@ public final class LivePreview implements Runnable {
                 int vw = texture.getWidth();
                 int vh = texture.getHeight();
                 if (vw > 0 && vh > 0) {
-                    if (fullBuffer == null || fullBuffer.getWidth() != vw
-                            || fullBuffer.getHeight() != vh) {
-                        if (fullBuffer != null) {
-                            fullBuffer.recycle();
+                    if (vw == vh) {
+                        // The usual round-video layout is square.  getBitmap()
+                        // can scale the view directly into the sample, so the
+                        // full-size copy + Canvas draw is skipped entirely.
+                        if (texture.getBitmap(target) != null) {
+                            ok = true;
                         }
-                        fullBuffer = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
-                    }
-                    if (texture.getBitmap(fullBuffer) != null) {
-                        // getBitmap() stretches the view into the requested
-                        // bitmap.  Crop the central square explicitly: the
-                        // encoder also receives a square center crop, and a
-                        // direct square target would otherwise squash the
-                        // image when the camera view is not square.
-                        int side = Math.min(vw, vh);
-                        int left = (vw - side) / 2;
-                        int top = (vh - side) / 2;
-                        Canvas canvas = new Canvas(target);
-                        canvas.drawBitmap(fullBuffer,
-                                new Rect(left, top, left + side, top + side),
-                                new Rect(0, 0, size, size), filterPaint());
-                        ok = true;
+                    } else {
+                        // A non-square camera parent: copy once, then crop the
+                        // central square.  Never feed a stretched frame to the
+                        // landmarker.
+                        if (fullBuffer == null || fullBuffer.getWidth() != vw
+                                || fullBuffer.getHeight() != vh) {
+                            if (fullBuffer != null) {
+                                fullBuffer.recycle();
+                            }
+                            fullBuffer = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+                        }
+                        if (texture.getBitmap(fullBuffer) != null) {
+                            int side = Math.min(vw, vh);
+                            int left = (vw - side) / 2;
+                            int top = (vh - side) / 2;
+                            Canvas canvas = new Canvas(target);
+                            canvas.drawBitmap(fullBuffer,
+                                    new Rect(left, top, left + side, top + side),
+                                    new Rect(0, 0, size, size), FILTER_PAINT);
+                            ok = true;
+                        }
                     }
                 }
             } catch (Throwable t) {
@@ -498,13 +581,8 @@ public final class LivePreview implements Runnable {
         ui.postDelayed(this, intervalMs);
     }
 
-    private static Paint filterPaint() {
-        Paint paint = new Paint();
-        paint.setFilterBitmap(true);
-        paint.setDither(true);
-        return paint;
-    }
-
+    /** Reused by every non-square crop; creating a Paint per frame was hot. */
+    private static final Paint FILTER_PAINT = new Paint();
     private static final Paint TRACE_PAINT = new Paint();
     private static final Paint TRACE_IRIS_PAINT = new Paint();
     private static final Paint HAND_DOT_PAINT = new Paint();
@@ -519,6 +597,8 @@ public final class LivePreview implements Runnable {
             {0, 17},
     };
     static {
+        FILTER_PAINT.setFilterBitmap(true);
+        FILTER_PAINT.setDither(true);
         TRACE_PAINT.setAntiAlias(false);
         TRACE_PAINT.setStyle(Paint.Style.FILL);
         TRACE_PAINT.setColor(0xFF00E5FF);
@@ -640,7 +720,7 @@ public final class LivePreview implements Runnable {
 
     private static final class Frame {
         final Bitmap bitmap;
-        /** Estimated camera frame time, used for encoder pose prediction. */
+        /** Estimated camera frame time, used for live pose prediction. */
         final long stampMs;
         /** Actual sample time, used for the engine's smoothing clock. */
         final long sampleMs;
@@ -668,8 +748,8 @@ public final class LivePreview implements Runnable {
                 Entry.ensureLoader();
                 Config cfg = Config.parse(config);
                 // One detector path: the MediaPipe FaceLandmarker on CPU.
-                // The encoder overlay reuses these poses, so the sent mask is
-                // exactly what the live preview shows.
+                // The live preview is only a viewfinder; recording stays
+                // unmasked and post-processing uses the same settings.
                 cfg.detector = "mediapipe";
                 local = new MaskEngine(cfg);
                 if (local.lastError != null && !local.lastError.isEmpty()) {
@@ -719,14 +799,14 @@ public final class LivePreview implements Runnable {
                         }
                     }
                     if (!cameraAllowed) {
-                        // A disabled camera must not show the mask, and its
-                        // poses must not leak into the encoder overlay.
+                        // A disabled camera must not show the mask or leak
+                        // its poses into the shared tracking state.
                         busy = false;
                         MaskPose.clear();
                         TrackSignals.clearGesture();
                         TrackSignals.clearHand();
                         TrackSignals.setHudText("");
-                        ui.post(new Show(null));
+                        postShow(null);
                         continue;
                     }
                     long nowGesture = SystemClock.uptimeMillis();
@@ -771,9 +851,11 @@ public final class LivePreview implements Runnable {
                         }
                         // The engine needs monotonically increasing real
                         // elapsed time; the predicted camera time is only
-                        // for the encoder overlay.
+                        // for gesture stamps.
                         float timestamp = (item.sampleMs - startMs) / 1000f;
-                        FaceTracker.Pose pose = local.process(pixels, size, size, timestamp);
+                        // The processed pixels already contain the live mask;
+                        // no pose needs to be published for the recording.
+                        local.process(pixels, size, size, timestamp);
                         frame.setPixels(pixels, 0, size, 0, 0, size, size);
                         if (gestureFrame) {
                             try {
@@ -789,18 +871,11 @@ public final class LivePreview implements Runnable {
                         // Hand points stay visible even on frames where the
                         // gesture model runs and returns "None".
                         drawHandDots(frame);
-                        if (pose != null) {
-                            MaskPose.publish(pose.cx, pose.cy, pose.hw,
-                                    pose.roll, pose.yaw, pose.pitch,
-                                    pose.fade, item.stampMs);
-                        } else {
-                            MaskPose.clear();
-                        }
                         // The display post can wait behind other UI work.  Do
                         // not let that stall camera sampling: the worker is
                         // free as soon as the processed bitmap is handed off.
                         busy = false;
-                        ui.post(new Show(frame));
+                        postShow(frame);
                         processed++;
                         long now = SystemClock.uptimeMillis();
                         if (now - lastStatsMs >= 2000) {
@@ -815,13 +890,13 @@ public final class LivePreview implements Runnable {
                         busy = false;
                         Log.e(TAG, "process", t);
                         Diag.log("preview: process " + t);
-                        ui.post(new Show(null));
+                        postShow(null);
                     }
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "init", t);
                 running = false;
-                ui.post(new Show(null));
+                postShow(null);
                 ui.post(detachRunnable);
             } finally {
                 engine = null;
@@ -854,52 +929,4 @@ public final class LivePreview implements Runnable {
         }
     }
 
-    private final class Show implements Runnable {
-        private final Bitmap frame;
-
-        Show(Bitmap bitmap) {
-            frame = bitmap;
-        }
-
-        @Override
-        public void run() {
-            if (!running || suspended) {
-                return;
-            }
-            updateOverlays();
-            if (!cameraAllowed || frame == null || frame.isRecycled()) {
-                view.setImageBitmap(null);
-                return;
-            }
-            view.setImageBitmap(frame);
-        }
-
-        /**
-         * The HUD text is produced by the Python scenario engine, the flash
-         * alpha by {@link TrackSignals}.  Reading them here keeps both in sync
-         * with the preview without another timer.
-         */
-        private void updateOverlays() {
-            String text = TrackSignals.hudEnabled() ? TrackSignals.hudText() : "";
-            if (text == null) {
-                text = "";
-            }
-            if (text.length() == 0) {
-                if (hud.getVisibility() != android.view.View.GONE) {
-                    hud.setVisibility(android.view.View.GONE);
-                }
-            } else {
-                if (!text.equals(hud.getText().toString())) {
-                    hud.setText(text);
-                }
-                if (hud.getVisibility() != android.view.View.VISIBLE) {
-                    hud.setVisibility(android.view.View.VISIBLE);
-                }
-            }
-            float alpha = TrackSignals.flashAlpha();
-            if (Math.abs(flash.getAlpha() - alpha) > 0.01f) {
-                flash.setAlpha(alpha);
-            }
-        }
-    }
 }

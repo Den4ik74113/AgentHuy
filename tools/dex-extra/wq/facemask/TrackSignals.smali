@@ -66,7 +66,7 @@
 
 # direct methods
 .method static constructor <clinit>()V
-    .registers 21
+    .registers 36
 
     .line 26
     new-instance v0, Ljava/lang/Object;
@@ -97,44 +97,77 @@
     .line 31
     const-string v8, "jawOpen"
 
-    const-string v9, "eyeWideL"
+    const-string v9, "jawLeft"
 
-    const-string v10, "eyeWideR"
+    const-string v10, "jawRight"
 
     .line 32
-    const-string v11, "blinkL"
+    const-string v11, "eyeWideL"
 
-    const-string v12, "blinkR"
+    const-string v12, "eyeWideR"
 
-    const-string v13, "pucker"
+    const-string v13, "eyeSquintL"
+
+    const-string v14, "eyeSquintR"
 
     .line 33
-    const-string v14, "sneerL"
+    const-string v15, "blinkL"
 
-    const-string v15, "sneerR"
+    const-string v16, "blinkR"
 
-    const-string v16, "cheekL"
+    const-string v17, "pucker"
 
-    const-string v17, "cheekR"
+    const-string v18, "mouthFunnel"
 
     .line 34
-    const-string v18, "stretchL"
+    const-string v19, "sneerL"
 
-    const-string v19, "stretchR"
+    const-string v20, "sneerR"
 
-    const-string v20, "mouthClose"
+    const-string v21, "cheekL"
 
-    filled-new-array/range {v1 .. v20}, [Ljava/lang/String;
+    const-string v22, "cheekR"
+
+    const-string v23, "cheekPuff"
+
+    .line 35
+    const-string v24, "stretchL"
+
+    const-string v25, "stretchR"
+
+    const-string v26, "upperUpL"
+
+    const-string v27, "upperUpR"
+
+    .line 36
+    const-string v28, "dimpleL"
+
+    const-string v29, "dimpleR"
+
+    const-string v30, "shrugUpper"
+
+    const-string v31, "shrugLower"
+
+    .line 37
+    const-string v32, "rollLower"
+
+    const-string v33, "rollUpper"
+
+    const-string v34, "tongueOut"
+
+    const-string v35, "mouthClose"
+
+    filled-new-array/range {v1 .. v35}, [Ljava/lang/String;
 
     move-result-object v0
 
     .line 28
     sput-object v0, Lwq/facemask/TrackSignals;->KEYS:[Ljava/lang/String;
 
-    .line 37
+    .line 40
     nop
 
-    .line 38
+    .line 41
     const-string v1, "mouthSmileLeft"
 
     const-string v2, "mouthSmileRight"
@@ -143,104 +176,140 @@
 
     const-string v4, "mouthFrownRight"
 
-    .line 39
+    .line 42
     const-string v5, "browDownLeft"
 
     const-string v6, "browDownRight"
 
     const-string v7, "browInnerUp"
 
-    .line 40
+    .line 43
     const-string v8, "jawOpen"
 
-    const-string v9, "eyeWideLeft"
+    const-string v9, "jawLeft"
 
-    const-string v10, "eyeWideRight"
+    const-string v10, "jawRight"
 
-    .line 41
-    const-string v11, "eyeBlinkLeft"
+    .line 44
+    const-string v11, "eyeWideLeft"
 
-    const-string v12, "eyeBlinkRight"
+    const-string v12, "eyeWideRight"
 
-    const-string v13, "mouthPucker"
+    const-string v13, "eyeSquintLeft"
 
-    .line 42
-    const-string v14, "noseSneerLeft"
+    const-string v14, "eyeSquintRight"
 
-    const-string v15, "noseSneerRight"
+    .line 45
+    const-string v15, "eyeBlinkLeft"
 
-    const-string v16, "cheekSquintLeft"
+    const-string v16, "eyeBlinkRight"
 
-    const-string v17, "cheekSquintRight"
+    const-string v17, "mouthPucker"
 
-    .line 43
-    const-string v18, "mouthStretchLeft"
+    const-string v18, "mouthFunnel"
 
-    const-string v19, "mouthStretchRight"
+    .line 46
+    const-string v19, "noseSneerLeft"
 
-    const-string v20, "mouthClose"
+    const-string v20, "noseSneerRight"
 
-    filled-new-array/range {v1 .. v20}, [Ljava/lang/String;
+    const-string v21, "cheekSquintLeft"
+
+    const-string v22, "cheekSquintRight"
+
+    .line 47
+    const-string v23, "cheekPuff"
+
+    .line 48
+    const-string v24, "mouthStretchLeft"
+
+    const-string v25, "mouthStretchRight"
+
+    .line 49
+    const-string v26, "mouthUpperUpLeft"
+
+    const-string v27, "mouthUpperUpRight"
+
+    .line 50
+    const-string v28, "mouthDimpleLeft"
+
+    const-string v29, "mouthDimpleRight"
+
+    .line 51
+    const-string v30, "mouthShrugUpper"
+
+    const-string v31, "mouthShrugLower"
+
+    .line 52
+    const-string v32, "mouthRollLower"
+
+    const-string v33, "mouthRollUpper"
+
+    const-string v34, "tongueOut"
+
+    const-string v35, "mouthClose"
+
+    filled-new-array/range {v1 .. v35}, [Ljava/lang/String;
 
     move-result-object v0
 
-    .line 37
+    .line 40
     sput-object v0, Lwq/facemask/TrackSignals;->SOURCES:[Ljava/lang/String;
 
-    .line 46
+    .line 55
     new-instance v0, Ljava/util/HashMap;
 
     invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
 
     sput-object v0, Lwq/facemask/TrackSignals;->INDEX:Ljava/util/Map;
 
-    .line 48
+    .line 57
     const/4 v0, 0x0
 
     const/4 v1, 0x0
 
-    :goto_6e
+    :goto_aa
     sget-object v2, Lwq/facemask/TrackSignals;->SOURCES:[Ljava/lang/String;
 
     array-length v3, v2
 
-    if-lt v1, v3, :cond_8a
+    if-lt v1, v3, :cond_c6
 
-    .line 57
+    .line 66
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->gestureModelPath:Ljava/lang/String;
 
-    .line 60
+    .line 69
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 61
+    .line 70
     sput-object v1, Lwq/facemask/TrackSignals;->gestureName:Ljava/lang/String;
 
-    .line 64
+    .line 73
     sput-object v1, Lwq/facemask/TrackSignals;->gestureRawName:Ljava/lang/String;
 
-    .line 67
+    .line 76
     sput-object v1, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
-    .line 69
+    .line 78
     new-array v0, v0, [F
 
     sput-object v0, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
-    .line 70
+    .line 79
     sput-object v1, Lwq/facemask/TrackSignals;->hudText:Ljava/lang/String;
 
-    .line 71
+    .line 80
     sput-object v1, Lwq/facemask/TrackSignals;->status:Ljava/lang/String;
 
-    .line 79
+    .line 88
     sput-object v1, Lwq/facemask/TrackSignals;->lastFaceError:Ljava/lang/String;
 
     return-void
 
-    .line 49
-    :cond_8a
+    .line 58
+    :cond_c6
     sget-object v3, Lwq/facemask/TrackSignals;->INDEX:Ljava/util/Map;
 
     aget-object v2, v2, v1
@@ -251,140 +320,140 @@
 
     invoke-interface {v3, v2, v4}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 48
+    .line 57
     add-int/lit8 v1, v1, 0x1
 
-    goto :goto_6e
+    goto :goto_aa
 .end method
 
 .method private constructor <init>()V
     .registers 1
 
-    .line 81
+    .line 90
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 82
+    .line 91
     return-void
 .end method
 
 .method public static clearGesture()V
     .registers 2
 
-    .line 133
+    .line 142
     const-string v0, ""
 
     sput-object v0, Lwq/facemask/TrackSignals;->gestureName:Ljava/lang/String;
 
-    .line 134
+    .line 143
     const/4 v1, 0x0
 
     sput v1, Lwq/facemask/TrackSignals;->gestureScore:F
 
-    .line 135
+    .line 144
     sput-object v0, Lwq/facemask/TrackSignals;->gestureRawName:Ljava/lang/String;
 
-    .line 136
+    .line 145
     sput v1, Lwq/facemask/TrackSignals;->gestureRawScore:F
 
-    .line 137
+    .line 146
     return-void
 .end method
 
 .method public static clearHand()V
     .registers 1
 
-    .line 166
+    .line 175
     const/4 v0, 0x0
 
     new-array v0, v0, [F
 
     sput-object v0, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
-    .line 167
+    .line 176
     return-void
 .end method
 
 .method public static configure(ZZZ)V
     .registers 5
 
-    .line 86
+    .line 95
     sget-boolean v0, Lwq/facemask/TrackSignals;->gesturesEnabled:Z
 
-    .line 87
+    .line 96
     sput-boolean p0, Lwq/facemask/TrackSignals;->emotionsEnabled:Z
 
-    .line 88
+    .line 97
     sput-boolean p1, Lwq/facemask/TrackSignals;->gesturesEnabled:Z
 
-    .line 89
+    .line 98
     sput-boolean p2, Lwq/facemask/TrackSignals;->hudEnabled:Z
 
-    .line 90
+    .line 99
     const-string v1, ""
 
     if-nez p0, :cond_e
 
-    .line 91
+    .line 100
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 93
+    .line 102
     :cond_e
     const/4 p0, 0x0
 
     if-nez p1, :cond_23
 
-    .line 94
+    .line 103
     sput-object v1, Lwq/facemask/TrackSignals;->gestureName:Ljava/lang/String;
 
-    .line 95
+    .line 104
     const/4 p1, 0x0
 
     sput p1, Lwq/facemask/TrackSignals;->gestureScore:F
 
-    .line 96
+    .line 105
     sput-object v1, Lwq/facemask/TrackSignals;->gestureRawName:Ljava/lang/String;
 
-    .line 97
+    .line 106
     sput p1, Lwq/facemask/TrackSignals;->gestureRawScore:F
 
-    .line 98
+    .line 107
     sput-object v1, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
-    .line 99
+    .line 108
     sput-boolean p0, Lwq/facemask/TrackSignals;->gestureModelReady:Z
 
-    .line 100
+    .line 109
     new-array p0, p0, [F
 
     sput-object p0, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
     goto :goto_2a
 
-    .line 101
+    .line 110
     :cond_23
     if-nez v0, :cond_2a
 
-    .line 103
+    .line 112
     sput-boolean p0, Lwq/facemask/TrackSignals;->gestureModelReady:Z
 
-    .line 104
+    .line 113
     sput-object v1, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
     goto :goto_2b
 
-    .line 101
+    .line 110
     :cond_2a
     :goto_2a
     nop
 
-    .line 106
+    .line 115
     :goto_2b
     if-nez p2, :cond_2f
 
-    .line 107
+    .line 116
     sput-object v1, Lwq/facemask/TrackSignals;->hudText:Ljava/lang/String;
 
-    .line 109
+    .line 118
     :cond_2f
     return-void
 .end method
@@ -392,7 +461,7 @@
 .method public static emotionsEnabled()Z
     .registers 1
 
-    .line 120
+    .line 129
     sget-boolean v0, Lwq/facemask/TrackSignals;->emotionsEnabled:Z
 
     return v0
@@ -401,7 +470,7 @@
 .method public static flashAlpha()F
     .registers 5
 
-    .line 331
+    .line 340
     sget-wide v0, Lwq/facemask/TrackSignals;->flashUntilMs:J
 
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
@@ -410,19 +479,19 @@
 
     sub-long/2addr v0, v2
 
-    .line 332
+    .line 341
     const-wide/16 v2, 0x0
 
     cmp-long v4, v0, v2
 
     if-gtz v4, :cond_f
 
-    .line 333
+    .line 342
     const/4 v0, 0x0
 
     return v0
 
-    .line 335
+    .line 344
     :cond_f
     long-to-float v0, v0
 
@@ -430,17 +499,17 @@
 
     div-float/2addr v0, v1
 
-    .line 336
+    .line 345
     const v1, 0x3f59999a    # 0.85f
 
     cmpl-float v2, v0, v1
 
     if-lez v2, :cond_1d
 
-    .line 337
+    .line 346
     const v0, 0x3f59999a    # 0.85f
 
-    .line 339
+    .line 348
     :cond_1d
     return v0
 .end method
@@ -448,7 +517,7 @@
 .method public static gestureModelPath()Ljava/lang/String;
     .registers 1
 
-    .line 116
+    .line 125
     sget-object v0, Lwq/facemask/TrackSignals;->gestureModelPath:Ljava/lang/String;
 
     return-object v0
@@ -457,7 +526,7 @@
 .method public static gesturesEnabled()Z
     .registers 1
 
-    .line 124
+    .line 133
     sget-boolean v0, Lwq/facemask/TrackSignals;->gesturesEnabled:Z
 
     return v0
@@ -466,7 +535,7 @@
 .method public static handLandmarks()[F
     .registers 1
 
-    .line 170
+    .line 179
     sget-object v0, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
     return-object v0
@@ -475,7 +544,7 @@
 .method public static hudEnabled()Z
     .registers 1
 
-    .line 128
+    .line 137
     sget-boolean v0, Lwq/facemask/TrackSignals;->hudEnabled:Z
 
     return v0
@@ -484,7 +553,7 @@
 .method public static hudText()Ljava/lang/String;
     .registers 1
 
-    .line 315
+    .line 324
     sget-object v0, Lwq/facemask/TrackSignals;->hudText:Ljava/lang/String;
 
     return-object v0
@@ -493,40 +562,40 @@
 .method public static publishFaceResult(Ljava/lang/Object;)V
     .registers 9
 
-    .line 180
+    .line 189
     sget-boolean v0, Lwq/facemask/TrackSignals;->emotionsEnabled:Z
 
     const-string v1, ""
 
     if-nez v0, :cond_9
 
-    .line 181
+    .line 190
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 182
+    .line 191
     return-void
 
-    .line 184
+    .line 193
     :cond_9
     if-nez p0, :cond_e
 
-    .line 185
+    .line 194
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 186
+    .line 195
     return-void
 
-    .line 189
+    .line 198
     :cond_e
     :try_start_e
     sget-object v0, Lwq/facemask/TrackSignals;->blendshapeMethod:Ljava/lang/reflect/Method;
 
-    .line 190
+    .line 199
     const/4 v2, 0x0
 
     if-nez v0, :cond_21
 
-    .line 191
+    .line 200
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -539,10 +608,10 @@
 
     move-result-object v0
 
-    .line 192
+    .line 201
     sput-object v0, Lwq/facemask/TrackSignals;->blendshapeMethod:Ljava/lang/reflect/Method;
 
-    .line 194
+    .line 203
     :cond_21
     new-array v3, v2, [Ljava/lang/Object;
 
@@ -550,23 +619,23 @@
 
     move-result-object p0
 
-    .line 195
+    .line 204
     if-nez p0, :cond_2c
 
-    .line 196
+    .line 205
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 197
+    .line 206
     return-void
 
-    .line 199
+    .line 208
     :cond_2c
     sget-object v0, Lwq/facemask/TrackSignals;->optionalPresent:Ljava/lang/reflect/Method;
 
-    .line 200
+    .line 209
     if-nez v0, :cond_3e
 
-    .line 201
+    .line 210
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -579,10 +648,10 @@
 
     move-result-object v0
 
-    .line 202
+    .line 211
     sput-object v0, Lwq/facemask/TrackSignals;->optionalPresent:Ljava/lang/reflect/Method;
 
-    .line 204
+    .line 213
     :cond_3e
     new-array v3, v2, [Ljava/lang/Object;
 
@@ -590,7 +659,7 @@
 
     move-result-object v0
 
-    .line 205
+    .line 214
     instance-of v3, v0, Ljava/lang/Boolean;
 
     if-eqz v3, :cond_140
@@ -605,14 +674,14 @@
 
     goto/16 :goto_140
 
-    .line 209
+    .line 218
     :cond_52
     sget-object v0, Lwq/facemask/TrackSignals;->optionalGet:Ljava/lang/reflect/Method;
 
-    .line 210
+    .line 219
     if-nez v0, :cond_64
 
-    .line 211
+    .line 220
     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v0
@@ -625,10 +694,10 @@
 
     move-result-object v0
 
-    .line 212
+    .line 221
     sput-object v0, Lwq/facemask/TrackSignals;->optionalGet:Ljava/lang/reflect/Method;
 
-    .line 214
+    .line 223
     :cond_64
     new-array v3, v2, [Ljava/lang/Object;
 
@@ -636,22 +705,22 @@
 
     move-result-object p0
 
-    .line 215
+    .line 224
     instance-of v0, p0, Ljava/util/List;
 
     if-nez v0, :cond_71
 
-    .line 216
+    .line 225
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 217
+    .line 226
     return-void
 
-    .line 219
+    .line 228
     :cond_71
     check-cast p0, Ljava/util/List;
 
-    .line 220
+    .line 229
     invoke-interface {p0}, Ljava/util/List;->isEmpty()Z
 
     move-result v0
@@ -668,7 +737,7 @@
 
     goto/16 :goto_13d
 
-    .line 224
+    .line 233
     :cond_83
     invoke-interface {p0, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
@@ -676,14 +745,14 @@
 
     check-cast p0, Ljava/util/List;
 
-    .line 225
+    .line 234
     sget-object v0, Lwq/facemask/TrackSignals;->KEYS:[Ljava/lang/String;
 
     array-length v0, v0
 
     new-array v0, v0, [I
 
-    .line 226
+    .line 235
     invoke-interface {p0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object p0
@@ -695,7 +764,7 @@
 
     if-nez v3, :cond_cd
 
-    .line 260
+    .line 269
     new-instance p0, Ljava/lang/StringBuilder;
 
     sget-object v3, Lwq/facemask/TrackSignals;->KEYS:[Ljava/lang/String;
@@ -706,7 +775,7 @@
 
     invoke-direct {p0, v3}, Ljava/lang/StringBuilder;-><init>(I)V
 
-    .line 261
+    .line 270
     nop
 
     :goto_a3
@@ -716,29 +785,29 @@
 
     if-lt v2, v4, :cond_b2
 
-    .line 267
+    .line 276
     invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object p0
 
     sput-object p0, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 268
+    .line 277
     sput-object v1, Lwq/facemask/TrackSignals;->lastFaceError:Ljava/lang/String;
 
-    .line 269
+    .line 278
     goto/16 :goto_171
 
-    .line 262
+    .line 271
     :cond_b2
     if-lez v2, :cond_b9
 
-    .line 263
+    .line 272
     const/16 v4, 0x2c
 
     invoke-virtual {p0, v4}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
 
-    .line 265
+    .line 274
     :cond_b9
     aget-object v3, v3, v2
 
@@ -756,31 +825,31 @@
 
     invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-    .line 261
+    .line 270
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_a3
 
-    .line 226
+    .line 235
     :cond_cd
     invoke-interface {p0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
     move-result-object v3
 
-    .line 227
+    .line 236
     if-nez v3, :cond_d4
 
-    .line 228
+    .line 237
     goto :goto_92
 
-    .line 230
+    .line 239
     :cond_d4
     sget-object v4, Lwq/facemask/TrackSignals;->categoryName:Ljava/lang/reflect/Method;
 
-    .line 231
+    .line 240
     if-nez v4, :cond_e6
 
-    .line 232
+    .line 241
     invoke-virtual {v3}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v4
@@ -793,17 +862,17 @@
 
     move-result-object v4
 
-    .line 233
+    .line 242
     sput-object v4, Lwq/facemask/TrackSignals;->categoryName:Ljava/lang/reflect/Method;
 
-    .line 235
+    .line 244
     :cond_e6
     sget-object v5, Lwq/facemask/TrackSignals;->categoryScore:Ljava/lang/reflect/Method;
 
-    .line 236
+    .line 245
     if-nez v5, :cond_f8
 
-    .line 237
+    .line 246
     invoke-virtual {v3}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v5
@@ -816,10 +885,10 @@
 
     move-result-object v5
 
-    .line 238
+    .line 247
     sput-object v5, Lwq/facemask/TrackSignals;->categoryScore:Ljava/lang/reflect/Method;
 
-    .line 240
+    .line 249
     :cond_f8
     new-array v6, v2, [Ljava/lang/Object;
 
@@ -827,15 +896,15 @@
 
     move-result-object v4
 
-    .line 241
+    .line 250
     instance-of v6, v4, Ljava/lang/String;
 
     if-nez v6, :cond_103
 
-    .line 242
+    .line 251
     goto :goto_92
 
-    .line 244
+    .line 253
     :cond_103
     sget-object v6, Lwq/facemask/TrackSignals;->INDEX:Ljava/util/Map;
 
@@ -847,13 +916,13 @@
 
     check-cast v4, Ljava/lang/Integer;
 
-    .line 245
+    .line 254
     if-nez v4, :cond_110
 
-    .line 246
+    .line 255
     goto :goto_92
 
-    .line 248
+    .line 257
     :cond_110
     new-array v6, v2, [Ljava/lang/Object;
 
@@ -861,15 +930,15 @@
 
     move-result-object v3
 
-    .line 249
+    .line 258
     instance-of v5, v3, Ljava/lang/Number;
 
     if-nez v5, :cond_11c
 
-    .line 250
+    .line 259
     goto/16 :goto_92
 
-    .line 252
+    .line 261
     :cond_11c
     check-cast v3, Ljava/lang/Number;
 
@@ -887,13 +956,13 @@
 
     float-to-int v3, v3
 
-    .line 253
+    .line 262
     if-gez v3, :cond_12f
 
-    .line 254
+    .line 263
     nop
 
-    .line 255
+    .line 264
     const/4 v3, 0x0
 
     goto :goto_135
@@ -903,10 +972,10 @@
 
     if-le v3, v5, :cond_135
 
-    .line 256
+    .line 265
     const/16 v3, 0x3e8
 
-    .line 258
+    .line 267
     :cond_135
     :goto_135
     invoke-virtual {v4}, Ljava/lang/Integer;->intValue()I
@@ -917,29 +986,29 @@
 
     goto/16 :goto_92
 
-    .line 221
+    .line 230
     :cond_13d
     :goto_13d
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 222
+    .line 231
     return-void
 
-    .line 206
+    .line 215
     :cond_140
     :goto_140
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
     :try_end_142
     .catchall {:try_start_e .. :try_end_142} :catchall_143
 
-    .line 207
+    .line 216
     return-void
 
-    .line 269
+    .line 278
     :catchall_143
     move-exception p0
 
-    .line 270
+    .line 279
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v2, "face "
@@ -954,10 +1023,10 @@
 
     move-result-object p0
 
-    .line 271
+    .line 280
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 272
+    .line 281
     sget-object v0, Lwq/facemask/TrackSignals;->lastFaceError:Ljava/lang/String;
 
     invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -966,10 +1035,10 @@
 
     if-nez v0, :cond_171
 
-    .line 273
+    .line 282
     sput-object p0, Lwq/facemask/TrackSignals;->lastFaceError:Ljava/lang/String;
 
-    .line 274
+    .line 283
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "tracking: "
@@ -986,7 +1055,7 @@
 
     invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 277
+    .line 286
     :cond_171
     :goto_171
     return-void
@@ -995,17 +1064,17 @@
 .method public static publishGesture(Ljava/lang/String;F)V
     .registers 3
 
-    .line 281
+    .line 290
     const/4 v0, 0x1
 
     sput-boolean v0, Lwq/facemask/TrackSignals;->gestureModelReady:Z
 
-    .line 282
+    .line 291
     const-string v0, ""
 
     sput-object v0, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
-    .line 283
+    .line 292
     if-nez p0, :cond_a
 
     move-object p0, v0
@@ -1013,17 +1082,17 @@
     :cond_a
     sput-object p0, Lwq/facemask/TrackSignals;->gestureName:Ljava/lang/String;
 
-    .line 284
+    .line 293
     const/4 p0, 0x0
 
     cmpg-float v0, p1, p0
 
     if-gez v0, :cond_14
 
-    .line 285
+    .line 294
     nop
 
-    .line 286
+    .line 295
     const/4 p1, 0x0
 
     goto :goto_1c
@@ -1035,22 +1104,22 @@
 
     if-lez v0, :cond_1c
 
-    .line 287
+    .line 296
     const/high16 p1, 0x3f800000    # 1.0f
 
-    .line 289
+    .line 298
     :cond_1c
     :goto_1c
     sput p1, Lwq/facemask/TrackSignals;->gestureScore:F
 
-    .line 290
+    .line 299
     return-void
 .end method
 
 .method public static publishGestureRaw(Ljava/lang/String;F)V
     .registers 3
 
-    .line 141
+    .line 150
     if-nez p0, :cond_4
 
     const-string p0, ""
@@ -1058,17 +1127,17 @@
     :cond_4
     sput-object p0, Lwq/facemask/TrackSignals;->gestureRawName:Ljava/lang/String;
 
-    .line 142
+    .line 151
     const/4 p0, 0x0
 
     cmpg-float v0, p1, p0
 
     if-gez v0, :cond_e
 
-    .line 143
+    .line 152
     nop
 
-    .line 144
+    .line 153
     const/4 p1, 0x0
 
     goto :goto_16
@@ -1080,22 +1149,22 @@
 
     if-lez v0, :cond_16
 
-    .line 145
+    .line 154
     const/high16 p1, 0x3f800000    # 1.0f
 
-    .line 147
+    .line 156
     :cond_16
     :goto_16
     sput p1, Lwq/facemask/TrackSignals;->gestureRawScore:F
 
-    .line 148
+    .line 157
     return-void
 .end method
 
 .method public static publishHand([F)V
     .registers 4
 
-    .line 156
+    .line 165
     const/4 v0, 0x0
 
     if-eqz p0, :cond_11
@@ -1108,104 +1177,104 @@
 
     goto :goto_11
 
-    .line 160
+    .line 169
     :cond_9
     new-array v1, v2, [F
 
-    .line 161
+    .line 170
     invoke-static {p0, v0, v1, v0, v2}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
 
-    .line 162
+    .line 171
     sput-object v1, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
-    .line 163
+    .line 172
     return-void
 
-    .line 157
+    .line 166
     :cond_11
     :goto_11
     new-array p0, v0, [F
 
     sput-object p0, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
-    .line 158
+    .line 167
     return-void
 .end method
 
 .method public static reset()V
     .registers 3
 
-    .line 365
+    .line 374
     sget-object v0, Lwq/facemask/TrackSignals;->LOCK:Ljava/lang/Object;
 
     monitor-enter v0
 
-    .line 366
+    .line 375
     :try_start_3
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->faceScores:Ljava/lang/String;
 
-    .line 367
+    .line 376
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->gestureName:Ljava/lang/String;
 
-    .line 368
+    .line 377
     const/4 v1, 0x0
 
     sput v1, Lwq/facemask/TrackSignals;->gestureScore:F
 
-    .line 369
+    .line 378
     const-string v2, ""
 
     sput-object v2, Lwq/facemask/TrackSignals;->gestureRawName:Ljava/lang/String;
 
-    .line 370
+    .line 379
     sput v1, Lwq/facemask/TrackSignals;->gestureRawScore:F
 
-    .line 371
+    .line 380
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
-    .line 372
+    .line 381
     const/4 v1, 0x0
 
     sput-boolean v1, Lwq/facemask/TrackSignals;->gestureModelReady:Z
 
-    .line 373
+    .line 382
     new-array v1, v1, [F
 
     sput-object v1, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
-    .line 374
+    .line 383
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->status:Ljava/lang/String;
 
-    .line 375
+    .line 384
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->hudText:Ljava/lang/String;
 
-    .line 376
+    .line 385
     const-wide/16 v1, 0x0
 
     sput-wide v1, Lwq/facemask/TrackSignals;->flashUntilMs:J
 
-    .line 377
+    .line 386
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->lastFaceError:Ljava/lang/String;
 
-    .line 365
+    .line 374
     monitor-exit v0
 
-    .line 379
+    .line 388
     return-void
 
-    .line 365
+    .line 374
     :catchall_31
     move-exception v1
 
@@ -1219,33 +1288,33 @@
 .method public static setGestureError(Ljava/lang/String;)V
     .registers 4
 
-    .line 300
+    .line 309
     const/4 v0, 0x0
 
     sput-boolean v0, Lwq/facemask/TrackSignals;->gestureModelReady:Z
 
-    .line 301
+    .line 310
     const-string v1, ""
 
     sput-object v1, Lwq/facemask/TrackSignals;->gestureName:Ljava/lang/String;
 
-    .line 302
+    .line 311
     const/4 v2, 0x0
 
     sput v2, Lwq/facemask/TrackSignals;->gestureScore:F
 
-    .line 303
+    .line 312
     sput-object v1, Lwq/facemask/TrackSignals;->gestureRawName:Ljava/lang/String;
 
-    .line 304
+    .line 313
     sput v2, Lwq/facemask/TrackSignals;->gestureRawScore:F
 
-    .line 305
+    .line 314
     new-array v0, v0, [F
 
     sput-object v0, Lwq/facemask/TrackSignals;->handLandmarks:[F
 
-    .line 306
+    .line 315
     if-nez p0, :cond_15
 
     move-object p0, v1
@@ -1253,14 +1322,14 @@
     :cond_15
     sput-object p0, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
-    .line 307
+    .line 316
     return-void
 .end method
 
 .method public static setGestureModelPath(Ljava/lang/String;)V
     .registers 1
 
-    .line 112
+    .line 121
     if-nez p0, :cond_4
 
     const-string p0, ""
@@ -1268,45 +1337,30 @@
     :cond_4
     sput-object p0, Lwq/facemask/TrackSignals;->gestureModelPath:Ljava/lang/String;
 
-    .line 113
+    .line 122
     return-void
 .end method
 
 .method public static setGestureReady(Z)V
     .registers 1
 
-    .line 293
+    .line 302
     sput-boolean p0, Lwq/facemask/TrackSignals;->gestureModelReady:Z
 
-    .line 294
+    .line 303
     if-eqz p0, :cond_8
 
-    .line 295
+    .line 304
     const-string p0, ""
 
     sput-object p0, Lwq/facemask/TrackSignals;->gestureError:Ljava/lang/String;
 
-    .line 297
+    .line 306
     :cond_8
     return-void
 .end method
 
 .method public static setHudText(Ljava/lang/String;)V
-    .registers 1
-
-    .line 311
-    if-nez p0, :cond_4
-
-    const-string p0, ""
-
-    :cond_4
-    sput-object p0, Lwq/facemask/TrackSignals;->hudText:Ljava/lang/String;
-
-    .line 312
-    return-void
-.end method
-
-.method public static setStatus(Ljava/lang/String;)V
     .registers 1
 
     .line 320
@@ -1315,23 +1369,38 @@
     const-string p0, ""
 
     :cond_4
-    sput-object p0, Lwq/facemask/TrackSignals;->status:Ljava/lang/String;
+    sput-object p0, Lwq/facemask/TrackSignals;->hudText:Ljava/lang/String;
 
     .line 321
+    return-void
+.end method
+
+.method public static setStatus(Ljava/lang/String;)V
+    .registers 1
+
+    .line 329
+    if-nez p0, :cond_4
+
+    const-string p0, ""
+
+    :cond_4
+    sput-object p0, Lwq/facemask/TrackSignals;->status:Ljava/lang/String;
+
+    .line 330
     return-void
 .end method
 
 .method public static snapshot()Ljava/lang/String;
     .registers 4
 
-    .line 347
+    .line 356
     new-instance v0, Ljava/lang/StringBuilder;
 
     const/16 v1, 0x100
 
     invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(I)V
 
-    .line 348
+    .line 357
     const-string v1, "face="
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1344,7 +1413,7 @@
 
     move-result-object v1
 
-    .line 349
+    .line 358
     const-string v2, "|g="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1357,7 +1426,7 @@
 
     move-result-object v1
 
-    .line 350
+    .line 359
     const-string v2, "|gs="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1370,7 +1439,7 @@
 
     move-result-object v1
 
-    .line 351
+    .line 360
     const-string v2, "|gr="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1383,7 +1452,7 @@
 
     move-result-object v1
 
-    .line 352
+    .line 361
     const-string v2, "|ge="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1396,7 +1465,7 @@
 
     move-result-object v1
 
-    .line 353
+    .line 362
     const-string v2, "|gt="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1409,7 +1478,7 @@
 
     move-result-object v1
 
-    .line 354
+    .line 363
     const-string v2, "|gts="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1422,7 +1491,7 @@
 
     move-result-object v1
 
-    .line 355
+    .line 364
     const-string v2, "|gh="
 
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1447,7 +1516,7 @@
     :goto_6b
     invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
-    .line 356
+    .line 365
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object v0
@@ -1458,7 +1527,7 @@
 .method public static status()Ljava/lang/String;
     .registers 1
 
-    .line 360
+    .line 369
     sget-object v0, Lwq/facemask/TrackSignals;->status:Ljava/lang/String;
 
     return-object v0
@@ -1467,7 +1536,7 @@
 .method public static triggerFlash(J)V
     .registers 5
 
-    .line 325
+    .line 334
     const-wide/16 v0, 0x0
 
     cmp-long v2, p0, v0
@@ -1485,7 +1554,7 @@
 
     move-result-wide p0
 
-    .line 326
+    .line 335
     :goto_f
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
@@ -1495,6 +1564,6 @@
 
     sput-wide v0, Lwq/facemask/TrackSignals;->flashUntilMs:J
 
-    .line 327
+    .line 336
     return-void
 .end method

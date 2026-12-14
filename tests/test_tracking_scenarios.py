@@ -68,6 +68,16 @@ def test_normalize_gesture_aliases():
     assert fm.normalize_gesture("peace") == "victory"
     assert fm.normalize_gesture("Pointing_Up") == "point"
     assert fm.normalize_gesture("Something_New") == "something_new"
+    # Geometric gestures published by GestureTracker.classifyHand().
+    assert fm.normalize_gesture("Middle_Finger") == "middle_finger"
+    assert fm.normalize_gesture("fuck") == "middle_finger"
+    assert fm.normalize_gesture("rock_on") == "rock"
+    assert fm.normalize_gesture("hang_loose") == "shaka"
+    assert fm.normalize_gesture("ok_sign") == "ok"
+    assert fm.normalize_gesture("finger_gun") == "pistol"
+    assert fm.normalize_gesture("three_fingers") == "three"
+    for name in ("middle_finger", "rock", "shaka", "ok", "pistol", "three"):
+        assert name in fm.GESTURE_LABELS
 
 
 def test_emotion_scores_are_monotonic_and_bounded():
@@ -79,6 +89,18 @@ def test_emotion_scores_are_monotonic_and_bounded():
     assert wink["blink"] == 0.0
     surprise = fm.emotion_scores({"jawOpen": 1.0, "eyeWideL": 1.0, "eyeWideR": 1.0})
     assert surprise["surprise"] == 1.0
+    # The extended blendshape set feeds the new emotions.
+    assert fm.emotion_scores({"tongueOut": 1.0})["tongue"] == 1.0
+    assert fm.emotion_scores({"cheekPuff": 1.0})["cheek"] == 1.0
+    assert fm.emotion_scores({"pucker": 1.0, "mouthFunnel": 1.0})["pout"] == 1.0
+    assert fm.emotion_scores({"jawLeft": 1.0})["jaw_side"] == 1.0
+    squint = fm.emotion_scores({"eyeSquintL": 1.0, "eyeSquintR": 1.0,
+                                "cheekL": 1.0, "cheekR": 1.0})
+    assert squint["squint"] == 1.0
+    for name in ("pout", "disgust", "sad", "tongue", "cheek", "squint",
+                 "smirk", "jaw_side", "grimace"):
+        assert name in fm.EMOTION_LABELS
+        assert name in fm.emotion_scores({})
     for value in fm.emotion_scores({"smileL": 7.0, "jawOpen": -3.0}).values():
         assert 0.0 <= value <= 1.0
 
@@ -194,15 +216,58 @@ def test_scenario_pages_and_save_validation(plugin, monkeypatch):
 def test_scenario_mask_action_switches_and_hot_reloads(plugin):
     calls = []
     plugin.set_setting("mask_idx", 0)
-    plugin._call_preview_config = lambda cfg: calls.append(("preview", cfg))
-    plugin._call_overlay_config = lambda cfg: calls.append(("overlay", cfg))
+    plugin._call_preview_config = lambda cfg: calls.append(cfg)
     plugin._scenario_mask("next")
     assert plugin.get_setting("mask_idx") == 1
-    assert [k for k, _cfg in calls] == ["preview", "overlay"]
+    assert len(calls) == 1
     plugin._scenario_mask("prev")
     assert plugin.get_setting("mask_idx") == 0
     plugin._scenario_mask("1")
     assert plugin.get_setting("mask_idx") == 0
+
+
+def test_scenario_rule_switch_updates_json_by_index(plugin):
+    rules = json.loads(fm.default_scenarios_json())
+    plugin.set_setting("scenarios_json", json.dumps(rules))
+    index = 2
+    plugin._set_scenario_rule_enabled(index, False)
+    saved = json.loads(plugin.get_setting("scenarios_json"))
+    assert saved[index]["enabled"] is False
+    assert saved[index - 1]["enabled"] == rules[index - 1]["enabled"]
+    # Unknown/out-of-range indexes must not corrupt the JSON.
+    plugin._set_scenario_rule_enabled(999, False)
+    assert json.loads(plugin.get_setting("scenarios_json")) == saved
+
+
+def test_scenario_page_uses_switches_not_only_json(plugin, monkeypatch):
+    monkeypatch.setattr(plugin, "_root", lambda: "")
+    page = plugin._page_scenarios()
+    switches = [it for it in page if getattr(it, "key", "").startswith(
+        "scenario_rule_")]
+    assert switches
+    first = switches[0]
+    assert getattr(first, "on_change", None) is not None
+    before = json.loads(plugin.get_setting("scenarios_json",
+                                            fm.default_scenarios_json()))
+    first.on_change(not before[0]["enabled"])
+    after = json.loads(plugin.get_setting("scenarios_json"))
+    assert after[0]["enabled"] is (not before[0]["enabled"])
+
+
+def test_scenario_editor_is_readable_on_the_dark_dialog():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "facemask.py").read_text(
+        encoding="utf-8")
+    style = src[src.index("def _style_editor"):src.index("def _prompt_text")]
+    assert "Theme.key_dialogTextBlack" in style
+    assert "Theme.key_dialogBackground" in style
+    assert "setTextColor" in style
+    assert "setBackgroundColor" in style
+    # Both the single-line and the JSON editor must use the helper.
+    prompt_text = src[src.index("def _prompt_text"):src.index("def _prompt_multiline")]
+    prompt_multi = src[src.index("def _prompt_multiline"):src.index("def _confirm")]
+    assert "self._style_editor(et)" in prompt_text
+    assert "self._style_editor(et)" in prompt_multi
 
 
 def test_gesture_model_install_accepts_a_task_archive(plugin, tmp_path, monkeypatch):

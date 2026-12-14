@@ -26,8 +26,13 @@ import java.util.List;
 public final class GestureTracker {
 
     private static final String TAG = "facemask-gesture";
-    /** One recognizer call per ~90 ms is enough for scenario triggers. */
-    public static final long GESTURE_INTERVAL_MS = 90;
+    /**
+     * One recognizer call per ~150 ms is enough for scenario triggers: the
+     * default rules hold a gesture for at least 0.35 s, while the MediaPipe
+     * graph is the most expensive part of the preview.  The pause probe uses
+     * the same cadence, so battery use stays predictable.
+     */
+    public static final long GESTURE_INTERVAL_MS = 150;
     private static final long MIN_MODEL_BYTES = 100000L;
     /**
      * Landmark fallback confidence.  MediaPipe's classifier sometimes reports
@@ -212,9 +217,13 @@ public final class GestureTracker {
             String fallback = hand == null ? "" : classifyHand(hand);
             // The neural category wins when it is confident.  When it is
             // missing, unsure, or agrees with the points, use the geometric
-            // result and its scenario-ready confidence.
+            // result and its scenario-ready confidence.  Custom gestures are
+            // not part of MediaPipe's training set, so the model often calls
+            // them Closed_Fist/Pointing_Up/Open_Palm; the hand geometry is
+            // the only reliable source for those and must win.
             boolean useFallback = fallback.length() > 0
-                    && (bestName.length() == 0
+                    && (isCustomGesture(fallback)
+                        || bestName.length() == 0
                         || bestScore < 0.5f
                         || fallback.equals(bestName));
             if (useFallback) {
@@ -296,6 +305,10 @@ public final class GestureTracker {
         boolean ring = extended(p, 16, 14);
         boolean pinky = extended(p, 20, 18);
         boolean thumb = thumbExtended(p);
+        // The pinky-MCP span is a rotation-independent palm size, used by all
+        // distance thresholds below.  It also handles hands close to the
+        // camera without a separate calibration.
+        float palm = distance(p, 5, 17);
         boolean fist = !index && !middle && !ring && !pinky;
         if (fist) {
             // Compare the wrist->thumb-tip vector with the wrist->middle-MCP
@@ -317,21 +330,62 @@ public final class GestureTracker {
             }
             return "Closed_Fist";
         }
+        // OK sign: the thumb tip touches the index tip while the other three
+        // fingers stay extended.  Checked before Open_Palm because the index
+        // PIP joint still looks "extended" in this pose.
+        if (middle && ring && pinky && palm > 0.0001f
+                && distance(p, 4, 8) < palm * 0.45f) {
+            return "OK";
+        }
         if (index && middle && ring && pinky) {
             return "Open_Palm";
         }
+        // Middle finger: only the middle finger is up.  The thumb may be
+        // folded or resting on the ring finger; both are accepted.
+        if (middle && !index && !ring && !pinky) {
+            return "Middle_Finger";
+        }
+        // "I love you": thumb, index and pinky; checked before Rock_On so a
+        // spread thumb keeps its sign meaning.
         if (thumb && index && pinky && !middle && !ring) {
             return "ILoveYou";
         }
+        // Rock/horns: index and pinky up.  A folded thumb is the usual pose.
+        if (index && pinky && !middle && !ring) {
+            return "Rock_On";
+        }
+        // Shaka/hang loose: thumb and pinky only.
+        if (thumb && pinky && !index && !middle && !ring) {
+            return "Shaka";
+        }
+        // Finger gun: thumb and index extended, the two tips clearly apart.
+        // Without the spread check this is just Pointing_Up.
+        if (thumb && index && !middle && !ring && !pinky
+                && distance(p, 4, 8) > palm * 0.55f) {
+            return "Pistol";
+        }
+        // Three fingers: index, middle and ring up, pinky folded.
+        if (index && middle && ring && !pinky) {
+            return "Three_Fingers";
+        }
         if (index && middle && !ring && !pinky) {
             float spread = distance(p, 8, 12);
-            float palm = distance(p, 5, 17);
             return spread > palm * 0.35f ? "Victory" : "";
         }
         if (index && !middle && !ring && !pinky) {
             return "Pointing_Up";
         }
         return "";
+    }
+
+    /** True for the geometric categories absent from MediaPipe's model. */
+    private static boolean isCustomGesture(String name) {
+        return "Middle_Finger".equals(name)
+                || "Rock_On".equals(name)
+                || "Shaka".equals(name)
+                || "OK".equals(name)
+                || "Pistol".equals(name)
+                || "Three_Fingers".equals(name);
     }
 
     private static boolean extended(float[] p, int tip, int pip) {

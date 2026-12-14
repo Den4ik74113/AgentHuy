@@ -26,18 +26,18 @@
 .method constructor <init>(Landroid/graphics/Bitmap;JJ)V
     .registers 6
 
-    .line 648
+    .line 728
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 649
+    .line 729
     iput-object p1, p0, Lwq/facemask/LivePreview$Frame;->bitmap:Landroid/graphics/Bitmap;
 
-    .line 650
+    .line 730
     iput-wide p2, p0, Lwq/facemask/LivePreview$Frame;->stampMs:J
 
-    .line 651
+    .line 731
     iput-wide p4, p0, Lwq/facemask/LivePreview$Frame;->sampleMs:J
 
-    .line 652
+    .line 732
     return-void
 .end method

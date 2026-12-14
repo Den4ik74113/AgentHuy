@@ -1,9 +1,10 @@
-"""Camera windows used by the encoder overlay and post-processing.
+"""Camera windows, post-processing and the pause gesture probe.
 
-The encoder overlay can hide the mask on a forbidden camera while recording,
-but a recording that started with the overlay disabled (or failed halfway) is
-post-processed as one file.  These tests keep the Python timeline that tells
-the native MaskGate which intervals must stay unmarked.
+The recorded file never contains a live mask any more: every circle is
+post-processed on send, and the native MaskGate keeps the intervals recorded on
+a disabled camera unmarked.  While a circle is paused the recording camera is
+released, so a separate lightweight Camera1 probe recognises the resume
+gesture; these tests cover its start/stop wiring.
 """
 import facemask as fm
 
@@ -63,7 +64,6 @@ def test_switch_restarts_dead_preview_on_the_same_view(plugin, monkeypatch):
 
     monkeypatch.setattr(plugin, "_remember_camera", lambda target: True)
     monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
-    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: None)
     monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
     started = []
     monkeypatch.setattr(plugin, "_start_live_preview", started.append)
@@ -84,7 +84,6 @@ def test_switch_does_not_restart_live_preview(plugin, monkeypatch):
 
     monkeypatch.setattr(plugin, "_remember_camera", lambda target: True)
     monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
-    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: None)
     monkeypatch.setattr(plugin, "_live_preview_running", lambda: True)
     started = []
     monkeypatch.setattr(plugin, "_start_live_preview", started.append)
@@ -141,13 +140,11 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     plugin._blocked_since = None
     plugin._camera_blocked = True
     plugin._allowed_recorded = True
-    plugin._overlay_used = False
     plugin._entry = None
 
     calls = {}
 
     monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
-    monkeypatch.setattr(plugin, "_overlay_state", lambda: (False, ""))
     monkeypatch.setattr(plugin, "_mp4_duration", lambda target: 5.0)
     monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
     monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
@@ -202,8 +199,13 @@ def test_legacy_toggle_pause_stops_live_preview(plugin, monkeypatch):
 def test_camera2_session_pause_suspends_and_resume_restores_preview(
         plugin, monkeypatch):
     calls = []
+    probes = []
     monkeypatch.setattr(plugin, "_set_preview_suspended",
                         lambda value: calls.append(bool(value)))
+    monkeypatch.setattr(plugin, "_start_pause_probe",
+                        lambda: probes.append("start"))
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: probes.append(("stop", wait)))
     monkeypatch.setattr(plugin, "_log", lambda msg: None)
     plugin._rec_paused = False
 
@@ -211,21 +213,126 @@ def test_camera2_session_pause_suspends_and_resume_restores_preview(
         _HookParam(result=True))
     assert calls == [True]
     assert plugin._rec_paused is True
+    assert probes == ["start"]
 
+    fm._SessionPauseHook(plugin, True).before_hooked_method(
+        _HookParam(result=True))
+    assert probes == ["start", ("stop", True)]
+    restart = []
+    monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
+    monkeypatch.setattr(plugin, "_start_live_preview",
+                        lambda view: restart.append(view))
+    view = object()
+    plugin._cam_view = view
     fm._SessionPauseHook(plugin, True).after_hooked_method(
         _HookParam(result=True))
     assert calls == [True, False]
     assert plugin._rec_paused is False
+    # If the pause transition stopped the preview, Camera2 has no showCamera
+    # to bring it back; resume restarts it on the remembered camera view.
+    assert restart == [view]
+    plugin._cam_view = None
 
     # A refused transition (for example resume at the duration limit) must
     # not show/hide the live layer or flip the paused flag.
     calls.clear()
+    probes.clear()
     fm._SessionPauseHook(plugin, False).after_hooked_method(
         _HookParam(result=False))
     fm._SessionPauseHook(plugin, True).after_hooked_method(
         _HookParam(result=False))
     assert calls == []
+    assert probes == []
     assert plugin._rec_paused is False
+
+
+def test_camera_destroy_releases_the_pause_probe(plugin, monkeypatch):
+    stopped = []
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+    monkeypatch.setattr(plugin, "_configure_tracking", lambda **kw: None)
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: stopped.append(wait))
+
+    fm._CamStopHook(plugin).before_hooked_method(object())
+
+    assert stopped == [False]
+    assert plugin._rec_paused is False
+    assert plugin._cam_view is None
+
+
+def test_final_send_releases_the_pause_probe(plugin, monkeypatch):
+    stopped = []
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: stopped.append(wait))
+
+    class _Cls:
+        def getName(self):
+            return "org.telegram.ui.Components.InstantCameraView2"
+
+    class _View:
+        def getClass(self):
+            return _Cls()
+
+    plugin._recording = True
+    plugin._rec_paused = True
+    fm._CamHook(plugin).before_hooked_method(
+        _HookParam(args=[4], this=_View()))
+
+    assert plugin._recording is False
+    assert plugin._rec_paused is False
+    assert stopped == [False]
+
+
+def test_pause_probe_is_started_on_pause_preview_and_legacy_pause(
+        plugin, monkeypatch):
+    started = []
+    stopped = []
+    suspended = []
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+    monkeypatch.setattr(plugin, "_set_preview_suspended",
+                        lambda value: suspended.append(bool(value)))
+    monkeypatch.setattr(plugin, "_start_pause_probe",
+                        lambda: started.append(True))
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: stopped.append(wait))
+
+    # Camera2 pause keeps the session: hide the live layer, do not destroy it.
+    plugin._recording = True
+    plugin._rec_paused = True
+    plugin._on_video_player()
+    assert started == [True]
+    assert suspended == [True]
+
+    # Legacy pause already stopped the preview; the video player branch just
+    # leaves it stopped and still arms the probe.
+    suspended.clear()
+    plugin._recording = False
+    plugin._rec_paused = True
+    plugin._on_video_player()
+    assert started == [True, True]
+    assert suspended == []
+
+    plugin._rec_paused = True
+    fm._LegacyToggleHook(plugin).before_hooked_method(object())
+    assert stopped == [True]          # resume must release the probe first
+
+    class _Cls:
+        def getName(self):
+            return "org.telegram.ui.Components.InstantCameraView"
+
+    class _View:
+        def getClass(self):
+            return _Cls()
+
+    started.clear()
+    plugin._recording = True
+    plugin._rec_paused = False
+    fm._CamHook(plugin).before_hooked_method(_HookParam(args=[3], this=_View()))
+    assert plugin._rec_paused is True
+    assert plugin._recording is False
+    assert started == [True]
 
 
 def test_send_pause_keeps_preview_alive_for_camera2_resume(
@@ -303,33 +410,17 @@ def test_camera_hooks_include_video_playback(plugin):
     assert "_set_preview_suspended(False)" in start
 
 
-def test_prepare_video_never_reencodes_a_live_overlay_circle(plugin, tmp_path,
-                                                             monkeypatch):
-    path = tmp_path / "round.mp4"
-    path.write_bytes(b"0" * 2000)
-    param = _Param([_Info(), str(path)])
-
-    plugin._busy = False
-    plugin._passthrough = False
-    plugin._recording = False
-    plugin._overlay_used = False          # surface was rebuilt after recording
-    plugin._overlay_recorded = True       # but the live overlay was used
-    plugin._entry = None
-
-    calls = []
-    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
-    # Not "ready" on purpose: the old guard fell back to processVideo here.
-    monkeypatch.setattr(plugin, "_overlay_state", lambda: (False, "error"))
-    monkeypatch.setattr(plugin, "_process_video",
-                        lambda *a, **kw: calls.append(kw))
-    monkeypatch.setattr(plugin, "_log", lambda msg: None)
-    monkeypatch.setattr(plugin, "_info", lambda msg: None)
-
-    plugin._on_prepare_video(param)
-
-    assert calls == []
-    assert param.result == "not-called"
-    assert plugin._last_stage == {"instant": 1}
+def test_prepare_video_has_no_live_overlay_skip_branch():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "facemask.py").read_text(
+        encoding="utf-8")
+    body = src[src.index("def _on_prepare_video"):]
+    # The mask is always added by post-processing; a live overlay never wrote
+    # into the recorded file, so there is nothing to skip or protect.
+    assert "_overlay_recorded" not in body
+    assert "_overlay_used" not in body
+    assert "overlay_state" not in body
+    assert 'self._info("Маска уже в видео")' not in body
 
 
 def test_prepare_video_skips_circle_recorded_only_on_forbidden_cameras(plugin,
@@ -344,12 +435,10 @@ def test_prepare_video_skips_circle_recorded_only_on_forbidden_cameras(plugin,
     plugin._recording = False
     plugin._camera_blocked = True
     plugin._allowed_recorded = False
-    plugin._overlay_used = False
     plugin._entry = None
 
     calls = []
     monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
-    monkeypatch.setattr(plugin, "_overlay_state", lambda: (False, ""))
     monkeypatch.setattr(plugin, "_process_video", lambda *a, **kw: calls.append(kw))
     monkeypatch.setattr(plugin, "_log", lambda msg: None)
 

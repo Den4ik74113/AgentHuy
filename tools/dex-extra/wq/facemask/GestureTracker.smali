@@ -6,7 +6,7 @@
 # static fields
 .field private static final FALLBACK_SCORE:F = 0.72f
 
-.field public static final GESTURE_INTERVAL_MS:J = 0x5aL
+.field public static final GESTURE_INTERVAL_MS:J = 0x96L
 
 .field private static final MIN_MODEL_BYTES:J = 0x186a0L
 
@@ -55,18 +55,18 @@
         }
     .end annotation
 
-    .line 54
+    .line 59
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 52
+    .line 57
     const-string v0, ""
 
     iput-object v0, p0, Lwq/facemask/GestureTracker;->lastDiag:Ljava/lang/String;
 
-    .line 55
+    .line 60
     if-eqz p1, :cond_214
 
-    .line 58
+    .line 63
     if-eqz p2, :cond_20c
 
     invoke-virtual {p2}, Ljava/lang/String;->length()I
@@ -75,12 +75,12 @@
 
     if-eqz v0, :cond_20c
 
-    .line 61
+    .line 66
     new-instance v0, Ljava/io/File;
 
     invoke-direct {v0, p2}, Ljava/io/File;-><init>(Ljava/lang/String;)V
 
-    .line 62
+    .line 67
     invoke-virtual {v0}, Ljava/io/File;->isFile()Z
 
     move-result v1
@@ -97,17 +97,17 @@
 
     if-ltz v4, :cond_204
 
-    .line 65
+    .line 70
     const-class v0, Lwq/facemask/GestureTracker;
 
     invoke-virtual {v0}, Ljava/lang/Class;->getClassLoader()Ljava/lang/ClassLoader;
 
     move-result-object v0
 
-    .line 68
+    .line 73
     nop
 
-    .line 67
+    .line 72
     const-string v1, "com.google.mediapipe.tasks.core.BaseOptions"
 
     const/4 v2, 0x1
@@ -116,17 +116,17 @@
 
     move-result-object v1
 
-    .line 70
+    .line 75
     nop
 
-    .line 69
+    .line 74
     const-string v3, "com.google.mediapipe.tasks.core.BaseOptions$Builder"
 
     invoke-static {v3, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v3
 
-    .line 71
+    .line 76
     const/4 v4, 0x0
 
     new-array v5, v4, [Ljava/lang/Class;
@@ -145,7 +145,7 @@
 
     move-result-object v5
 
-    .line 72
+    .line 77
     new-array v7, v2, [Ljava/lang/Class;
 
     const-class v9, Ljava/lang/String;
@@ -158,24 +158,24 @@
 
     move-result-object v7
 
-    .line 73
+    .line 78
     new-array v9, v2, [Ljava/lang/Object;
 
     aput-object p2, v9, v4
 
     invoke-virtual {v7, v5, v9}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 75
+    .line 80
     nop
 
-    .line 74
+    .line 79
     const-string p2, "com.google.mediapipe.tasks.core.Delegate"
 
     invoke-static {p2, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p2
 
-    .line 76
+    .line 81
     const-string v7, "CPU"
 
     invoke-virtual {p2, v7}, Ljava/lang/Class;->getField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -186,7 +186,7 @@
 
     move-result-object v7
 
-    .line 77
+    .line 82
     new-array v9, v2, [Ljava/lang/Class;
 
     aput-object p2, v9, v4
@@ -197,14 +197,14 @@
 
     move-result-object p2
 
-    .line 78
+    .line 83
     new-array v9, v2, [Ljava/lang/Object;
 
     aput-object v7, v9, v4
 
     invoke-virtual {p2, v5, v9}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 79
+    .line 84
     new-array p2, v4, [Ljava/lang/Class;
 
     const-string v7, "build"
@@ -219,33 +219,33 @@
 
     move-result-object p2
 
-    .line 82
+    .line 87
     nop
 
-    .line 83
+    .line 88
     nop
 
-    .line 81
+    .line 86
     const-string v3, "com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer$GestureRecognizerOptions"
 
     invoke-static {v3, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v3
 
-    .line 85
+    .line 90
     nop
 
-    .line 86
+    .line 91
     nop
 
-    .line 84
+    .line 89
     const-string v5, "com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer$GestureRecognizerOptions$Builder"
 
     invoke-static {v5, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v5
 
-    .line 87
+    .line 92
     new-array v9, v4, [Ljava/lang/Class;
 
     invoke-virtual {v3, v6, v9}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -258,7 +258,7 @@
 
     move-result-object v6
 
-    .line 88
+    .line 93
     new-array v9, v2, [Ljava/lang/Class;
 
     aput-object v1, v9, v4
@@ -269,24 +269,24 @@
 
     move-result-object v1
 
-    .line 89
+    .line 94
     new-array v9, v2, [Ljava/lang/Object;
 
     aput-object p2, v9, v4
 
     invoke-virtual {v1, v6, v9}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 91
+    .line 96
     nop
 
-    .line 90
+    .line 95
     const-string p2, "com.google.mediapipe.tasks.vision.core.RunningMode"
 
     invoke-static {p2, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p2
 
-    .line 92
+    .line 97
     const-string v1, "IMAGE"
 
     invoke-virtual {p2, v1}, Ljava/lang/Class;->getField(Ljava/lang/String;)Ljava/lang/reflect/Field;
@@ -297,7 +297,7 @@
 
     move-result-object v1
 
-    .line 93
+    .line 98
     new-array v9, v2, [Ljava/lang/Class;
 
     aput-object p2, v9, v4
@@ -308,14 +308,14 @@
 
     move-result-object p2
 
-    .line 94
+    .line 99
     new-array v9, v2, [Ljava/lang/Object;
 
     aput-object v1, v9, v4
 
     invoke-virtual {p2, v6, v9}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 95
+    .line 100
     new-array p2, v2, [Ljava/lang/Class;
 
     const-class v1, Ljava/lang/Integer;
@@ -328,7 +328,7 @@
 
     move-result-object p2
 
-    .line 96
+    .line 101
     new-array v1, v2, [Ljava/lang/Object;
 
     invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
@@ -339,7 +339,7 @@
 
     invoke-virtual {p2, v6, v1}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 97
+    .line 102
     new-array p2, v2, [Ljava/lang/Class;
 
     const-class v1, Ljava/lang/Float;
@@ -352,7 +352,7 @@
 
     move-result-object p2
 
-    .line 98
+    .line 103
     new-array v1, v2, [Ljava/lang/Object;
 
     const/high16 v9, 0x3f000000    # 0.5f
@@ -365,7 +365,7 @@
 
     invoke-virtual {p2, v6, v1}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 99
+    .line 104
     new-array p2, v2, [Ljava/lang/Class;
 
     const-class v1, Ljava/lang/Float;
@@ -378,7 +378,7 @@
 
     move-result-object p2
 
-    .line 100
+    .line 105
     new-array v1, v2, [Ljava/lang/Object;
 
     invoke-static {v9}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
@@ -389,7 +389,7 @@
 
     invoke-virtual {p2, v6, v1}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 101
+    .line 106
     new-array p2, v2, [Ljava/lang/Class;
 
     const-class v1, Ljava/lang/Float;
@@ -402,7 +402,7 @@
 
     move-result-object p2
 
-    .line 102
+    .line 107
     new-array v1, v2, [Ljava/lang/Object;
 
     invoke-static {v9}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
@@ -413,7 +413,7 @@
 
     invoke-virtual {p2, v6, v1}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    .line 103
+    .line 108
     new-array p2, v4, [Ljava/lang/Class;
 
     invoke-virtual {v5, v7, p2}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -426,39 +426,39 @@
 
     move-result-object p2
 
-    .line 106
+    .line 111
     nop
 
-    .line 107
+    .line 112
     nop
 
-    .line 105
+    .line 110
     const-string v1, "com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer"
 
     invoke-static {v1, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object v1
 
-    .line 108
+    .line 113
     const/4 v5, 0x2
 
     new-array v6, v5, [Ljava/lang/Class;
 
-    .line 109
+    .line 114
     const-class v9, Landroid/content/Context;
 
     aput-object v9, v6, v4
 
     aput-object v3, v6, v2
 
-    .line 108
+    .line 113
     const-string v3, "createFromOptions"
 
     invoke-virtual {v1, v3, v6}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
 
     move-result-object v3
 
-    .line 109
+    .line 114
     new-array v5, v5, [Ljava/lang/Object;
 
     aput-object p1, v5, v4
@@ -469,33 +469,33 @@
 
     move-result-object p1
 
-    .line 108
+    .line 113
     iput-object p1, p0, Lwq/facemask/GestureTracker;->recognizer:Ljava/lang/Object;
 
-    .line 110
+    .line 115
     if-eqz p1, :cond_1fc
 
-    .line 115
+    .line 120
     nop
 
-    .line 114
+    .line 119
     const-string p1, "com.google.mediapipe.framework.image.MPImage"
 
     invoke-static {p1, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p1
 
-    .line 117
+    .line 122
     nop
 
-    .line 116
+    .line 121
     const-string p2, "com.google.mediapipe.framework.image.BitmapImageBuilder"
 
     invoke-static {p2, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p2
 
-    .line 118
+    .line 123
     new-array v3, v2, [Ljava/lang/Class;
 
     const-class v5, Landroid/graphics/Bitmap;
@@ -508,7 +508,7 @@
 
     iput-object v3, p0, Lwq/facemask/GestureTracker;->imageBuilderCtor:Ljava/lang/reflect/Constructor;
 
-    .line 119
+    .line 124
     new-array v3, v4, [Ljava/lang/Class;
 
     invoke-virtual {p2, v7, v3}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
@@ -517,7 +517,7 @@
 
     iput-object p2, p0, Lwq/facemask/GestureTracker;->imageBuild:Ljava/lang/reflect/Method;
 
-    .line 120
+    .line 125
     new-array p2, v2, [Ljava/lang/Class;
 
     aput-object p1, p2, v4
@@ -530,30 +530,30 @@
 
     iput-object p1, p0, Lwq/facemask/GestureTracker;->recognize:Ljava/lang/reflect/Method;
 
-    .line 123
+    .line 128
     nop
 
-    .line 124
+    .line 129
     nop
 
-    .line 122
+    .line 127
     const-string p1, "com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult"
 
     invoke-static {p1, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p1
 
-    .line 126
+    .line 131
     nop
 
-    .line 125
+    .line 130
     const-string p2, "com.google.mediapipe.tasks.components.containers.Category"
 
     invoke-static {p2, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p2
 
-    .line 127
+    .line 132
     const-string v3, "gestures"
 
     new-array v5, v4, [Ljava/lang/Class;
@@ -564,7 +564,7 @@
 
     iput-object v3, p0, Lwq/facemask/GestureTracker;->gesturesMethod:Ljava/lang/reflect/Method;
 
-    .line 128
+    .line 133
     const-string v3, "categoryName"
 
     new-array v5, v4, [Ljava/lang/Class;
@@ -575,7 +575,7 @@
 
     iput-object v3, p0, Lwq/facemask/GestureTracker;->categoryName:Ljava/lang/reflect/Method;
 
-    .line 129
+    .line 134
     const-string v3, "score"
 
     new-array v5, v4, [Ljava/lang/Class;
@@ -586,7 +586,7 @@
 
     iput-object p2, p0, Lwq/facemask/GestureTracker;->categoryScore:Ljava/lang/reflect/Method;
 
-    .line 132
+    .line 137
     const-string p2, "landmarks"
 
     new-array v3, v4, [Ljava/lang/Class;
@@ -597,20 +597,20 @@
 
     iput-object p1, p0, Lwq/facemask/GestureTracker;->landmarksMethod:Ljava/lang/reflect/Method;
 
-    .line 134
+    .line 139
     nop
 
-    .line 135
+    .line 140
     nop
 
-    .line 133
+    .line 138
     const-string p1, "com.google.mediapipe.tasks.components.containers.NormalizedLandmark"
 
     invoke-static {p1, v2, v0}, Ljava/lang/Class;->forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;
 
     move-result-object p1
 
-    .line 136
+    .line 141
     const-string p2, "x"
 
     new-array v0, v4, [Ljava/lang/Class;
@@ -621,7 +621,7 @@
 
     iput-object p2, p0, Lwq/facemask/GestureTracker;->landmarkX:Ljava/lang/reflect/Method;
 
-    .line 137
+    .line 142
     const-string p2, "y"
 
     new-array v0, v4, [Ljava/lang/Class;
@@ -632,7 +632,7 @@
 
     iput-object p1, p0, Lwq/facemask/GestureTracker;->landmarkY:Ljava/lang/reflect/Method;
 
-    .line 138
+    .line 143
     const-string p1, "close"
 
     new-array p2, v4, [Ljava/lang/Class;
@@ -643,13 +643,13 @@
 
     iput-object p1, p0, Lwq/facemask/GestureTracker;->closeMethod:Ljava/lang/reflect/Method;
 
-    .line 139
+    .line 144
     invoke-static {v2}, Lwq/facemask/TrackSignals;->setGestureReady(Z)V
 
-    .line 140
+    .line 145
     return-void
 
-    .line 111
+    .line 116
     :cond_1fc
     new-instance p1, Ljava/lang/IllegalStateException;
 
@@ -659,7 +659,7 @@
 
     throw p1
 
-    .line 63
+    .line 68
     :cond_204
     new-instance p1, Ljava/lang/IllegalStateException;
 
@@ -669,7 +669,7 @@
 
     throw p1
 
-    .line 59
+    .line 64
     :cond_20c
     new-instance p1, Ljava/lang/IllegalStateException;
 
@@ -679,7 +679,7 @@
 
     throw p1
 
-    .line 56
+    .line 61
     :cond_214
     new-instance p1, Ljava/lang/IllegalArgumentException;
 
@@ -691,9 +691,9 @@
 .end method
 
 .method private static classifyHand([F)Ljava/lang/String;
-    .registers 12
+    .registers 15
 
-    .line 294
+    .line 303
     const/4 v0, 0x6
 
     const/16 v1, 0x8
@@ -702,7 +702,7 @@
 
     move-result v0
 
-    .line 295
+    .line 304
     const/16 v2, 0xa
 
     const/16 v3, 0xc
@@ -711,7 +711,7 @@
 
     move-result v2
 
-    .line 296
+    .line 305
     const/16 v4, 0x10
 
     const/16 v5, 0xe
@@ -720,7 +720,7 @@
 
     move-result v4
 
-    .line 297
+    .line 306
     const/16 v5, 0x14
 
     const/16 v6, 0x12
@@ -729,64 +729,77 @@
 
     move-result v5
 
-    .line 298
+    .line 307
     invoke-static {p0}, Lwq/facemask/GestureTracker;->thumbExtended([F)Z
 
     move-result v7
 
-    .line 299
-    const/4 v8, 0x1
+    .line 311
+    const/4 v8, 0x5
 
-    const/4 v9, 0x0
+    const/16 v9, 0x11
 
-    if-nez v0, :cond_2f
+    invoke-static {p0, v8, v9}, Lwq/facemask/GestureTracker;->distance([FII)F
 
-    if-nez v2, :cond_2f
+    move-result v8
 
-    if-nez v4, :cond_2f
+    .line 312
+    const/4 v9, 0x1
 
-    if-nez v5, :cond_2f
-
-    const/4 v10, 0x1
-
-    goto :goto_30
-
-    :cond_2f
     const/4 v10, 0x0
 
-    .line 300
-    :goto_30
-    if-eqz v10, :cond_88
+    if-nez v0, :cond_36
 
-    .line 303
+    if-nez v2, :cond_36
+
+    if-nez v4, :cond_36
+
+    if-nez v5, :cond_36
+
+    const/4 v11, 0x1
+
+    goto :goto_37
+
+    :cond_36
+    const/4 v11, 0x0
+
+    .line 313
+    :goto_37
+    const v12, 0x3f0ccccd    # 0.55f
+
+    const v13, 0x38d1b717    # 1.0E-4f
+
+    if-eqz v11, :cond_8f
+
+    .line 316
     aget v0, p0, v6
 
-    aget v2, p0, v9
+    aget v2, p0, v10
 
     sub-float/2addr v0, v2
 
-    .line 304
+    .line 317
     const/16 v3, 0x13
 
     aget v3, p0, v3
 
-    aget v4, p0, v8
+    aget v4, p0, v9
 
     sub-float/2addr v3, v4
 
-    .line 305
+    .line 318
     aget v1, p0, v1
 
     sub-float/2addr v1, v2
 
-    .line 306
+    .line 319
     const/16 v2, 0x9
 
     aget p0, p0, v2
 
     sub-float/2addr p0, v4
 
-    .line 307
+    .line 320
     mul-float v2, v0, v0
 
     mul-float v4, v3, v3
@@ -801,7 +814,7 @@
 
     double-to-float v2, v4
 
-    .line 308
+    .line 321
     mul-float v4, v1, v1
 
     mul-float v5, p0, p0
@@ -816,20 +829,18 @@
 
     double-to-float v4, v4
 
-    .line 309
-    if-eqz v7, :cond_85
+    .line 322
+    if-eqz v7, :cond_8c
 
-    const v5, 0x38d1b717    # 1.0E-4f
+    cmpl-float v5, v2, v13
 
-    cmpl-float v6, v2, v5
+    if-lez v5, :cond_8c
 
-    if-lez v6, :cond_85
+    cmpl-float v5, v4, v13
 
-    cmpl-float v5, v4, v5
+    if-lez v5, :cond_8c
 
-    if-lez v5, :cond_85
-
-    .line 310
+    .line 323
     mul-float v0, v0, v1
 
     mul-float v3, v3, p0
@@ -840,133 +851,244 @@
 
     div-float/2addr v0, v2
 
-    .line 311
-    const p0, 0x3f0ccccd    # 0.55f
+    .line 324
+    cmpl-float p0, v0, v12
 
-    cmpl-float p0, v0, p0
+    if-lez p0, :cond_82
 
-    if-lez p0, :cond_7b
-
-    .line 312
+    .line 325
     const-string p0, "Thumb_Up"
 
     return-object p0
 
-    .line 314
-    :cond_7b
+    .line 327
+    :cond_82
     const p0, -0x40f33333    # -0.55f
 
     cmpg-float p0, v0, p0
 
-    if-gez p0, :cond_85
+    if-gez p0, :cond_8c
 
-    .line 315
+    .line 328
     const-string p0, "Thumb_Down"
 
     return-object p0
 
-    .line 318
-    :cond_85
+    .line 331
+    :cond_8c
     const-string p0, "Closed_Fist"
 
     return-object p0
 
-    .line 320
-    :cond_88
-    if-eqz v0, :cond_93
+    .line 336
+    :cond_8f
+    const/4 v6, 0x4
 
-    if-eqz v2, :cond_93
+    if-eqz v2, :cond_aa
 
-    if-eqz v4, :cond_93
+    if-eqz v4, :cond_aa
 
-    if-eqz v5, :cond_93
+    if-eqz v5, :cond_aa
 
-    .line 321
+    cmpl-float v9, v8, v13
+
+    if-lez v9, :cond_aa
+
+    .line 337
+    invoke-static {p0, v6, v1}, Lwq/facemask/GestureTracker;->distance([FII)F
+
+    move-result v9
+
+    const v10, 0x3ee66666    # 0.45f
+
+    mul-float v10, v10, v8
+
+    cmpg-float v9, v9, v10
+
+    if-gez v9, :cond_aa
+
+    .line 338
+    const-string p0, "OK"
+
+    return-object p0
+
+    .line 340
+    :cond_aa
+    if-eqz v0, :cond_b5
+
+    if-eqz v2, :cond_b5
+
+    if-eqz v4, :cond_b5
+
+    if-eqz v5, :cond_b5
+
+    .line 341
     const-string p0, "Open_Palm"
 
     return-object p0
 
-    .line 323
-    :cond_93
-    if-eqz v7, :cond_a0
+    .line 345
+    :cond_b5
+    if-eqz v2, :cond_c0
 
-    if-eqz v0, :cond_a0
+    if-nez v0, :cond_c0
 
-    if-eqz v5, :cond_a0
+    if-nez v4, :cond_c0
 
-    if-nez v2, :cond_a0
+    if-nez v5, :cond_c0
 
-    if-nez v4, :cond_a0
+    .line 346
+    const-string p0, "Middle_Finger"
 
-    .line 324
+    return-object p0
+
+    .line 350
+    :cond_c0
+    if-eqz v7, :cond_cd
+
+    if-eqz v0, :cond_cd
+
+    if-eqz v5, :cond_cd
+
+    if-nez v2, :cond_cd
+
+    if-nez v4, :cond_cd
+
+    .line 351
     const-string p0, "ILoveYou"
 
     return-object p0
 
-    .line 326
-    :cond_a0
+    .line 354
+    :cond_cd
+    if-eqz v0, :cond_d8
+
+    if-eqz v5, :cond_d8
+
+    if-nez v2, :cond_d8
+
+    if-nez v4, :cond_d8
+
+    .line 355
+    const-string p0, "Rock_On"
+
+    return-object p0
+
+    .line 358
+    :cond_d8
+    if-eqz v7, :cond_e5
+
+    if-eqz v5, :cond_e5
+
+    if-nez v0, :cond_e5
+
+    if-nez v2, :cond_e5
+
+    if-nez v4, :cond_e5
+
+    .line 359
+    const-string p0, "Shaka"
+
+    return-object p0
+
+    .line 363
+    :cond_e5
+    if-eqz v7, :cond_fc
+
+    if-eqz v0, :cond_fc
+
+    if-nez v2, :cond_fc
+
+    if-nez v4, :cond_fc
+
+    if-nez v5, :cond_fc
+
+    .line 364
+    invoke-static {p0, v6, v1}, Lwq/facemask/GestureTracker;->distance([FII)F
+
+    move-result v6
+
+    mul-float v12, v12, v8
+
+    cmpl-float v6, v6, v12
+
+    if-lez v6, :cond_fc
+
+    .line 365
+    const-string p0, "Pistol"
+
+    return-object p0
+
+    .line 368
+    :cond_fc
+    if-eqz v0, :cond_107
+
+    if-eqz v2, :cond_107
+
+    if-eqz v4, :cond_107
+
+    if-nez v5, :cond_107
+
+    .line 369
+    const-string p0, "Three_Fingers"
+
+    return-object p0
+
+    .line 371
+    :cond_107
     const-string v6, ""
 
-    if-eqz v0, :cond_c1
+    if-eqz v0, :cond_121
 
-    if-eqz v2, :cond_c1
+    if-eqz v2, :cond_121
 
-    if-nez v4, :cond_c1
+    if-nez v4, :cond_121
 
-    if-nez v5, :cond_c1
+    if-nez v5, :cond_121
 
-    .line 327
+    .line 372
     invoke-static {p0, v1, v3}, Lwq/facemask/GestureTracker;->distance([FII)F
-
-    move-result v0
-
-    .line 328
-    const/4 v1, 0x5
-
-    const/16 v2, 0x11
-
-    invoke-static {p0, v1, v2}, Lwq/facemask/GestureTracker;->distance([FII)F
 
     move-result p0
 
-    .line 329
-    const v1, 0x3eb33333    # 0.35f
+    .line 373
+    const v0, 0x3eb33333    # 0.35f
 
-    mul-float p0, p0, v1
+    mul-float v8, v8, v0
 
-    cmpl-float p0, v0, p0
+    cmpl-float p0, p0, v8
 
-    if-lez p0, :cond_c0
+    if-lez p0, :cond_120
 
     const-string v6, "Victory"
 
-    :cond_c0
+    :cond_120
     return-object v6
 
-    .line 331
-    :cond_c1
-    if-eqz v0, :cond_cc
+    .line 375
+    :cond_121
+    if-eqz v0, :cond_12c
 
-    if-nez v2, :cond_cc
+    if-nez v2, :cond_12c
 
-    if-nez v4, :cond_cc
+    if-nez v4, :cond_12c
 
-    if-nez v5, :cond_cc
+    if-nez v5, :cond_12c
 
-    .line 332
+    .line 376
     const-string p0, "Pointing_Up"
 
     return-object p0
 
-    .line 334
-    :cond_cc
+    .line 378
+    :cond_12c
     return-object v6
 .end method
 
 .method private static distance([FII)F
     .registers 5
 
-    .line 346
+    .line 400
     mul-int/lit8 p1, p1, 0x2
 
     aget v0, p0, p1
@@ -977,7 +1099,7 @@
 
     sub-float/2addr v0, v1
 
-    .line 347
+    .line 401
     add-int/lit8 p1, p1, 0x1
 
     aget p1, p0, p1
@@ -988,7 +1110,7 @@
 
     sub-float/2addr p1, p0
 
-    .line 348
+    .line 402
     mul-float v0, v0, v0
 
     mul-float p1, p1, p1
@@ -1009,7 +1131,7 @@
 .method private static extended([FII)Z
     .registers 4
 
-    .line 338
+    .line 392
     const/4 v0, 0x0
 
     invoke-static {p0, p1, v0}, Lwq/facemask/GestureTracker;->distance([FII)F
@@ -1036,10 +1158,78 @@
     return v0
 .end method
 
+.method private static isCustomGesture(Ljava/lang/String;)Z
+    .registers 2
+
+    .line 383
+    const-string v0, "Middle_Finger"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_32
+
+    .line 384
+    const-string v0, "Rock_On"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_32
+
+    .line 385
+    const-string v0, "Shaka"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_32
+
+    .line 386
+    const-string v0, "OK"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_32
+
+    .line 387
+    const-string v0, "Pistol"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_32
+
+    .line 388
+    const-string v0, "Three_Fingers"
+
+    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result p0
+
+    if-nez p0, :cond_32
+
+    .line 383
+    const/4 p0, 0x0
+
+    return p0
+
+    :cond_32
+    const/4 p0, 0x1
+
+    return p0
+.end method
+
 .method private readHand(Ljava/lang/Object;)[F
     .registers 11
 
-    .line 253
+    .line 262
     const/4 v0, 0x0
 
     :try_start_1
@@ -1053,19 +1243,19 @@
 
     move-result-object p1
 
-    .line 254
+    .line 263
     instance-of v1, p1, Ljava/util/List;
 
     if-nez v1, :cond_f
 
-    .line 255
+    .line 264
     return-object v0
 
-    .line 257
+    .line 266
     :cond_f
     check-cast p1, Ljava/util/List;
 
-    .line 258
+    .line 267
     invoke-interface {p1}, Ljava/util/List;->isEmpty()Z
 
     move-result v1
@@ -1082,7 +1272,7 @@
 
     goto :goto_6f
 
-    .line 261
+    .line 270
     :cond_20
     invoke-interface {p1, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
@@ -1090,7 +1280,7 @@
 
     check-cast p1, Ljava/util/List;
 
-    .line 262
+    .line 271
     invoke-interface {p1}, Ljava/util/List;->size()I
 
     move-result v1
@@ -1099,37 +1289,37 @@
 
     if-ge v1, v3, :cond_2f
 
-    .line 263
+    .line 272
     return-object v0
 
-    .line 265
+    .line 274
     :cond_2f
     const/16 v1, 0x2a
 
     new-array v1, v1, [F
 
-    .line 266
+    .line 275
     const/4 v4, 0x0
 
     :goto_34
     if-lt v4, v3, :cond_37
 
-    .line 279
+    .line 288
     return-object v1
 
-    .line 267
+    .line 276
     :cond_37
     invoke-interface {p1, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v5
 
-    .line 268
+    .line 277
     if-nez v5, :cond_3e
 
-    .line 269
+    .line 278
     return-object v0
 
-    .line 271
+    .line 280
     :cond_3e
     iget-object v6, p0, Lwq/facemask/GestureTracker;->landmarkX:Ljava/lang/reflect/Method;
 
@@ -1139,7 +1329,7 @@
 
     move-result-object v6
 
-    .line 272
+    .line 281
     iget-object v7, p0, Lwq/facemask/GestureTracker;->landmarkY:Ljava/lang/reflect/Method;
 
     new-array v8, v2, [Ljava/lang/Object;
@@ -1148,7 +1338,7 @@
 
     move-result-object v5
 
-    .line 273
+    .line 282
     instance-of v7, v6, Ljava/lang/Number;
 
     if-eqz v7, :cond_6e
@@ -1159,7 +1349,7 @@
 
     goto :goto_6e
 
-    .line 276
+    .line 285
     :cond_57
     mul-int/lit8 v7, v4, 0x2
 
@@ -1171,7 +1361,7 @@
 
     aput v6, v1, v7
 
-    .line 277
+    .line 286
     add-int/lit8 v7, v7, 0x1
 
     check-cast v5, Ljava/lang/Number;
@@ -1184,40 +1374,40 @@
     :try_end_6b
     .catchall {:try_start_1 .. :try_end_6b} :catchall_70
 
-    .line 266
+    .line 275
     add-int/lit8 v4, v4, 0x1
 
     goto :goto_34
 
-    .line 274
+    .line 283
     :cond_6e
     :goto_6e
     return-object v0
 
-    .line 259
+    .line 268
     :cond_6f
     :goto_6f
     return-object v0
 
-    .line 280
+    .line 289
     :catchall_70
     move-exception p1
 
-    .line 281
+    .line 290
     const-string v1, "facemask-gesture"
 
     const-string v2, "landmarks"
 
     invoke-static {v1, v2, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 282
+    .line 291
     return-object v0
 .end method
 
 .method private static thumbExtended([F)Z
     .registers 4
 
-    .line 342
+    .line 396
     const/4 v0, 0x4
 
     const/16 v1, 0x11
@@ -1255,7 +1445,7 @@
 .method public close()V
     .registers 4
 
-    .line 354
+    .line 408
     :try_start_0
     iget-object v0, p0, Lwq/facemask/GestureTracker;->closeMethod:Ljava/lang/reflect/Method;
 
@@ -1271,26 +1461,26 @@
 
     goto :goto_c
 
-    .line 355
+    .line 409
     :catchall_b
     move-exception v0
 
     :goto_c
     nop
 
-    .line 357
+    .line 411
     return-void
 .end method
 
 .method public detect(Landroid/graphics/Bitmap;J)Ljava/lang/String;
     .registers 15
 
-    .line 149
+    .line 154
     const-string p2, "gesture: "
 
     const-string p3, ""
 
-    if-eqz p1, :cond_183
+    if-eqz p1, :cond_189
 
     invoke-virtual {p1}, Landroid/graphics/Bitmap;->isRecycled()Z
 
@@ -1298,9 +1488,9 @@
 
     if-eqz v0, :cond_e
 
-    goto/16 :goto_183
+    goto/16 :goto_189
 
-    .line 163
+    .line 168
     :cond_e
     :try_start_e
     iget-object v0, p0, Lwq/facemask/GestureTracker;->imageBuilderCtor:Ljava/lang/reflect/Constructor;
@@ -1317,7 +1507,7 @@
 
     move-result-object p1
 
-    .line 164
+    .line 169
     iget-object v0, p0, Lwq/facemask/GestureTracker;->imageBuild:Ljava/lang/reflect/Method;
 
     new-array v2, v3, [Ljava/lang/Object;
@@ -1326,7 +1516,7 @@
 
     move-result-object p1
 
-    .line 165
+    .line 170
     iget-object v0, p0, Lwq/facemask/GestureTracker;->recognize:Ljava/lang/reflect/Method;
 
     iget-object v2, p0, Lwq/facemask/GestureTracker;->recognizer:Ljava/lang/Object;
@@ -1339,32 +1529,32 @@
 
     move-result-object p1
 
-    .line 166
-    nop
-
-    .line 167
-    nop
-
-    .line 168
-    nop
-
-    .line 169
-    nop
-
-    .line 170
-    nop
-
     .line 171
+    nop
+
+    .line 172
+    nop
+
+    .line 173
+    nop
+
+    .line 174
+    nop
+
+    .line 175
+    nop
+
+    .line 176
     const/4 v0, 0x0
 
     if-eqz p1, :cond_ba
 
-    .line 172
+    .line 177
     invoke-direct {p0, p1}, Lwq/facemask/GestureTracker;->readHand(Ljava/lang/Object;)[F
 
     move-result-object v2
 
-    .line 173
+    .line 178
     iget-object v4, p0, Lwq/facemask/GestureTracker;->gesturesMethod:Ljava/lang/reflect/Method;
 
     new-array v5, v3, [Ljava/lang/Object;
@@ -1373,15 +1563,15 @@
 
     move-result-object p1
 
-    .line 174
+    .line 179
     instance-of v4, p1, Ljava/util/List;
 
     if-eqz v4, :cond_b6
 
-    .line 175
+    .line 180
     check-cast p1, Ljava/util/List;
 
-    .line 176
+    .line 181
     invoke-interface {p1}, Ljava/util/List;->isEmpty()Z
 
     move-result v4
@@ -1396,14 +1586,14 @@
 
     if-eqz v4, :cond_b6
 
-    .line 177
+    .line 182
     invoke-interface {p1, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object p1
 
     check-cast p1, Ljava/util/List;
 
-    .line 178
+    .line 183
     invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
 
     move-result-object p1
@@ -1429,13 +1619,13 @@
 
     move-result-object v7
 
-    .line 179
+    .line 184
     if-nez v7, :cond_71
 
-    .line 180
+    .line 185
     goto :goto_63
 
-    .line 182
+    .line 187
     :cond_71
     iget-object v8, p0, Lwq/facemask/GestureTracker;->categoryName:Ljava/lang/reflect/Method;
 
@@ -1445,7 +1635,7 @@
 
     move-result-object v8
 
-    .line 183
+    .line 188
     iget-object v9, p0, Lwq/facemask/GestureTracker;->categoryScore:Ljava/lang/reflect/Method;
 
     new-array v10, v3, [Ljava/lang/Object;
@@ -1454,7 +1644,7 @@
 
     move-result-object v7
 
-    .line 184
+    .line 189
     instance-of v9, v8, Ljava/lang/String;
 
     if-eqz v9, :cond_63
@@ -1463,21 +1653,21 @@
 
     if-nez v9, :cond_8a
 
-    .line 185
+    .line 190
     goto :goto_63
 
-    .line 187
+    .line 192
     :cond_8a
     check-cast v8, Ljava/lang/String;
 
-    .line 188
+    .line 193
     check-cast v7, Ljava/lang/Number;
 
     invoke-virtual {v7}, Ljava/lang/Number;->floatValue()F
 
     move-result v7
 
-    .line 192
+    .line 197
     invoke-virtual {v8}, Ljava/lang/String;->length()I
 
     move-result v9
@@ -1488,15 +1678,15 @@
 
     if-lez v9, :cond_9f
 
-    .line 193
+    .line 198
     nop
 
-    .line 194
+    .line 199
     move v4, v7
 
     move-object v6, v8
 
-    .line 196
+    .line 201
     :cond_9f
     invoke-virtual {v8}, Ljava/lang/String;->length()I
 
@@ -1512,26 +1702,26 @@
 
     if-eqz v9, :cond_ae
 
-    .line 197
+    .line 202
     goto :goto_63
 
-    .line 199
+    .line 204
     :cond_ae
     cmpl-float v9, v7, v0
 
     if-lez v9, :cond_63
 
-    .line 200
+    .line 205
     nop
 
-    .line 201
+    .line 206
     move v0, v7
 
     move-object v5, v8
 
     goto :goto_63
 
-    .line 207
+    .line 212
     :cond_b6
     move-object v5, p3
 
@@ -1541,7 +1731,7 @@
 
     goto :goto_be
 
-    .line 171
+    .line 176
     :cond_ba
     const/4 v2, 0x0
 
@@ -1551,21 +1741,21 @@
 
     const/4 v4, 0x0
 
-    .line 207
+    .line 212
     :goto_be
     if-eqz v2, :cond_c4
 
-    .line 208
+    .line 213
     invoke-static {v2}, Lwq/facemask/TrackSignals;->publishHand([F)V
 
-    .line 209
+    .line 214
     goto :goto_c7
 
-    .line 210
+    .line 215
     :cond_c4
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 212
+    .line 217
     :goto_c7
     if-nez v2, :cond_cb
 
@@ -1578,92 +1768,99 @@
 
     move-result-object p1
 
-    .line 216
+    .line 224
     :goto_cf
     invoke-virtual {p1}, Ljava/lang/String;->length()I
 
     move-result v7
 
-    if-lez v7, :cond_e9
+    if-lez v7, :cond_ef
 
-    .line 217
+    .line 225
+    invoke-static {p1}, Lwq/facemask/GestureTracker;->isCustomGesture(Ljava/lang/String;)Z
+
+    move-result v7
+
+    if-nez v7, :cond_ed
+
+    .line 226
     invoke-virtual {v5}, Ljava/lang/String;->length()I
 
     move-result v7
 
-    if-eqz v7, :cond_e7
+    if-eqz v7, :cond_ed
 
-    .line 218
+    .line 227
     const/high16 v7, 0x3f000000    # 0.5f
 
     cmpg-float v7, v0, v7
 
-    if-ltz v7, :cond_e7
+    if-ltz v7, :cond_ed
 
-    .line 219
+    .line 228
     invoke-virtual {p1, v5}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v7
 
-    if-eqz v7, :cond_e9
+    if-eqz v7, :cond_ef
 
-    .line 216
-    :cond_e7
+    .line 224
+    :cond_ed
     const/4 v7, 0x1
 
-    goto :goto_ea
+    goto :goto_f0
 
-    :cond_e9
+    :cond_ef
     const/4 v7, 0x0
 
-    .line 220
-    :goto_ea
-    if-eqz v7, :cond_fc
+    .line 229
+    :goto_f0
+    if-eqz v7, :cond_102
 
-    .line 221
+    .line 230
     nop
 
-    .line 223
+    .line 232
     const v5, 0x3f3851ec    # 0.72f
 
     cmpg-float v7, v0, v5
 
-    if-gez v7, :cond_f7
+    if-gez v7, :cond_fd
 
-    .line 224
+    .line 233
     const v0, 0x3f3851ec    # 0.72f
 
-    .line 226
-    :cond_f7
+    .line 235
+    :cond_fd
     invoke-static {p1, v0}, Lwq/facemask/TrackSignals;->publishGesture(Ljava/lang/String;F)V
 
-    .line 227
+    .line 236
     move-object v5, p1
 
-    goto :goto_109
+    goto :goto_10f
 
-    :cond_fc
+    :cond_102
     invoke-virtual {v5}, Ljava/lang/String;->length()I
 
     move-result p1
 
-    if-nez p1, :cond_106
+    if-nez p1, :cond_10c
 
-    .line 228
+    .line 237
     invoke-static {}, Lwq/facemask/TrackSignals;->clearGesture()V
 
-    .line 229
-    goto :goto_109
+    .line 238
+    goto :goto_10f
 
-    .line 230
-    :cond_106
+    .line 239
+    :cond_10c
     invoke-static {v5, v0}, Lwq/facemask/TrackSignals;->publishGesture(Ljava/lang/String;F)V
 
-    .line 234
-    :goto_109
+    .line 243
+    :goto_10f
     invoke-static {v6, v4}, Lwq/facemask/TrackSignals;->publishGestureRaw(Ljava/lang/String;F)V
 
-    .line 235
+    .line 244
     new-instance p1, Ljava/lang/StringBuilder;
 
     const-string v0, "raw="
@@ -1684,21 +1881,21 @@
 
     move-result-object p1
 
-    .line 236
+    .line 245
     const-string v0, " hand="
 
     invoke-virtual {p1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p1
 
-    if-eqz v2, :cond_12a
+    if-eqz v2, :cond_130
 
-    goto :goto_12b
+    goto :goto_131
 
-    :cond_12a
+    :cond_130
     const/4 v1, 0x0
 
-    :goto_12b
+    :goto_131
     invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
 
     move-result-object p1
@@ -1713,24 +1910,24 @@
 
     move-result-object p1
 
-    .line 235
+    .line 244
     invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object p1
 
-    .line 237
+    .line 246
     iget-object v0, p0, Lwq/facemask/GestureTracker;->lastDiag:Ljava/lang/String;
 
     invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 
     move-result v0
 
-    if-nez v0, :cond_157
+    if-nez v0, :cond_15d
 
-    .line 238
+    .line 247
     iput-object p1, p0, Lwq/facemask/GestureTracker;->lastDiag:Ljava/lang/String;
 
-    .line 239
+    .line 248
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -1744,25 +1941,25 @@
     move-result-object p1
 
     invoke-static {p1}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-    :try_end_157
-    .catchall {:try_start_e .. :try_end_157} :catchall_158
+    :try_end_15d
+    .catchall {:try_start_e .. :try_end_15d} :catchall_15e
 
-    .line 241
-    :cond_157
+    .line 250
+    :cond_15d
     return-object v5
 
-    .line 242
-    :catchall_158
+    .line 251
+    :catchall_15e
     move-exception p1
 
-    .line 243
+    .line 252
     const-string v0, "facemask-gesture"
 
     const-string v1, "recognize"
 
     invoke-static {v0, v1, p1}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 244
+    .line 253
     new-instance v0, Ljava/lang/StringBuilder;
 
     const-string v1, "gesture "
@@ -1779,7 +1976,7 @@
 
     invoke-static {v0}, Lwq/facemask/TrackSignals;->setGestureError(Ljava/lang/String;)V
 
-    .line 245
+    .line 254
     new-instance v0, Ljava/lang/StringBuilder;
 
     invoke-direct {v0, p2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
@@ -1794,17 +1991,17 @@
 
     invoke-static {p1}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
-    .line 246
+    .line 255
     return-object p3
 
-    .line 150
-    :cond_183
-    :goto_183
+    .line 155
+    :cond_189
+    :goto_189
     invoke-static {}, Lwq/facemask/TrackSignals;->clearGesture()V
 
-    .line 151
+    .line 156
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 152
+    .line 157
     return-object p3
 .end method

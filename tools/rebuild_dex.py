@@ -8,7 +8,7 @@ What it does:
   1. extracts DEX_B64 from facemask.py;
   2. disassembles it with baksmali;
   3. merges the helper classes from tools/dex-extra (LivePreview,
-     EncoderMaskOverlay, MaskPose, AudioSync, SettingsPreview, LandmarkTrace)
+     PauseGestureProbe, MaskPose, AudioSync, SettingsPreview, LandmarkTrace)
      that are compiled from tools/java;
   4. wires the single MediaPipe CPU FaceLandmarker backend and exposes the
      normalized landmarks for the debug trace;
@@ -38,13 +38,13 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# Maintenance rebuild of 1.12.2 / dex 2.19.  The 1.12.2 bump was applied in
-# the previous rebuild; version strings stay equal so only the dex blob and
-# guards are refreshed.
-OLD_VERSION = "1.12.2"
-NEW_VERSION = "1.12.2"
-OLD_DEX_VERSION = "2.19"
-NEW_DEX_VERSION = "2.19"
+# Maintenance rebuild of 1.13.0 / dex 2.20.  The version bump was applied in
+# the previous rebuild; only the dex blob and guards are refreshed after the
+# stale LivePreview$Show class was dropped.
+OLD_VERSION = "1.13.0"
+NEW_VERSION = "1.13.0"
+OLD_DEX_VERSION = "2.20"
+NEW_DEX_VERSION = "2.20"
 
 
 def fail(msg):
@@ -501,7 +501,7 @@ def update_test_blobs(text, raw):
     )
     new = (
         '    assert fm.__version__ == "%s"\n'
-        '    assert fm.DEX_VERSION == "%s"  # dex: single MediaPipe Landmarker + preview poses'
+        '    assert fm.DEX_VERSION == "%s"  # dex: single MediaPipe Landmarker + post-processing mask'
         % (NEW_VERSION, NEW_DEX_VERSION)
     )
     text, count = pattern.subn(lambda m: new, text, count=1)
@@ -544,7 +544,7 @@ def main():
     # sources no longer provide.  Leaving them in the assembled dex would keep
     # dead versions of the old hybrid backend and capture overlay alive.
     for pattern in ("AsyncBackend*.smali", "LivePreview$Detach.smali",
-                    "LivePreview$Worker$2.smali",
+                    "LivePreview$Worker$2.smali", "LivePreview$Show.smali",
                     "MpFastBackend*.smali", "EncoderMaskOverlay$Capture.smali"):
         for stale in (smali_dir / "wq" / "facemask").glob(pattern):
             stale.unlink()

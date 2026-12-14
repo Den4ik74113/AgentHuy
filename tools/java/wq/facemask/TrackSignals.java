@@ -28,19 +28,28 @@ public final class TrackSignals {
     private static final String[] KEYS = {
             "smileL", "smileR", "frownL", "frownR",
             "browDownL", "browDownR", "browInnerUp",
-            "jawOpen", "eyeWideL", "eyeWideR",
-            "blinkL", "blinkR", "pucker",
-            "sneerL", "sneerR", "cheekL", "cheekR",
-            "stretchL", "stretchR", "mouthClose",
+            "jawOpen", "jawLeft", "jawRight",
+            "eyeWideL", "eyeWideR", "eyeSquintL", "eyeSquintR",
+            "blinkL", "blinkR", "pucker", "mouthFunnel",
+            "sneerL", "sneerR", "cheekL", "cheekR", "cheekPuff",
+            "stretchL", "stretchR", "upperUpL", "upperUpR",
+            "dimpleL", "dimpleR", "shrugUpper", "shrugLower",
+            "rollLower", "rollUpper", "tongueOut", "mouthClose",
     };
 
     private static final String[] SOURCES = {
             "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft", "mouthFrownRight",
             "browDownLeft", "browDownRight", "browInnerUp",
-            "jawOpen", "eyeWideLeft", "eyeWideRight",
-            "eyeBlinkLeft", "eyeBlinkRight", "mouthPucker",
+            "jawOpen", "jawLeft", "jawRight",
+            "eyeWideLeft", "eyeWideRight", "eyeSquintLeft", "eyeSquintRight",
+            "eyeBlinkLeft", "eyeBlinkRight", "mouthPucker", "mouthFunnel",
             "noseSneerLeft", "noseSneerRight", "cheekSquintLeft", "cheekSquintRight",
-            "mouthStretchLeft", "mouthStretchRight", "mouthClose",
+            "cheekPuff",
+            "mouthStretchLeft", "mouthStretchRight",
+            "mouthUpperUpLeft", "mouthUpperUpRight",
+            "mouthDimpleLeft", "mouthDimpleRight",
+            "mouthShrugUpper", "mouthShrugLower",
+            "mouthRollLower", "mouthRollUpper", "tongueOut", "mouthClose",
     };
 
     private static final Map<String, Integer> INDEX = new HashMap<String, Integer>();

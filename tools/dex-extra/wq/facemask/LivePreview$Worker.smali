@@ -25,7 +25,7 @@
 .method private constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 655
+    .line 735
     iput-object p1, p0, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -36,7 +36,7 @@
 .method synthetic constructor <init>(Lwq/facemask/LivePreview;Lwq/facemask/LivePreview$Worker;)V
     .registers 3
 
-    .line 655
+    .line 735
     invoke-direct {p0, p1}, Lwq/facemask/LivePreview$Worker;-><init>(Lwq/facemask/LivePreview;)V
 
     return-void
@@ -45,9 +45,9 @@
 
 # virtual methods
 .method public run()V
-    .registers 45
+    .registers 37
 
-    .line 658
+    .line 738
     move-object/from16 v1, p0
 
     const-string v2, "ms"
@@ -62,21 +62,21 @@
 
     invoke-static {v0}, Landroid/os/Process;->setThreadPriority(I)V
 
-    .line 659
+    .line 739
     nop
 
-    .line 660
+    .line 740
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v0
 
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v6
 
@@ -84,35 +84,35 @@
 
     new-array v14, v0, [I
 
-    .line 661
+    .line 741
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v15
 
-    .line 662
+    .line 742
     nop
 
-    .line 663
+    .line 743
     nop
 
-    .line 664
+    .line 744
     nop
 
-    .line 665
+    .line 745
     nop
 
-    .line 666
+    .line 746
     nop
 
-    .line 668
+    .line 748
     :try_start_28
     invoke-static {}, Lwq/facemask/Entry;->ensureLoader()V
 
-    .line 669
+    .line 749
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->config:Ljava/lang/String;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$6(Lwq/facemask/LivePreview;)Ljava/lang/String;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$15(Lwq/facemask/LivePreview;)Ljava/lang/String;
 
     move-result-object v0
 
@@ -120,21 +120,21 @@
 
     move-result-object v0
 
-    .line 673
+    .line 753
     iput-object v3, v0, Lwq/facemask/Config;->detector:Ljava/lang/String;
 
-    .line 674
+    .line 754
     new-instance v6, Lwq/facemask/MaskEngine;
 
     invoke-direct {v6, v0}, Lwq/facemask/MaskEngine;-><init>(Lwq/facemask/Config;)V
     :try_end_3c
-    .catchall {:try_start_28 .. :try_end_3c} :catchall_45f
+    .catchall {:try_start_28 .. :try_end_3c} :catchall_3e4
 
-    .line 675
+    .line 755
     :try_start_3c
     iget-object v0, v6, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;
     :try_end_3e
-    .catchall {:try_start_3c .. :try_end_3e} :catchall_459
+    .catchall {:try_start_3c .. :try_end_3e} :catchall_3de
 
     if-eqz v0, :cond_58
 
@@ -149,7 +149,7 @@
 
     goto :goto_58
 
-    .line 676
+    .line 756
     :cond_49
     new-instance v0, Ljava/lang/IllegalStateException;
 
@@ -161,7 +161,7 @@
     :try_end_51
     .catchall {:try_start_40 .. :try_end_51} :catchall_51
 
-    .line 821
+    .line 897
     :catchall_51
     move-exception v0
 
@@ -173,27 +173,27 @@
 
     const/4 v9, 0x0
 
-    goto/16 :goto_464
+    goto/16 :goto_3e9
 
-    .line 678
+    .line 758
     :cond_58
     :goto_58
     :try_start_58
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$3(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
+    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
 
-    .line 679
+    .line 759
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->configVersion:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$7(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$16(Lwq/facemask/LivePreview;)I
 
     move-result v0
     :try_end_63
-    .catchall {:try_start_58 .. :try_end_63} :catchall_459
+    .catchall {:try_start_58 .. :try_end_63} :catchall_3de
 
-    .line 680
+    .line 760
     const-wide/16 v7, 0x0
 
     move-wide/from16 v17, v7
@@ -207,28 +207,28 @@
     iget-object v11, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
-    invoke-static {v11}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;)Z
+    invoke-static {v11}, Lwq/facemask/LivePreview;->access$6(Lwq/facemask/LivePreview;)Z
 
     move-result v11
     :try_end_6f
-    .catchall {:try_start_69 .. :try_end_6f} :catchall_454
+    .catchall {:try_start_69 .. :try_end_6f} :catchall_3d9
 
     if-nez v11, :cond_76
 
-    .line 821
+    .line 897
     move-object/from16 v30, v4
 
     const/4 v7, 0x0
 
-    goto/16 :goto_424
+    goto/16 :goto_3aa
 
-    .line 683
+    .line 763
     :cond_76
     :try_start_76
     iget-object v11, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->queue:Ljava/util/concurrent/ArrayBlockingQueue;
-    invoke-static {v11}, Lwq/facemask/LivePreview;->access$9(Lwq/facemask/LivePreview;)Ljava/util/concurrent/ArrayBlockingQueue;
+    invoke-static {v11}, Lwq/facemask/LivePreview;->access$17(Lwq/facemask/LivePreview;)Ljava/util/concurrent/ArrayBlockingQueue;
 
     move-result-object v11
 
@@ -246,72 +246,72 @@
 
     check-cast v14, Lwq/facemask/LivePreview$Frame;
     :try_end_89
-    .catch Ljava/lang/InterruptedException; {:try_start_76 .. :try_end_89} :catch_41f
-    .catchall {:try_start_76 .. :try_end_89} :catchall_41b
+    .catch Ljava/lang/InterruptedException; {:try_start_76 .. :try_end_89} :catch_3a5
+    .catchall {:try_start_76 .. :try_end_89} :catchall_3a1
 
-    .line 684
+    .line 764
     nop
 
-    .line 687
+    .line 767
     if-nez v14, :cond_8f
 
-    .line 688
+    .line 768
     move-object/from16 v14, v21
 
     goto :goto_69
 
-    .line 690
+    .line 770
     :cond_8f
     :try_start_8f
     iget-object v11, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
-    invoke-static {v11}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;)Z
+    invoke-static {v11}, Lwq/facemask/LivePreview;->access$6(Lwq/facemask/LivePreview;)Z
 
     move-result v11
 
     if-nez v11, :cond_9c
 
-    .line 691
+    .line 771
     move-object/from16 v30, v4
 
     const/4 v7, 0x0
 
-    goto/16 :goto_424
+    goto/16 :goto_3aa
 
-    .line 696
+    .line 776
     :cond_9c
     iget-object v11, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->configVersion:I
-    invoke-static {v11}, Lwq/facemask/LivePreview;->access$7(Lwq/facemask/LivePreview;)I
+    invoke-static {v11}, Lwq/facemask/LivePreview;->access$16(Lwq/facemask/LivePreview;)I
 
     move-result v11
     :try_end_a2
-    .catchall {:try_start_8f .. :try_end_a2} :catchall_41b
+    .catchall {:try_start_8f .. :try_end_a2} :catchall_3a1
 
     if-eq v11, v0, :cond_10e
 
-    .line 697
+    .line 777
     :try_start_a4
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->configVersion:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$7(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$16(Lwq/facemask/LivePreview;)I
 
     move-result v11
     :try_end_aa
     .catchall {:try_start_a4 .. :try_end_aa} :catchall_108
 
-    .line 698
+    .line 778
     nop
 
-    .line 700
+    .line 780
     :try_start_ab
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->config:Ljava/lang/String;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$6(Lwq/facemask/LivePreview;)Ljava/lang/String;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$15(Lwq/facemask/LivePreview;)Ljava/lang/String;
 
     move-result-object v0
 
@@ -319,15 +319,15 @@
 
     move-result-object v0
 
-    .line 701
+    .line 781
     iput-object v3, v0, Lwq/facemask/Config;->detector:Ljava/lang/String;
 
-    .line 702
+    .line 782
     new-instance v12, Lwq/facemask/MaskEngine;
 
     invoke-direct {v12, v0}, Lwq/facemask/MaskEngine;-><init>(Lwq/facemask/Config;)V
 
-    .line 703
+    .line 783
     iget-object v0, v12, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;
 
     if-eqz v0, :cond_d1
@@ -342,7 +342,7 @@
 
     goto :goto_d1
 
-    .line 704
+    .line 784
     :cond_c9
     new-instance v0, Ljava/lang/IllegalStateException;
 
@@ -354,32 +354,32 @@
     :try_end_d1
     .catchall {:try_start_ab .. :try_end_d1} :catchall_ec
 
-    .line 706
+    .line 786
     :cond_d1
     :goto_d1
     nop
 
-    .line 707
+    .line 787
     nop
 
-    .line 708
+    .line 788
     :try_start_d3
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    invoke-static {v0, v12}, Lwq/facemask/LivePreview;->access$3(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
+    invoke-static {v0, v12}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
     :try_end_d8
     .catchall {:try_start_d3 .. :try_end_d8} :catchall_e9
 
-    .line 709
+    .line 789
     if-eqz v6, :cond_e0
 
-    .line 711
+    .line 791
     :try_start_da
     invoke-virtual {v6}, Lwq/facemask/MaskEngine;->close()V
     :try_end_dd
     .catchall {:try_start_da .. :try_end_dd} :catchall_de
 
-    .line 712
+    .line 792
     :goto_dd
     goto :goto_e0
 
@@ -388,7 +388,7 @@
 
     goto :goto_dd
 
-    .line 715
+    .line 795
     :cond_e0
     :goto_e0
     :try_start_e0
@@ -398,7 +398,7 @@
     :try_end_e5
     .catchall {:try_start_e0 .. :try_end_e5} :catchall_e9
 
-    .line 716
+    .line 796
     move/from16 v22, v11
 
     move-object v13, v12
@@ -415,14 +415,14 @@
     :catchall_ec
     move-exception v0
 
-    .line 717
+    .line 797
     :goto_ed
     :try_start_ed
     const-string v12, "config"
 
     invoke-static {v5, v12, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 718
+    .line 798
     new-instance v12, Ljava/lang/StringBuilder;
 
     const-string v13, "preview: config failed "
@@ -447,7 +447,7 @@
 
     goto :goto_111
 
-    .line 821
+    .line 897
     :catchall_108
     move-exception v0
 
@@ -458,72 +458,62 @@
     :goto_10b
     const/4 v7, 0x0
 
-    goto/16 :goto_464
+    goto/16 :goto_3e9
 
-    .line 696
+    .line 776
     :cond_10e
     move/from16 v22, v0
 
     move-object v13, v6
 
-    .line 721
+    .line 801
     :goto_111
     :try_start_111
     # getter for: Lwq/facemask/LivePreview;->cameraAllowed:Z
-    invoke-static {}, Lwq/facemask/LivePreview;->access$10()Z
+    invoke-static {}, Lwq/facemask/LivePreview;->access$9()Z
 
     move-result v0
     :try_end_115
-    .catchall {:try_start_111 .. :try_end_115} :catchall_413
+    .catchall {:try_start_111 .. :try_end_115} :catchall_39b
 
-    if-nez v0, :cond_14d
+    if-nez v0, :cond_13c
 
-    .line 724
+    .line 804
     :try_start_117
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v12, 0x0
 
-    invoke-static {v0, v12}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;Z)V
+    invoke-static {v0, v12}, Lwq/facemask/LivePreview;->access$18(Lwq/facemask/LivePreview;Z)V
 
-    .line 725
+    .line 805
     invoke-static {}, Lwq/facemask/MaskPose;->clear()V
 
-    .line 726
+    .line 806
     invoke-static {}, Lwq/facemask/TrackSignals;->clearGesture()V
 
-    .line 727
+    .line 807
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 728
+    .line 808
     const-string v0, ""
 
     invoke-static {v0}, Lwq/facemask/TrackSignals;->setHudText(Ljava/lang/String;)V
 
-    .line 729
+    .line 809
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
+    :try_end_12d
+    .catchall {:try_start_117 .. :try_end_12d} :catchall_138
 
-    # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
+    const/4 v11, 0x0
 
-    move-result-object v0
+    :try_start_12e
+    # invokes: Lwq/facemask/LivePreview;->postShow(Landroid/graphics/Bitmap;)V
+    invoke-static {v0, v11}, Lwq/facemask/LivePreview;->access$19(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+    :try_end_131
+    .catchall {:try_start_12e .. :try_end_131} :catchall_15b
 
-    new-instance v6, Lwq/facemask/LivePreview$Show;
-
-    iget-object v11, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-    :try_end_135
-    .catchall {:try_start_117 .. :try_end_135} :catchall_149
-
-    const/4 v14, 0x0
-
-    :try_start_136
-    invoke-direct {v6, v11, v14}, Lwq/facemask/LivePreview$Show;-><init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
-
-    invoke-virtual {v0, v6}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-    :try_end_13c
-    .catchall {:try_start_136 .. :try_end_13c} :catchall_143
-
-    .line 730
+    .line 810
     move-object v6, v13
 
     move-object/from16 v14, v21
@@ -532,19 +522,8 @@
 
     goto/16 :goto_69
 
-    .line 821
-    :catchall_143
-    move-exception v0
-
-    move-object v3, v4
-
-    move-object v12, v13
-
-    move-object v7, v14
-
-    goto/16 :goto_464
-
-    :catchall_149
+    .line 897
+    :catchall_138
     move-exception v0
 
     move-object v3, v4
@@ -553,113 +532,113 @@
 
     goto :goto_10b
 
-    .line 732
-    :cond_14d
+    .line 812
+    :cond_13c
+    const/4 v11, 0x0
+
     const/4 v12, 0x0
 
-    const/16 v19, 0x0
-
-    :try_start_150
+    :try_start_13e
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
-    move-result-wide v23
+    move-result-wide v19
 
-    .line 733
+    .line 813
     invoke-static {}, Lwq/facemask/TrackSignals;->gesturesEnabled()Z
 
     move-result v0
-    :try_end_158
-    .catchall {:try_start_150 .. :try_end_158} :catchall_40d
+    :try_end_146
+    .catchall {:try_start_13e .. :try_end_146} :catchall_397
 
-    if-nez v0, :cond_175
+    if-nez v0, :cond_161
 
-    .line 734
-    if-eqz v9, :cond_163
+    .line 814
+    if-eqz v9, :cond_150
 
-    .line 735
-    :try_start_15c
+    .line 815
+    :try_start_14a
     invoke-virtual {v9}, Lwq/facemask/GestureTracker;->close()V
 
-    .line 736
+    .line 816
     nop
 
-    .line 737
-    move-object/from16 v9, v19
+    .line 817
+    move-object v9, v11
 
     move-object v10, v9
 
-    .line 739
-    :cond_163
+    .line 819
+    :cond_150
     invoke-static {}, Lwq/facemask/TrackSignals;->clearGesture()V
 
-    .line 740
+    .line 820
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 741
-    move-wide/from16 v25, v7
+    .line 821
+    move-wide/from16 v23, v7
 
     move-object v11, v9
 
-    goto/16 :goto_1de
+    goto/16 :goto_1ca
 
-    .line 821
-    :catchall_16e
+    .line 897
+    :catchall_15b
     move-exception v0
 
     move-object v3, v4
 
+    move-object v7, v11
+
     move-object v12, v13
 
-    move-object/from16 v7, v19
+    goto/16 :goto_3e9
 
-    goto/16 :goto_464
+    .line 821
+    :cond_161
+    if-nez v9, :cond_1c7
 
-    .line 741
-    :cond_175
-    if-nez v9, :cond_1db
+    cmp-long v0, v19, v7
 
-    cmp-long v0, v23, v7
+    if-ltz v0, :cond_1c7
 
-    if-ltz v0, :cond_1db
-
-    .line 742
+    .line 822
     invoke-static {}, Lwq/facemask/TrackSignals;->gestureModelPath()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 743
+    .line 823
     invoke-virtual {v0}, Ljava/lang/String;->length()I
 
     move-result v6
 
-    const-wide/16 v25, 0x1388
+    const-wide/16 v23, 0x1388
 
-    if-nez v6, :cond_190
+    if-nez v6, :cond_17c
 
-    .line 744
+    .line 824
     const-string v0, "\u0420\u0458\u0420\u0455\u0420\u0491\u0420\u00b5\u0420\u00bb\u0421\u040a \u0420\u00b6\u0420\u00b5\u0421\u0403\u0421\u201a\u0420\u0455\u0420\u0406 \u0420\u0405\u0420\u00b5 \u0421\u0453\u0421\u0403\u0421\u201a\u0420\u00b0\u0420\u0405\u0420\u0455\u0420\u0406\u0420\u00bb\u0420\u00b5\u0420\u0405\u0420\u00b0"
 
     invoke-static {v0}, Lwq/facemask/TrackSignals;->setGestureError(Ljava/lang/String;)V
-    :try_end_18c
-    .catchall {:try_start_15c .. :try_end_18c} :catchall_16e
+    :try_end_178
+    .catchall {:try_start_14a .. :try_end_178} :catchall_15b
 
-    .line 745
-    add-long v25, v23, v25
+    .line 825
+    add-long v23, v19, v23
 
-    .line 746
+    .line 826
     move-object v11, v9
 
-    goto :goto_1de
+    goto :goto_1ca
 
-    .line 748
-    :cond_190
-    :try_start_190
+    .line 828
+    :cond_17c
+    :try_start_17c
     new-instance v6, Lwq/facemask/GestureTracker;
 
     iget-object v11, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->parent:Landroid/view/ViewGroup;
-    invoke-static {v11}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;)Landroid/view/ViewGroup;
+    invoke-static {v11}, Lwq/facemask/LivePreview;->access$20(Lwq/facemask/LivePreview;)Landroid/view/ViewGroup;
 
     move-result-object v11
 
@@ -668,67 +647,67 @@
     move-result-object v11
 
     invoke-direct {v6, v11, v0}, Lwq/facemask/GestureTracker;-><init>(Landroid/content/Context;Ljava/lang/String;)V
-    :try_end_19f
-    .catchall {:try_start_190 .. :try_end_19f} :catchall_1bd
+    :try_end_18b
+    .catchall {:try_start_17c .. :try_end_18b} :catchall_1a9
 
-    .line 749
-    :try_start_19f
+    .line 829
+    :try_start_18b
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v0
 
     iget-object v9, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v9}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v9}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v9
 
-    .line 750
+    .line 830
     sget-object v11, Landroid/graphics/Bitmap$Config;->ARGB_8888:Landroid/graphics/Bitmap$Config;
 
-    .line 749
+    .line 829
     invoke-static {v0, v9, v11}, Landroid/graphics/Bitmap;->createBitmap(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;
 
     move-result-object v10
 
-    .line 751
+    .line 831
     const-string v0, "preview: gesture recognizer ready"
 
     invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-    :try_end_1b6
-    .catchall {:try_start_19f .. :try_end_1b6} :catchall_1ba
+    :try_end_1a2
+    .catchall {:try_start_18b .. :try_end_1a2} :catchall_1a6
 
-    .line 752
+    .line 832
     move-object v11, v6
 
-    move-wide/from16 v25, v7
+    move-wide/from16 v23, v7
 
-    goto :goto_1de
+    goto :goto_1ca
 
-    :catchall_1ba
+    :catchall_1a6
     move-exception v0
 
     move-object v9, v6
 
-    goto :goto_1be
+    goto :goto_1aa
 
-    :catchall_1bd
+    :catchall_1a9
     move-exception v0
 
-    .line 753
-    :goto_1be
-    :try_start_1be
+    .line 833
+    :goto_1aa
+    :try_start_1aa
     invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
 
     move-result-object v6
 
     invoke-static {v6}, Lwq/facemask/TrackSignals;->setGestureError(Ljava/lang/String;)V
 
-    .line 754
+    .line 834
     new-instance v6, Ljava/lang/StringBuilder;
 
     const-string v7, "preview: gesture "
@@ -744,66 +723,66 @@
     move-result-object v0
 
     invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-    :try_end_1d7
-    .catchall {:try_start_1be .. :try_end_1d7} :catchall_16e
+    :try_end_1c3
+    .catchall {:try_start_1aa .. :try_end_1c3} :catchall_138
 
-    .line 755
-    add-long v25, v23, v25
-
-    move-object v11, v9
-
-    goto :goto_1de
-
-    .line 759
-    :cond_1db
-    move-wide/from16 v25, v7
+    .line 835
+    add-long v23, v19, v23
 
     move-object v11, v9
 
-    :goto_1de
-    :try_start_1de
+    goto :goto_1ca
+
+    .line 839
+    :cond_1c7
+    move-wide/from16 v23, v7
+
+    move-object v11, v9
+
+    :goto_1ca
+    :try_start_1ca
     iget-object v9, v14, Lwq/facemask/LivePreview$Frame;->bitmap:Landroid/graphics/Bitmap;
 
-    .line 760
+    .line 840
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
-    move-result-wide v27
-    :try_end_1e4
-    .catchall {:try_start_1de .. :try_end_1e4} :catchall_3ff
+    move-result-wide v26
+    :try_end_1d0
+    .catchall {:try_start_1ca .. :try_end_1d0} :catchall_38b
 
-    .line 761
+    .line 841
     nop
 
-    .line 763
+    .line 843
     const/4 v8, 0x0
 
-    :try_start_1e6
+    :try_start_1d2
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v0
 
-    const/16 v20, 0x0
+    const/16 v28, 0x0
 
     const/16 v29, 0x0
 
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v30
 
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v31
-    :try_end_1fc
-    .catchall {:try_start_1e6 .. :try_end_1fc} :catchall_3af
+    :try_end_1e8
+    .catchall {:try_start_1d2 .. :try_end_1e8} :catchall_34d
 
     move-object v6, v9
 
@@ -815,49 +794,51 @@
 
     move-object/from16 v33, v10
 
-    move/from16 v10, v20
+    move/from16 v10, v28
 
     move-object/from16 v34, v11
 
+    const/16 v25, 0x0
+
     move/from16 v11, v29
 
-    const/16 v19, 0x0
+    const/16 v25, 0x0
 
     move/from16 v12, v30
 
-    move-object/from16 v20, v3
+    move-object/from16 v28, v3
 
     move-object v3, v13
 
     move/from16 v13, v31
 
-    :try_start_213
+    :try_start_201
     invoke-virtual/range {v6 .. v13}, Landroid/graphics/Bitmap;->getPixels([IIIIIII)V
-    :try_end_216
-    .catchall {:try_start_213 .. :try_end_216} :catchall_3a7
+    :try_end_204
+    .catchall {:try_start_201 .. :try_end_204} :catchall_343
 
-    .line 764
+    .line 844
     move-object/from16 v13, v34
 
-    if-eqz v13, :cond_265
+    if-eqz v13, :cond_250
 
     move-object/from16 v12, v33
 
-    if-eqz v12, :cond_25f
+    if-eqz v12, :cond_24a
 
-    .line 765
-    cmp-long v0, v23, v17
+    .line 845
+    cmp-long v0, v19, v17
 
-    if-ltz v0, :cond_259
+    if-ltz v0, :cond_244
 
-    .line 768
+    .line 848
     const/4 v8, 0x0
 
-    :try_start_223
+    :try_start_211
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v9
 
@@ -868,18 +849,18 @@
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v0
 
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v29
-    :try_end_237
-    .catchall {:try_start_223 .. :try_end_237} :catchall_24f
+    :try_end_225
+    .catchall {:try_start_211 .. :try_end_225} :catchall_23d
 
     move-object v6, v12
 
@@ -895,71 +876,69 @@
 
     move/from16 v13, v29
 
-    :try_start_242
+    :try_start_230
     invoke-virtual/range {v6 .. v13}, Landroid/graphics/Bitmap;->setPixels([IIIIIII)V
 
-    .line 769
+    .line 849
     nop
 
-    .line 770
-    const-wide/16 v6, 0x5a
+    .line 850
+    const-wide/16 v6, 0x96
 
-    add-long v23, v23, v6
+    add-long v19, v19, v6
 
     const/4 v13, 0x1
 
-    move-wide/from16 v17, v23
+    move-wide/from16 v17, v19
 
     const/4 v0, 0x1
 
-    goto :goto_26b
+    goto :goto_256
 
-    .line 814
-    :catchall_24f
+    .line 890
+    :catchall_23d
     move-exception v0
 
     move-object/from16 v30, v4
 
-    move-object/from16 v23, v3
+    move-object v4, v13
 
     move-object v10, v12
 
-    move-object/from16 v34, v13
+    goto/16 :goto_354
 
-    goto/16 :goto_3b8
-
-    .line 765
-    :cond_259
+    .line 845
+    :cond_244
     move-object/from16 v30, v4
 
     move-object/from16 v35, v12
 
     move-object v4, v13
 
-    goto :goto_26a
+    goto :goto_255
 
-    .line 764
-    :cond_25f
+    .line 844
+    :cond_24a
     move-object/from16 v30, v4
 
     move-object/from16 v35, v12
 
     move-object v4, v13
 
-    goto :goto_26a
+    goto :goto_255
 
-    :cond_265
+    :cond_250
     move-object/from16 v30, v4
 
     move-object v4, v13
 
     move-object/from16 v35, v33
 
-    .line 775
-    :goto_26a
+    .line 855
+    :goto_255
     const/4 v0, 0x0
 
-    :goto_26b
+    :goto_256
     iget-wide v6, v14, Lwq/facemask/LivePreview$Frame;->sampleMs:J
 
     sub-long/2addr v6, v15
@@ -970,37 +949,35 @@
 
     div-float/2addr v6, v7
 
-    .line 776
+    .line 859
     iget-object v7, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v7}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v7}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v7
 
     iget-object v8, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v8}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v8}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v8
-    :try_end_27e
-    .catchall {:try_start_242 .. :try_end_27e} :catchall_39f
+    :try_end_269
+    .catchall {:try_start_230 .. :try_end_269} :catchall_33d
 
     move-object/from16 v13, v21
 
-    :try_start_280
+    :try_start_26b
     invoke-virtual {v3, v13, v7, v8, v6}, Lwq/facemask/MaskEngine;->process([IIIF)Lwq/facemask/FaceTracker$Pose;
 
-    move-result-object v12
-
-    .line 777
+    .line 860
     const/4 v8, 0x0
 
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
     move-result v9
 
@@ -1011,261 +988,204 @@
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
-    move-result v21
+    move-result v12
 
     iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->size:I
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$2(Lwq/facemask/LivePreview;)I
+    invoke-static {v6}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)I
 
-    move-result v23
-    :try_end_299
-    .catchall {:try_start_280 .. :try_end_299} :catchall_397
+    move-result v19
+    :try_end_283
+    .catchall {:try_start_26b .. :try_end_283} :catchall_339
 
     move-object/from16 v6, v32
 
     move-object v7, v13
 
-    move-object/from16 v36, v12
+    move-object/from16 v20, v13
 
-    move/from16 v12, v21
+    move/from16 v13, v19
 
-    move-object/from16 v21, v13
-
-    move/from16 v13, v23
-
-    :try_start_2a4
+    :try_start_28a
     invoke-virtual/range {v6 .. v13}, Landroid/graphics/Bitmap;->setPixels([IIIIIII)V
-    :try_end_2a7
-    .catchall {:try_start_2a4 .. :try_end_2a7} :catchall_39f
+    :try_end_28d
+    .catchall {:try_start_28a .. :try_end_28d} :catchall_337
 
-    .line 778
-    if-eqz v0, :cond_2bf
+    .line 861
+    if-eqz v0, :cond_2a5
 
-    .line 780
-    :try_start_2a9
+    .line 863
+    :try_start_28f
     iget-wide v6, v14, Lwq/facemask/LivePreview$Frame;->stampMs:J
-    :try_end_2ab
-    .catchall {:try_start_2a9 .. :try_end_2ab} :catchall_2b3
+    :try_end_291
+    .catchall {:try_start_28f .. :try_end_291} :catchall_299
 
     move-object/from16 v10, v35
 
-    :try_start_2ad
+    :try_start_293
     invoke-virtual {v4, v10, v6, v7}, Lwq/facemask/GestureTracker;->detect(Landroid/graphics/Bitmap;J)Ljava/lang/String;
-    :try_end_2b0
-    .catchall {:try_start_2ad .. :try_end_2b0} :catchall_2b1
+    :try_end_296
+    .catchall {:try_start_293 .. :try_end_296} :catchall_297
 
-    .line 781
-    goto :goto_2c1
+    .line 864
+    goto :goto_2a7
 
-    :catchall_2b1
+    :catchall_297
     move-exception v0
 
-    goto :goto_2b6
+    goto :goto_29c
 
-    :catchall_2b3
+    :catchall_299
     move-exception v0
 
     move-object/from16 v10, v35
 
-    .line 782
-    :goto_2b6
-    :try_start_2b6
+    .line 865
+    :goto_29c
+    :try_start_29c
     const-string v6, "gesture"
 
     invoke-static {v5, v6, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 783
+    .line 866
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    goto :goto_2c1
+    goto :goto_2a7
 
-    .line 778
-    :cond_2bf
+    .line 861
+    :cond_2a5
     move-object/from16 v10, v35
 
-    .line 786
-    :goto_2c1
+    .line 869
+    :goto_2a7
     invoke-static {}, Lwq/facemask/LandmarkTrace;->enabled()Z
 
     move-result v0
 
-    if-eqz v0, :cond_2cf
+    if-eqz v0, :cond_2b5
 
-    .line 787
+    .line 870
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     move-object/from16 v6, v32
 
     # invokes: Lwq/facemask/LivePreview;->drawTrace(Landroid/graphics/Bitmap;)V
-    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$21(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
 
-    goto :goto_2d1
+    goto :goto_2b7
 
-    .line 786
-    :cond_2cf
+    .line 869
+    :cond_2b5
     move-object/from16 v6, v32
 
-    .line 791
-    :goto_2d1
+    .line 874
+    :goto_2b7
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->drawHandDots(Landroid/graphics/Bitmap;)V
-    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$22(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
 
-    .line 792
-    move-object/from16 v7, v36
-
-    if-eqz v7, :cond_302
-
-    .line 793
-    iget v0, v7, Lwq/facemask/FaceTracker$Pose;->cx:F
-
-    iget v8, v7, Lwq/facemask/FaceTracker$Pose;->cy:F
-
-    iget v9, v7, Lwq/facemask/FaceTracker$Pose;->hw:F
-
-    .line 794
-    iget v11, v7, Lwq/facemask/FaceTracker$Pose;->roll:F
-
-    iget v12, v7, Lwq/facemask/FaceTracker$Pose;->yaw:F
-
-    iget v13, v7, Lwq/facemask/FaceTracker$Pose;->pitch:F
-
-    .line 795
-    iget v7, v7, Lwq/facemask/FaceTracker$Pose;->fade:F
-    :try_end_2e8
-    .catchall {:try_start_2b6 .. :try_end_2e8} :catchall_391
-
-    move-object/from16 v23, v3
-
-    move-object/from16 v34, v4
-
-    :try_start_2ec
-    iget-wide v3, v14, Lwq/facemask/LivePreview$Frame;->stampMs:J
-
-    .line 793
-    move/from16 v35, v0
-
-    move/from16 v36, v8
-
-    move/from16 v37, v9
-
-    move/from16 v38, v11
-
-    move/from16 v39, v12
-
-    move/from16 v40, v13
-
-    move/from16 v41, v7
-
-    move-wide/from16 v42, v3
-
-    invoke-static/range {v35 .. v43}, Lwq/facemask/MaskPose;->publish(FFFFFFFJ)V
-
-    .line 796
-    goto :goto_309
-
-    .line 797
-    :cond_302
-    move-object/from16 v23, v3
-
-    move-object/from16 v34, v4
-
-    invoke-static {}, Lwq/facemask/MaskPose;->clear()V
-
-    .line 802
-    :goto_309
+    .line 878
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    const/4 v3, 0x0
+    const/4 v7, 0x0
 
-    invoke-static {v0, v3}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;Z)V
+    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$18(Lwq/facemask/LivePreview;Z)V
 
-    .line 803
+    .line 879
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
+    # invokes: Lwq/facemask/LivePreview;->postShow(Landroid/graphics/Bitmap;)V
+    invoke-static {v0, v6}, Lwq/facemask/LivePreview;->access$19(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
 
-    move-result-object v0
-
-    new-instance v3, Lwq/facemask/LivePreview$Show;
-
-    iget-object v4, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-
-    invoke-direct {v3, v4, v6}, Lwq/facemask/LivePreview$Show;-><init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
-
-    invoke-virtual {v0, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-
-    .line 804
+    .line 880
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->processed:J
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$15(Lwq/facemask/LivePreview;)J
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$23(Lwq/facemask/LivePreview;)J
 
-    move-result-wide v3
+    move-result-wide v6
 
-    const-wide/16 v6, 0x1
+    const-wide/16 v8, 0x1
 
-    add-long/2addr v3, v6
+    add-long/2addr v6, v8
 
-    invoke-static {v0, v3, v4}, Lwq/facemask/LivePreview;->access$16(Lwq/facemask/LivePreview;J)V
+    invoke-static {v0, v6, v7}, Lwq/facemask/LivePreview;->access$24(Lwq/facemask/LivePreview;J)V
 
-    .line 805
+    .line 881
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
-    move-result-wide v3
+    move-result-wide v6
 
-    .line 806
+    .line 882
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->lastStatsMs:J
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$17(Lwq/facemask/LivePreview;)J
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$25(Lwq/facemask/LivePreview;)J
 
-    move-result-wide v6
+    move-result-wide v8
 
-    sub-long v6, v3, v6
+    sub-long v8, v6, v8
 
-    const-wide/16 v8, 0x7d0
+    const-wide/16 v11, 0x7d0
 
-    cmp-long v0, v6, v8
+    cmp-long v0, v8, v11
 
-    if-ltz v0, :cond_37f
+    if-ltz v0, :cond_327
 
-    .line 807
+    .line 883
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    invoke-static {v0, v3, v4}, Lwq/facemask/LivePreview;->access$18(Lwq/facemask/LivePreview;J)V
+    invoke-static {v0, v6, v7}, Lwq/facemask/LivePreview;->access$26(Lwq/facemask/LivePreview;J)V
 
-    .line 808
+    .line 884
     new-instance v0, Ljava/lang/StringBuilder;
 
-    const-string v6, "preview: poses="
+    const-string v8, "preview: poses="
 
-    invoke-direct {v0, v6}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-direct {v0, v8}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
-    iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
+    iget-object v8, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->processed:J
-    invoke-static {v6}, Lwq/facemask/LivePreview;->access$15(Lwq/facemask/LivePreview;)J
+    invoke-static {v8}, Lwq/facemask/LivePreview;->access$23(Lwq/facemask/LivePreview;)J
 
-    move-result-wide v6
+    move-result-wide v8
 
-    invoke-virtual {v0, v6, v7}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    .line 809
-    const-string v6, " process="
-
-    invoke-virtual {v0, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v8, v9}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
-    sub-long v6, v3, v27
+    .line 885
+    const-string v8, " process="
+
+    invoke-virtual {v0, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    sub-long v8, v6, v26
+
+    invoke-virtual {v0, v8, v9}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    .line 886
+    const-string v8, " age="
+
+    invoke-virtual {v0, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    iget-wide v8, v14, Lwq/facemask/LivePreview$Frame;->stampMs:J
+
+    sub-long/2addr v6, v8
 
     invoke-virtual {v0, v6, v7}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
 
@@ -1275,334 +1195,296 @@
 
     move-result-object v0
 
-    .line 810
-    const-string v6, " age="
-
-    invoke-virtual {v0, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    iget-wide v6, v14, Lwq/facemask/LivePreview$Frame;->stampMs:J
-
-    sub-long/2addr v3, v6
-
-    invoke-virtual {v0, v3, v4}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    .line 808
+    .line 884
     invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 811
+    .line 887
     invoke-static {v5, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    .line 812
+    .line 888
     invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-    :try_end_37e
-    .catchall {:try_start_2ec .. :try_end_37e} :catchall_38f
+    :try_end_326
+    .catchall {:try_start_29c .. :try_end_326} :catchall_335
 
-    .line 814
+    .line 890
     nop
 
-    .line 680
-    :cond_37f
-    move-object/from16 v3, v20
+    .line 760
+    :cond_327
+    move-object v6, v3
 
-    move-object/from16 v14, v21
+    move-object v9, v4
+
+    move-object/from16 v14, v20
 
     move/from16 v0, v22
 
-    move-object/from16 v6, v23
+    move-wide/from16 v7, v23
 
-    move-wide/from16 v7, v25
+    move-object/from16 v3, v28
 
     move-object/from16 v4, v30
 
-    move-object/from16 v9, v34
+    goto/16 :goto_69
+
+    .line 890
+    :catchall_335
+    move-exception v0
+
+    goto :goto_356
+
+    :catchall_337
+    move-exception v0
+
+    goto :goto_340
+
+    :catchall_339
+    move-exception v0
+
+    move-object/from16 v20, v13
+
+    goto :goto_340
+
+    :catchall_33d
+    move-exception v0
+
+    move-object/from16 v20, v21
+
+    :goto_340
+    move-object/from16 v10, v35
+
+    goto :goto_356
+
+    :catchall_343
+    move-exception v0
+
+    move-object/from16 v30, v4
+
+    move-object/from16 v20, v21
+
+    move-object/from16 v10, v33
+
+    move-object/from16 v4, v34
+
+    goto :goto_356
+
+    :catchall_34d
+    move-exception v0
+
+    move-object/from16 v28, v3
+
+    move-object/from16 v30, v4
+
+    move-object v4, v11
+
+    move-object v3, v13
+
+    :goto_354
+    move-object/from16 v20, v21
+
+    .line 891
+    :goto_356
+    :try_start_356
+    iget-object v6, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
+
+    const/4 v7, 0x0
+
+    invoke-static {v6, v7}, Lwq/facemask/LivePreview;->access$18(Lwq/facemask/LivePreview;Z)V
+
+    .line 892
+    const-string v6, "process"
+
+    invoke-static {v5, v6, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+
+    .line 893
+    new-instance v6, Ljava/lang/StringBuilder;
+
+    const-string v7, "preview: process "
+
+    invoke-direct {v6, v7}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v6, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
+
+    .line 894
+    iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
+    :try_end_375
+    .catchall {:try_start_356 .. :try_end_375} :catchall_389
+
+    const/4 v7, 0x0
+
+    :try_start_376
+    # invokes: Lwq/facemask/LivePreview;->postShow(Landroid/graphics/Bitmap;)V
+    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$19(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+    :try_end_379
+    .catchall {:try_start_376 .. :try_end_379} :catchall_387
+
+    move-object v6, v3
+
+    move-object v9, v4
+
+    move-object/from16 v14, v20
+
+    move/from16 v0, v22
+
+    move-wide/from16 v7, v23
+
+    move-object/from16 v3, v28
+
+    move-object/from16 v4, v30
 
     goto/16 :goto_69
 
-    .line 814
-    :catchall_38f
+    .line 897
+    :catchall_387
     move-exception v0
 
-    goto :goto_3b8
+    goto :goto_391
 
-    :catchall_391
+    :catchall_389
     move-exception v0
 
-    move-object/from16 v23, v3
+    goto :goto_390
 
-    move-object/from16 v34, v4
+    :catchall_38b
+    move-exception v0
 
-    goto :goto_3b8
+    move-object/from16 v30, v4
+
+    move-object v4, v11
+
+    move-object v3, v13
+
+    :goto_390
+    const/4 v7, 0x0
+
+    :goto_391
+    move-object v12, v3
+
+    move-object v9, v4
+
+    move-object/from16 v3, v30
+
+    goto/16 :goto_3e9
 
     :catchall_397
     move-exception v0
 
-    move-object/from16 v23, v3
+    move-object v7, v11
 
-    move-object/from16 v34, v4
+    move-object v3, v13
 
-    move-object/from16 v21, v13
+    goto :goto_39e
 
-    goto :goto_3a4
-
-    :catchall_39f
+    :catchall_39b
     move-exception v0
 
-    move-object/from16 v23, v3
-
-    move-object/from16 v34, v4
-
-    :goto_3a4
-    move-object/from16 v10, v35
-
-    goto :goto_3b8
-
-    :catchall_3a7
-    move-exception v0
-
-    move-object/from16 v23, v3
-
-    move-object/from16 v30, v4
-
-    move-object/from16 v10, v33
-
-    goto :goto_3b8
-
-    :catchall_3af
-    move-exception v0
-
-    move-object/from16 v20, v3
-
-    move-object/from16 v30, v4
-
-    move-object/from16 v34, v11
-
-    move-object/from16 v23, v13
-
-    .line 815
-    :goto_3b8
-    :try_start_3b8
-    iget-object v3, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-
-    const/4 v4, 0x0
-
-    invoke-static {v3, v4}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;Z)V
-
-    .line 816
-    const-string v3, "process"
-
-    invoke-static {v5, v3, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-
-    .line 817
-    new-instance v3, Ljava/lang/StringBuilder;
-
-    const-string v4, "preview: process "
-
-    invoke-direct {v3, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-
-    .line 818
-    iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-
-    # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
-
-    move-result-object v0
-
-    new-instance v3, Lwq/facemask/LivePreview$Show;
-
-    iget-object v4, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-    :try_end_3df
-    .catchall {:try_start_3b8 .. :try_end_3df} :catchall_3f8
+    move-object v3, v13
 
     const/4 v7, 0x0
 
-    :try_start_3e0
-    invoke-direct {v3, v4, v7}, Lwq/facemask/LivePreview$Show;-><init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
-
-    invoke-virtual {v0, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-    :try_end_3e6
-    .catchall {:try_start_3e0 .. :try_end_3e6} :catchall_3f6
-
-    move-object/from16 v3, v20
-
-    move-object/from16 v14, v21
-
-    move/from16 v0, v22
-
-    move-object/from16 v6, v23
-
-    move-wide/from16 v7, v25
-
-    move-object/from16 v4, v30
-
-    move-object/from16 v9, v34
-
-    goto/16 :goto_69
-
-    .line 821
-    :catchall_3f6
-    move-exception v0
-
-    goto :goto_3fa
-
-    :catchall_3f8
-    move-exception v0
-
-    const/4 v7, 0x0
-
-    :goto_3fa
-    move-object/from16 v12, v23
-
-    move-object/from16 v3, v30
-
-    goto :goto_409
-
-    :catchall_3ff
-    move-exception v0
-
-    move-object/from16 v34, v11
-
-    move-object/from16 v23, v13
-
-    move-object/from16 v7, v19
+    :goto_39e
+    move-object v12, v3
 
     move-object v3, v4
 
-    move-object/from16 v12, v23
+    goto :goto_3e9
 
-    :goto_409
-    move-object/from16 v9, v34
-
-    goto/16 :goto_464
-
-    :catchall_40d
-    move-exception v0
-
-    move-object/from16 v23, v13
-
-    move-object/from16 v7, v19
-
-    goto :goto_417
-
-    :catchall_413
-    move-exception v0
-
-    move-object/from16 v23, v13
-
-    const/4 v7, 0x0
-
-    :goto_417
-    move-object v3, v4
-
-    move-object/from16 v12, v23
-
-    goto :goto_464
-
-    :catchall_41b
+    :catchall_3a1
     move-exception v0
 
     const/4 v7, 0x0
 
     move-object v3, v4
 
-    goto :goto_457
+    goto :goto_3dc
 
-    .line 684
-    :catch_41f
+    .line 764
+    :catch_3a5
     move-exception v0
 
     move-object/from16 v30, v4
 
     const/4 v7, 0x0
 
-    .line 685
+    .line 765
     nop
 
-    .line 827
-    :goto_424
+    .line 903
+    :goto_3aa
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$3(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
+    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
 
-    .line 828
+    .line 904
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 829
-    if-eqz v9, :cond_434
+    .line 905
+    if-eqz v9, :cond_3ba
 
-    .line 831
-    :try_start_42e
+    .line 907
+    :try_start_3b4
     invoke-virtual {v9}, Lwq/facemask/GestureTracker;->close()V
-    :try_end_431
-    .catchall {:try_start_42e .. :try_end_431} :catchall_432
+    :try_end_3b7
+    .catchall {:try_start_3b4 .. :try_end_3b7} :catchall_3b8
 
-    .line 832
-    :goto_431
-    goto :goto_434
+    .line 908
+    :goto_3b7
+    goto :goto_3ba
 
-    :catchall_432
+    :catchall_3b8
     move-exception v0
 
-    goto :goto_431
+    goto :goto_3b7
 
-    .line 835
-    :cond_434
-    :goto_434
-    if-eqz v6, :cond_441
+    .line 911
+    :cond_3ba
+    :goto_3ba
+    if-eqz v6, :cond_3c7
 
-    .line 837
-    :try_start_436
+    .line 913
+    :try_start_3bc
     invoke-virtual {v6}, Lwq/facemask/MaskEngine;->close()V
-    :try_end_439
-    .catchall {:try_start_436 .. :try_end_439} :catchall_43a
+    :try_end_3bf
+    .catchall {:try_start_3bc .. :try_end_3bf} :catchall_3c0
 
-    .line 838
-    goto :goto_441
+    .line 914
+    goto :goto_3c7
 
-    :catchall_43a
+    :catchall_3c0
     move-exception v0
 
     move-object v2, v0
 
-    .line 839
+    .line 915
     move-object/from16 v3, v30
 
     invoke-static {v5, v3, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 842
-    :cond_441
-    :goto_441
+    .line 918
+    :cond_3c7
+    :goto_3c7
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->buffers:[Landroid/graphics/Bitmap;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;)[Landroid/graphics/Bitmap;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;)[Landroid/graphics/Bitmap;
 
     move-result-object v0
 
-    .line 843
+    .line 919
     iget-object v2, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v2}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
+    invoke-static {v2}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;)Landroid/os/Handler;
 
     move-result-object v2
 
@@ -1610,22 +1492,22 @@
 
     invoke-direct {v3, v1, v0}, Lwq/facemask/LivePreview$Worker$1;-><init>(Lwq/facemask/LivePreview$Worker;[Landroid/graphics/Bitmap;)V
 
-    goto/16 :goto_4ba
+    goto :goto_434
 
-    .line 821
-    :catchall_454
+    .line 897
+    :catchall_3d9
     move-exception v0
 
     move-object v3, v4
 
     const/4 v7, 0x0
 
-    :goto_457
+    :goto_3dc
     move-object v12, v6
 
-    goto :goto_464
+    goto :goto_3e9
 
-    :catchall_459
+    :catchall_3de
     move-exception v0
 
     move-object v3, v4
@@ -1636,9 +1518,9 @@
 
     move-object v9, v7
 
-    goto :goto_464
+    goto :goto_3e9
 
-    :catchall_45f
+    :catchall_3e4
     move-exception v0
 
     move-object v3, v4
@@ -1649,118 +1531,108 @@
 
     move-object v12, v9
 
-    .line 822
-    :goto_464
-    :try_start_464
+    .line 898
+    :goto_3e9
+    :try_start_3e9
     const-string v2, "init"
 
     invoke-static {v5, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 823
+    .line 899
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v2, 0x0
 
-    invoke-static {v0, v2}, Lwq/facemask/LivePreview;->access$19(Lwq/facemask/LivePreview;Z)V
+    invoke-static {v0, v2}, Lwq/facemask/LivePreview;->access$27(Lwq/facemask/LivePreview;Z)V
 
-    .line 824
+    .line 900
+    iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
+
+    # invokes: Lwq/facemask/LivePreview;->postShow(Landroid/graphics/Bitmap;)V
+    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$19(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+
+    .line 901
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
-
-    move-result-object v0
-
-    new-instance v2, Lwq/facemask/LivePreview$Show;
-
-    iget-object v4, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-
-    invoke-direct {v2, v4, v7}, Lwq/facemask/LivePreview$Show;-><init>(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
-
-    invoke-virtual {v0, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-
-    .line 825
-    iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-
-    # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;)Landroid/os/Handler;
 
     move-result-object v0
 
     iget-object v2, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->detachRunnable:Ljava/lang/Runnable;
-    invoke-static {v2}, Lwq/facemask/LivePreview;->access$20(Lwq/facemask/LivePreview;)Ljava/lang/Runnable;
+    invoke-static {v2}, Lwq/facemask/LivePreview;->access$28(Lwq/facemask/LivePreview;)Ljava/lang/Runnable;
 
     move-result-object v2
 
     invoke-virtual {v0, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-    :try_end_48e
-    .catchall {:try_start_464 .. :try_end_48e} :catchall_4be
+    :try_end_408
+    .catchall {:try_start_3e9 .. :try_end_408} :catchall_438
 
-    .line 827
+    .line 903
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$3(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
+    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
 
-    .line 828
+    .line 904
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 829
-    if-eqz v9, :cond_49e
+    .line 905
+    if-eqz v9, :cond_418
 
-    .line 831
-    :try_start_498
+    .line 907
+    :try_start_412
     invoke-virtual {v9}, Lwq/facemask/GestureTracker;->close()V
-    :try_end_49b
-    .catchall {:try_start_498 .. :try_end_49b} :catchall_49c
+    :try_end_415
+    .catchall {:try_start_412 .. :try_end_415} :catchall_416
 
-    .line 832
-    :goto_49b
-    goto :goto_49e
+    .line 908
+    :goto_415
+    goto :goto_418
 
-    :catchall_49c
+    :catchall_416
     move-exception v0
 
-    goto :goto_49b
+    goto :goto_415
 
-    .line 835
-    :cond_49e
-    :goto_49e
-    if-eqz v12, :cond_4a9
+    .line 911
+    :cond_418
+    :goto_418
+    if-eqz v12, :cond_423
 
-    .line 837
-    :try_start_4a0
+    .line 913
+    :try_start_41a
     invoke-virtual {v12}, Lwq/facemask/MaskEngine;->close()V
-    :try_end_4a3
-    .catchall {:try_start_4a0 .. :try_end_4a3} :catchall_4a4
+    :try_end_41d
+    .catchall {:try_start_41a .. :try_end_41d} :catchall_41e
 
-    .line 838
-    goto :goto_4a9
+    .line 914
+    goto :goto_423
 
-    :catchall_4a4
+    :catchall_41e
     move-exception v0
 
     move-object v2, v0
 
-    .line 839
+    .line 915
     invoke-static {v5, v3, v2}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 842
-    :cond_4a9
-    :goto_4a9
+    .line 918
+    :cond_423
+    :goto_423
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->buffers:[Landroid/graphics/Bitmap;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;)[Landroid/graphics/Bitmap;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;)[Landroid/graphics/Bitmap;
 
     move-result-object v0
 
-    .line 843
+    .line 919
     iget-object v2, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v2}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
+    invoke-static {v2}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;)Landroid/os/Handler;
 
     move-result-object v2
 
@@ -1768,81 +1640,81 @@
 
     invoke-direct {v3, v1, v0}, Lwq/facemask/LivePreview$Worker$1;-><init>(Lwq/facemask/LivePreview$Worker;[Landroid/graphics/Bitmap;)V
 
-    :goto_4ba
+    :goto_434
     invoke-virtual {v2, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 854
+    .line 930
     return-void
 
-    .line 826
-    :catchall_4be
+    .line 902
+    :catchall_438
     move-exception v0
 
     move-object v2, v0
 
-    .line 827
+    .line 903
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
-    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$3(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
+    invoke-static {v0, v7}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
 
-    .line 828
+    .line 904
     invoke-static {}, Lwq/facemask/TrackSignals;->clearHand()V
 
-    .line 829
-    if-eqz v9, :cond_4d0
+    .line 905
+    if-eqz v9, :cond_44a
 
-    .line 831
-    :try_start_4ca
+    .line 907
+    :try_start_444
     invoke-virtual {v9}, Lwq/facemask/GestureTracker;->close()V
-    :try_end_4cd
-    .catchall {:try_start_4ca .. :try_end_4cd} :catchall_4ce
+    :try_end_447
+    .catchall {:try_start_444 .. :try_end_447} :catchall_448
 
-    .line 832
-    :goto_4cd
-    goto :goto_4d0
+    .line 908
+    :goto_447
+    goto :goto_44a
 
-    :catchall_4ce
+    :catchall_448
     move-exception v0
 
-    goto :goto_4cd
+    goto :goto_447
 
-    .line 835
-    :cond_4d0
-    :goto_4d0
-    if-eqz v12, :cond_4db
+    .line 911
+    :cond_44a
+    :goto_44a
+    if-eqz v12, :cond_455
 
-    .line 837
-    :try_start_4d2
+    .line 913
+    :try_start_44c
     invoke-virtual {v12}, Lwq/facemask/MaskEngine;->close()V
-    :try_end_4d5
-    .catchall {:try_start_4d2 .. :try_end_4d5} :catchall_4d6
+    :try_end_44f
+    .catchall {:try_start_44c .. :try_end_44f} :catchall_450
 
-    .line 838
-    goto :goto_4db
+    .line 914
+    goto :goto_455
 
-    :catchall_4d6
+    :catchall_450
     move-exception v0
 
     move-object v4, v0
 
-    .line 839
+    .line 915
     invoke-static {v5, v3, v4}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 842
-    :cond_4db
-    :goto_4db
+    .line 918
+    :cond_455
+    :goto_455
     iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->buffers:[Landroid/graphics/Bitmap;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;)[Landroid/graphics/Bitmap;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;)[Landroid/graphics/Bitmap;
 
     move-result-object v0
 
-    .line 843
+    .line 919
     iget-object v3, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->ui:Landroid/os/Handler;
-    invoke-static {v3}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;)Landroid/os/Handler;
+    invoke-static {v3}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;)Landroid/os/Handler;
 
     move-result-object v3
 
@@ -1852,6 +1724,6 @@
 
     invoke-virtual {v3, v4}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
 
-    .line 853
+    .line 929
     throw v2
 .end method

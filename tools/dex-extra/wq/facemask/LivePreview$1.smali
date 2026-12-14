@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 85
+    .line 93
     iput-object p1, p0, Lwq/facemask/LivePreview$1;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +38,12 @@
 .method public onLayoutChange(Landroid/view/View;IIIIIIII)V
     .registers 10
 
-    .line 90
+    .line 98
     iget-object p1, p0, Lwq/facemask/LivePreview$1;->this$0:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->layoutSquare()V
     invoke-static {p1}, Lwq/facemask/LivePreview;->access$0(Lwq/facemask/LivePreview;)V
 
-    .line 91
+    .line 99
     return-void
 .end method

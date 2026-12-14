@@ -58,6 +58,18 @@ def test_gesture_tracker_uses_the_image_mode_api():
     assert "private float[] readHand(Object result)" in src
     assert "private static String classifyHand(float[] p)" in src
     assert '"Thumb_Up"' in src and '"Victory"' in src
+    # Geometric gestures that MediaPipe does not recognise by itself.  The
+    # Python scenario engine maps these categories to Russian labels.
+    for name in ("Middle_Finger", "Rock_On", "Shaka", "OK", "Pistol",
+                 "Three_Fingers"):
+        assert '"%s"' % name in src
+    assert "GESTURE_INTERVAL_MS = 150" in src
+    assert "distance(p, 4, 8) < palm * 0.45f" in src
+    assert "distance(p, 4, 8) > palm * 0.55f" in src
+    # MediaPipe mislabels these poses with trained categories, so the
+    # geometric result must take precedence for the custom set.
+    assert "private static boolean isCustomGesture(String name)" in src
+    assert "isCustomGesture(fallback)" in src
 
 
 def test_live_preview_samples_gestures_after_the_raw_frame_copy():
@@ -100,12 +112,51 @@ def test_live_preview_can_hide_while_recorded_file_plays():
                src.index("public static synchronized void stop()")]
     assert "cameraAllowed && !suspended" in gate
     assert "view.setVisibility(android.view.View.INVISIBLE);" in gate
-    # The sampler skips ExoPlayer frames and the Show runnable cannot repaint.
+    # The sampler skips ExoPlayer frames and the display runnable cannot repaint.
     run = src[src.index("public void run() {\n        if (!running)"):
-              src.index("private static Paint filterPaint()")]
+              src.index("private static final Paint FILTER_PAINT")]
     assert "if (suspended)" in run
     assert "ui.postDelayed(this, intervalMs);" in run
     assert "if (!running || suspended)" in src
+
+
+def test_track_signals_exposes_the_extended_blendshape_set():
+    src = _read(JAVA / "TrackSignals.java")
+    for key in ("mouthFunnel", "cheekPuff", "tongueOut", "jawLeft", "jawRight",
+                "eyeSquintL", "eyeSquintR", "shrugUpper", "shrugLower",
+                "rollLower", "rollUpper", "upperUpL", "upperUpR",
+                "dimpleL", "dimpleR"):
+        assert '"%s"' % key in src
+    for source in ("mouthFunnel", "cheekPuff", "tongueOut", "jawLeft",
+                   "jawRight", "eyeSquintLeft", "eyeSquintRight",
+                   "mouthShrugUpper", "mouthShrugLower", "mouthRollLower",
+                   "mouthRollUpper", "mouthUpperUpLeft", "mouthUpperUpRight",
+                   "mouthDimpleLeft", "mouthDimpleRight"):
+        assert '"%s"' % source in src
+
+
+def test_pause_probe_keeps_gesture_recognition_alive():
+    src = _read(JAVA / "PauseGestureProbe.java")
+    assert "public final class PauseGestureProbe" in src
+    assert "public static String start(Context context, String modelPath" in src
+    assert "public static void stop(long waitMs)" in src
+    assert "public static boolean isRunning()" in src
+    assert "new GestureTracker(context, modelPath)" in src
+    assert "Camera.open(id)" in src
+    assert "setPreviewCallbackWithBuffer(this)" in src
+    assert "nv21ToBitmap" in src
+    assert "GestureTracker.GESTURE_INTERVAL_MS" in src
+    assert "TrackSignals.setGestureError" in src
+    assert "latch.await(waitMs, TimeUnit.MILLISECONDS)" in src
+    # Cached buffers are returned before the expensive conversion.
+    assert "source.addCallbackBuffer(data);" in src
+    assert "local.release();" in src
+    # Camera1 NV21 is sensor-oriented; the recognizer needs an upright frame.
+    assert "private int sensorRotation(int id)" in src
+    assert "orientation.setRotate((float) angle, side / 2f, side / 2f)" in src
+    assert "orientedCanvas.drawBitmap(bitmap, orientation, null)" in src
+    # U/V pairs must follow the actual source column after the center crop.
+    assert "((left + x) & ~1)" in src
 
 
 def test_live_preview_hud_and_flash_are_plain_views():
@@ -172,7 +223,10 @@ def test_java_helpers_are_present_as_smali():
     assert "imageClose" not in gesture_smali
     preview_smali = _read(DEX_EXTRA / "LivePreview.smali")
     assert ".method public static setSuspended(Z)V" in preview_smali
-    show_smali = _read(DEX_EXTRA / "LivePreview$Show.smali")
+    assert ".method private postShow(Landroid/graphics/Bitmap;)V" in preview_smali
+    # The coalesced display runnable replaced the per-frame Show class.
+    assert not (DEX_EXTRA / "LivePreview$Show.smali").exists()
+    show_smali = _read(DEX_EXTRA / "LivePreview$3.smali")
     assert "suspended" in show_smali
 
 

@@ -8,7 +8,7 @@
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lwq/facemask/LivePreview;->setSuspended(Z)V
+    value = Lwq/facemask/LivePreview;->setCameraAllowed(Z)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 304
+    .line 307
     iput-object p1, p0, Lwq/facemask/LivePreview$4;->val$preview:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +38,12 @@
 .method public run()V
     .registers 2
 
-    .line 307
+    .line 310
     iget-object v0, p0, Lwq/facemask/LivePreview$4;->val$preview:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->applyGate()V
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$25(Lwq/facemask/LivePreview;)V
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$29(Lwq/facemask/LivePreview;)V
 
-    .line 308
+    .line 311
     return-void
 .end method

@@ -149,163 +149,8 @@ def test_settings_labels_short():
         assert len(name) <= 28, name
 
 
-def test_overlay_class_finds_methods_without_primitive_classes(plugin):
-    # Chaquopy не даёт Class.getField у java.lang.Integer, поэтому helper
-    # обязан находить configure перебором declared methods.
-    class _Method:
-        def __init__(self, name, argc, result=None):
-            self.name = name
-            self.argc = argc
-            self.result = result
-
-        def getName(self):
-            return self.name
-
-        def getParameterTypes(self):
-            return [object()] * self.argc
-
-        def invoke(self, obj, *args):
-            return self.result
-
-    methods = [
-        _Method("configure", 3),
-        _Method("onFrame", 1),
-        _Method("release", 0),
-        _Method("reset", 0),
-        _Method("setCameraAllowed", 1),
-        _Method("resetStats", 0),
-        _Method("isReady", 0, True),
-        _Method("stats", 0, "overlay on"),
-    ]
-
-    class _Helper:
-        def getDeclaredMethods(self):
-            return methods
-
-    class _Loader:
-        def loadClass(self, name):
-            assert name == "wq.facemask.EncoderMaskOverlay"
-            return _Helper()
-
-    class _Entry:
-        def getClassLoader(self):
-            return _Loader()
-
-    for name in ("_overlay_cls", "_overlay_configure", "_overlay_frame",
-                 "_overlay_release", "_overlay_reset", "_overlay_camera",
-                 "_overlay_ready", "_overlay_stats"):
-        setattr(plugin, name, None)
-    plugin._entry = _Entry()
-    plugin._String = "cfg"
-
-    assert plugin._overlay_class() is not None
-    assert plugin._overlay_configure.getName() == "configure"
-    assert plugin._overlay_camera.getName() == "setCameraAllowed"
-    ready, stats = plugin._overlay_state()
-    assert ready is True
-    assert stats == "overlay on"
-
-
-def test_encoder_surface_uses_primitive_wrappers(plugin):
-    calls = {}
-
-    class _Method:
-        def invoke(self, obj, *args):
-            calls["args"] = args
-
-    class _Gate:
-        def invoke(self, obj, *args):
-            calls["gate"] = args
-
-    class _Param:
-        args = (720, 720)
-
-    plugin._overlay_cls = object()
-    plugin._overlay_configure = _Method()
-    plugin._overlay_camera = _Gate()
-    plugin._overlay_used = False
-    plugin._preview_active = True
-    plugin._preview_cfg = "mask=cat"
-    plugin._front = True
-    plugin._camera_blocked = False
-
-    plugin._on_encoder_surface(_Param())
-
-    assert plugin._overlay_used is True
-    args = calls["args"]
-    # jint, not Integer/Long: Chaquopy keeps the primitive type.
-    assert (args[0].sig, args[0].value) == ("I", 720)
-    assert (args[1].sig, args[1].value) == ("I", 720)
-    # The overlay uses the preview config verbatim: same poses, same mask.
-    assert args[2] == "mask=cat"
-    assert len(args) == 3                                # mirror parameter removed
-    assert calls["gate"][0].value is True
-
-
-def test_encoder_surface_keeps_blocked_flag_mid_recording(plugin):
-    class _Configure:
-        def invoke(self, obj, *args):
-            pass
-
-    class _Gate:
-        def invoke(self, obj, *args):
-            pass
-
-    class _Param:
-        args = (720, 720)
-
-    plugin._overlay_cls = object()
-    plugin._overlay_configure = _Configure()
-    plugin._overlay_camera = _Gate()
-    plugin._preview_active = True
-    plugin._preview_cfg = "mask=cat"
-    plugin._front = True
-    plugin._recording = True
-    plugin._camera_blocked = True
-
-    plugin._on_encoder_surface(_Param())
-
-    # A recreated encoder surface must not erase the fact that a forbidden
-    # camera was active earlier in the same circle.
-    assert plugin._camera_blocked is True
-
-
-def test_encoder_surface_configures_overlay_on_disabled_camera(plugin):
-    calls = {"configure": None, "gate": None}
-
-    class _Configure:
-        def invoke(self, obj, *args):
-            calls["configure"] = args
-
-    class _Gate:
-        def invoke(self, obj, *args):
-            calls["gate"] = args
-
-    class _Param:
-        args = (720, 720)
-
-    plugin._overlay_cls = object()
-    plugin._overlay_configure = _Configure()
-    plugin._overlay_camera = _Gate()
-    plugin._overlay_used = False
-    plugin._preview_active = True
-    plugin._preview_cfg = "mask=cat"
-    plugin._front = True
-    plugin._camera_blocked = False
-    plugin.set_setting("use_front", False)
-
-    plugin._on_encoder_surface(_Param())
-
-    # The worker must be configured even for a forbidden camera: switching
-    # back later reuses it and only opens the gate.
-    assert calls["configure"] is not None
-    assert plugin._overlay_used is True
-    assert plugin._camera_blocked is True
-    assert calls["gate"][0].value is False
-
-
 def test_preview_presets_are_sane():
-    assert fm.PREVIEW_DEFAULT == 2
+    assert fm.PREVIEW_DEFAULT == 1
     assert 0 <= fm.PREVIEW_DEFAULT < len(fm.PREVIEW_PRESETS)
     sizes = [p[1] for p in fm.PREVIEW_PRESETS]
     intervals = [p[2] for p in fm.PREVIEW_PRESETS]
@@ -314,40 +159,49 @@ def test_preview_presets_are_sane():
     for _label, size, interval in fm.PREVIEW_PRESETS:
         assert 160 <= size <= 384
         assert 28 <= interval <= 100
-    # Default must stay at a genuinely high-quality preset: the live preview
-    # is the pose source for the encoded video, not just a thumbnail.
-    assert fm.PREVIEW_PRESETS[fm.PREVIEW_DEFAULT][1] >= 320
+    # The video mask is post-processed, so the default preview can be lighter
+    # than before (256 px / 25 fps).
+    assert fm.PREVIEW_PRESETS[fm.PREVIEW_DEFAULT][1] <= 256
+    assert fm.PREVIEW_PRESETS[fm.PREVIEW_DEFAULT][2] >= 40
+    assert fm.TEST_PREVIEW_MAX_SIZE <= 192
+    assert fm.TEST_PREVIEW_MIN_INTERVAL >= 50
 
 
-def test_reset_overlay_does_not_load_helper(plugin):
-    plugin._overlay_cls = None
-    plugin._overlay_used = True
-    plugin._overlay_frame_err = True
-    plugin._reset_overlay()
-    assert plugin._overlay_used is False
-    assert plugin._overlay_frame_err is False
-    assert plugin._overlay_cls is None
+def test_encoder_surface_only_marks_a_new_recording(plugin):
+    class _Param:
+        args = (720, 720)
+
+    plugin._preview_active = True
+    plugin._preview_cfg = "mask=cat"
+    plugin._front = True
+    plugin._recording = True
+    plugin._camera_blocked = True
+    plugin._camera_windows = [(1.0, 2.0)]
+    plugin._recording_t0 = 10.0
+
+    plugin._on_encoder_surface(_Param())
+
+    # A recreated encoder surface must not erase the fact that a forbidden
+    # camera was active earlier in the same circle.
+    assert plugin._recording is True
+    assert plugin._camera_blocked is True
+    assert plugin._camera_windows == [(1.0, 2.0)]
+    assert plugin._recording_t0 == 10.0
 
 
-def test_live_preview_off_still_resets_overlay(plugin, monkeypatch):
-    calls = []
-    monkeypatch.setattr(plugin, "_reset_overlay", lambda: calls.append(True))
+def test_live_preview_off_still_resets_the_recording_timeline(plugin):
     plugin._busy = False
+    plugin._recording = False
+    plugin._recording_t0 = 10.0
+    plugin._camera_windows = [(1.0, 2.0)]
+    plugin._blocked_since = 3.0
+    plugin._allowed_recorded = True
     plugin.set_setting("live_preview", False)
     plugin._start_live_preview(object())
-    assert calls == [True]
-
-
-def test_encoder_surface_resets_stale_overlay(plugin):
-    plugin._front = None
-    plugin._overlay_used = True
-    plugin._overlay_frame_err = True
-    plugin._overlay_cls = None
-    plugin._entry = None
-    plugin.set_setting("live_preview", False)
-    plugin._on_encoder_surface(None)
-    assert plugin._overlay_used is False
-    assert plugin._overlay_frame_err is False
+    assert plugin._recording_t0 is None
+    assert plugin._camera_windows == []
+    assert plugin._blocked_since is None
+    assert plugin._allowed_recorded is False
 
 
 def test_box_uses_primitive_wrappers(plugin):
@@ -431,9 +285,9 @@ def test_resend_falls_back_to_direct_call(plugin, monkeypatch):
 
 def test_overlay_settings_defaults(plugin):
     items = {getattr(it, "key", None): it for it in plugin.create_settings()}
-    assert items["overlay_send"].default is True
-    # Звук синхронизируется всегда, камера определяется автоматически,
-    # зеркалирование маски удалено: лишних переключателей быть не должно.
+    # The circle is always post-processed now; there is nothing to send from
+    # the live preview, so the old overlay toggle is gone.
+    assert "overlay_send" not in items
     assert "overlay_mirror" not in items
     assert "audio_sync" not in items
     assert "swap_cameras" not in items
@@ -460,16 +314,14 @@ def test_camera_switch_gates_overlay_without_killing_worker(plugin, monkeypatch)
     plugin._front = True
     plugin.set_setting("use_front", False)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
-    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
-    reset = []
-    monkeypatch.setattr(plugin, "_reset_overlay", lambda: reset.append(True))
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: gates.append(allowed))
 
     plugin._on_camera_switch(object())
 
     assert plugin._camera_blocked is True
     assert gates == [False]
-    # reset() would stop the worker and force a full MediaPipe re-init.
-    assert reset == []
+    # The preview worker is never torn down on a camera switch, so the mask
+    # comes back without a full MediaPipe re-initialization.
     # Returning to an allowed camera reopens the same worker.  The circle is
     # still marked as blocked: post-processing the whole file would mask the
     # forbidden segment too.
@@ -488,7 +340,7 @@ def test_camera_switch_uses_setfrontface_hint(plugin, monkeypatch):
     plugin._dual_camera = False
     plugin.set_setting("use_back", False)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
-    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: gates.append(allowed))
 
     plugin._on_camera_switch(object(), front=False)
 
@@ -507,7 +359,7 @@ def test_camera_switch_overrides_stale_field_scan(plugin, monkeypatch):
     plugin.set_setting("use_front", True)
     plugin.set_setting("use_back", False)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: True)
-    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: gates.append(allowed))
 
     plugin._on_camera_switch(object(), switched_from=True)
 
@@ -525,7 +377,7 @@ def test_setfrontface_overrides_stale_field_scan(plugin, monkeypatch):
     plugin._front = True
     plugin.set_setting("use_back", False)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: True)
-    monkeypatch.setattr(plugin, "_set_overlay_camera", lambda allowed: gates.append(allowed))
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: gates.append(allowed))
 
     plugin._on_camera_switch(object(), front=False)
 
@@ -534,31 +386,23 @@ def test_setfrontface_overrides_stale_field_scan(plugin, monkeypatch):
     assert plugin._camera_blocked is True
 
 
-def test_encoder_surface_rechecks_camera_after_configure(plugin):
-    # configure() освобождает старый worker и создаёт новый. Если в это время
-    # камеру переключили на отключённую, новый surface не должен открыть гейт.
+def test_encoder_surface_rechecks_camera_gate(plugin, monkeypatch):
+    # A surface recreated after a camera switch must reapply the gate from the
+    # active camera; the mask itself is no longer drawn into the recording.
     gates = []
-
-    class _Configure:
-        def invoke(self, obj, *args):
-            plugin._front = False
-
-    class _Gate:
-        def invoke(self, obj, *args):
-            gates.append(args[0].value)
 
     class _Param:
         args = (720, 720)
 
-    plugin._overlay_cls = object()
-    plugin._overlay_configure = _Configure()
-    plugin._overlay_camera = _Gate()
     plugin._preview_active = True
     plugin._preview_cfg = "mask=cat"
-    plugin._front = True
+    plugin._front = False
     plugin._recording = True
     plugin._camera_blocked = False
+    plugin._recording_t0 = 2.0
     plugin.set_setting("use_back", False)
+    monkeypatch.setattr(plugin, "_set_preview_camera",
+                        lambda allowed: gates.append(allowed))
 
     plugin._on_encoder_surface(_Param())
 
