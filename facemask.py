@@ -7414,7 +7414,7 @@ class FaceMaskPlugin(BasePlugin):
         allowed = self._camera_allowed(front)
         # The live preview is visible before recording starts too: switching
         # to a disabled camera must hide its mask immediately, not only in the
-        # encoder path.
+        # post-processing camera timeline.
         self._set_preview_camera(allowed)
         recording = bool(getattr(self, "_recording", False))
         if not recording:
@@ -8418,7 +8418,7 @@ class FaceMaskPlugin(BasePlugin):
         return True
 
     def _hook_encoder(self):
-        """Хук на EncoderRenderer: маска рисуется прямо в записываемый кружок."""
+        """Хук на EncoderRenderer: границы записи и таймлайн камеры."""
         Class = jclass("java.lang.Class")
         try:
             cls = Class.forName("org.telegram.ui.Components.InstantCameraView$EncoderRenderer")
