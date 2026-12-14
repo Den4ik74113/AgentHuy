@@ -20,6 +20,15 @@ scenario flash shader. Python owns the emotion thresholds, gesture rules and
 scenario actions and polls `TrackSignals.snapshot()`. `SettingsPreview` opens a
 small Camera1 preview for the settings dialog and feeds it to the same
 `LivePreview`.
+
+`GestureTracker` also returns the 21 normalized hand points. `LivePreview`
+paints them as dots and a skeleton while the tracking HUD is enabled, and
+`TrackSignals` publishes the raw MediaPipe category (including `None`) for the
+HUD. When the neural classifier
+returns `None`, `GestureTracker` derives the same category names from finger
+geometry, so scenarios can still fire from the points. The encoder overlay is
+never re-rendered at send time: if the live overlay was active during a circle,
+Python skips `processVideo` entirely and sends the already masked file.
 `MaskGate` receives the camera windows ("1.25-2.75;4.0-5.1", seconds from the
 first frame) from the Python timeline and zeroes `Config.opacity` for the
 forbidden frames inside `VideoPipeline.process`; the allowed segments are

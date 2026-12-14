@@ -15,11 +15,16 @@ def _read(path):
 def test_track_signals_publishes_face_and_gesture_contract():
     src = _read(JAVA / "TrackSignals.java")
     for name in ("publishFaceResult", "publishGesture", "clearGesture",
+                 "publishGestureRaw", "publishHand", "handLandmarks",
                  "setGestureModelPath", "triggerFlash", "flashAlpha",
                  "setHudText", "hudText", "setStatus", "snapshot", "reset"):
         assert "public static" in src and name in src
     assert "faceBlendshapes" in src
     assert "categoryName" in src and "categoryScore" in src
+    # Hand points use a plain float array: no MediaPipe class dependency.
+    assert "float[] handLandmarks" in src
+    assert 'append("|gt=")' in src or "|gt=" in src
+    assert "|gh=" in src
     # The bridge is deliberately independent of MediaPipe classes so it can
     # compile without mp.jar.
     assert "import android.os.SystemClock;" in src
@@ -38,6 +43,13 @@ def test_gesture_tracker_uses_the_image_mode_api():
     assert "GESTURE_INTERVAL_MS" in src
     assert "imageClose.invoke(image)" in src
     assert "recognize.invoke(recognizer, image)" in src
+    # The same result also provides the preview dots and a point-based
+    # fallback when the neural classifier answers "None".
+    assert 'getMethod("landmarks")' in src
+    assert "NormalizedLandmark" in src
+    assert "private float[] readHand(Object result)" in src
+    assert "private static String classifyHand(float[] p)" in src
+    assert '"Thumb_Up"' in src and '"Victory"' in src
 
 
 def test_live_preview_samples_gestures_after_the_raw_frame_copy():
@@ -50,9 +62,17 @@ def test_live_preview_samples_gestures_after_the_raw_frame_copy():
     process_at = src.index("local.process(pixels", copy_at)
     detect_at = src.index("gestures.detect(gestureBitmap", process_at)
     assert copy_at < process_at < detect_at
-    # A disabled camera must not leave stale gestures or HUD text behind.
+    # Hands are painted from the same normalized points that produced the
+    # gesture, so a missing dot means a missing hand, not a missing gesture.
+    assert "drawHandDots(frame);" in src
+    assert "private void drawHandDots(Bitmap bitmap)" in src
+    assert "TrackSignals.handLandmarks()" in src
+    assert "TrackSignals.hudEnabled()" in src
+    assert "HAND_EDGES" in src
+    # A disabled camera must not leave stale gestures, hands or HUD text.
     gate = src[src.index("if (!cameraAllowed)"):src.index("long nowGesture")]
     assert "TrackSignals.clearGesture();" in gate
+    assert "TrackSignals.clearHand();" in gate
     assert 'TrackSignals.setHudText("");' in gate
 
 
@@ -90,11 +110,18 @@ def test_mp_detector_forwards_the_result_to_track_signals():
     rebuild = _read(REBUILD)
     assert "publishFaceResult" in rebuild
     assert "(Ljava/lang/Object;)V" in rebuild
+    # The decompiled open() passed the zero array index (p1) as the Boolean
+    # argument, disabling both outputs.  The rebuild must force true.
+    assert "setOutputFaceBlendshapes" in rebuild
+    assert "setOutputFacialTransformationMatrixes" in rebuild
+    assert "const/4 v5, 0x1" in rebuild
     smali = (ROOT / "build" / "dex-rebuild" / "smali" / "wq" / "facemask"
              / "MpDetector.smali")
     if smali.exists():
         text = _read(smali)
         assert "invoke-static {v1}, Lwq/facemask/TrackSignals;->publishFaceResult" in text
+        assert text.count("invoke-static {p1}, Ljava/lang/Boolean;->valueOf(Z)") == 0
+        assert text.count("const/4 v5, 0x1") >= 2
 
 
 def test_java_helpers_are_present_as_smali():

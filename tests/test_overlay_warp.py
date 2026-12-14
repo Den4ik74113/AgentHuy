@@ -247,12 +247,16 @@ def test_entry_selects_the_single_mediapipe_backend():
     assert "check-cast v1, Ljava/util/List;" in src
 
 
-def test_prepare_video_prefers_the_ready_encoder_overlay():
+def test_prepare_video_prefers_the_live_encoder_overlay():
     src = (ROOT / "facemask.py").read_text(encoding="utf-8")
     body = src[src.index("def _on_prepare_video"):]
-    ready = body.index("if ready and self._overlay_used:")
+    # A live-overlay circle must never be re-encoded at send time, even when
+    # a surface rebuild left isReady() false: that second mask was the
+    # visibly different "bad" overlay.
+    live = body.index(
+        'if getattr(self, "_overlay_recorded", False) or self._overlay_used:')
     blocked = body.index('getattr(self, "_camera_blocked", False)')
-    assert ready < blocked
+    assert live < blocked
     switch = src[src.index("def _on_camera_switch"):src.index("def _start_live_preview")]
     assert "_set_preview_camera(allowed)" in switch
     assert "_set_overlay_camera(allowed)" in switch

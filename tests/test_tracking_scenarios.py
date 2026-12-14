@@ -6,7 +6,8 @@ import facemask as fm
 
 def test_parse_track_snapshot_roundtrip():
     data = fm.parse_track_snapshot(
-        "face=smileL:750,smileR:500,blinkR:0|g=Victory|gs=0.93|gr=1|ge=")
+        "face=smileL:750,smileR:500,blinkR:0|g=Victory|gs=0.93|gr=1|ge="
+        "|gt=None|gts=0.41|gh=1")
     assert data["face"]["smileL"] == 0.75
     assert data["face"]["smileR"] == 0.5
     assert data["face"]["blinkR"] == 0.0
@@ -15,6 +16,32 @@ def test_parse_track_snapshot_roundtrip():
     assert data["gesture_score"] == 0.93
     assert data["gesture_ready"] is True
     assert data["gesture_error"] == ""
+    # Raw MediaPipe diagnostics: the HUD can explain a missing gesture and a
+    # visible hand still produces tracking dots.
+    assert data["gesture_raw"] == "None"
+    assert data["gesture_raw_id"] == "none"
+    assert data["gesture_raw_score"] == 0.41
+    assert data["hand"] is True
+
+
+def test_tracking_hud_explains_missing_gesture():
+    plugin = fm.FaceMaskPlugin()
+    plugin._track_test = True
+    plugin._settings = {"track_gestures": True}
+    calls = []
+    plugin._track_call = lambda name, *args: calls.append((name, args))
+    plugin._update_track_hud({
+        "face": {},
+        "gesture_ready": True,
+        "gesture_id": "",
+        "gesture_raw": "None",
+        "gesture_raw_id": "none",
+        "gesture_raw_score": 0.4,
+        "hand": True,
+    })
+    assert calls, "HUD text was not pushed"
+    text = calls[-1][1][0]
+    assert "рука" in text and "—" in text
 
 
 def test_parse_track_snapshot_tolerates_garbage():

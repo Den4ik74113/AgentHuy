@@ -458,6 +458,17 @@ public final class LivePreview implements Runnable {
 
     private static final Paint TRACE_PAINT = new Paint();
     private static final Paint TRACE_IRIS_PAINT = new Paint();
+    private static final Paint HAND_DOT_PAINT = new Paint();
+    private static final Paint HAND_LINE_PAINT = new Paint();
+    /** MediaPipe hand skeleton: wrist, five fingers and the palm arch. */
+    private static final int[][] HAND_EDGES = {
+            {0, 1}, {1, 2}, {2, 3}, {3, 4},
+            {0, 5}, {5, 6}, {6, 7}, {7, 8},
+            {5, 9}, {9, 10}, {10, 11}, {11, 12},
+            {9, 13}, {13, 14}, {14, 15}, {15, 16},
+            {13, 17}, {17, 18}, {18, 19}, {19, 20},
+            {0, 17},
+    };
     static {
         TRACE_PAINT.setAntiAlias(false);
         TRACE_PAINT.setStyle(Paint.Style.FILL);
@@ -465,6 +476,13 @@ public final class LivePreview implements Runnable {
         TRACE_IRIS_PAINT.setAntiAlias(false);
         TRACE_IRIS_PAINT.setStyle(Paint.Style.FILL);
         TRACE_IRIS_PAINT.setColor(0xFFFF1744);
+        HAND_DOT_PAINT.setAntiAlias(true);
+        HAND_DOT_PAINT.setStyle(Paint.Style.FILL);
+        HAND_DOT_PAINT.setColor(0xFF00FF88);
+        HAND_LINE_PAINT.setAntiAlias(true);
+        HAND_LINE_PAINT.setStyle(Paint.Style.STROKE);
+        HAND_LINE_PAINT.setStrokeWidth(2f);
+        HAND_LINE_PAINT.setColor(0xCC00FF88);
     }
 
     /**
@@ -488,6 +506,41 @@ public final class LivePreview implements Runnable {
             }
             canvas.drawCircle(x, y, index >= 468 ? radius * 1.8f : radius,
                     index >= 468 ? TRACE_IRIS_PAINT : TRACE_PAINT);
+        }
+    }
+
+    /**
+     * Debug dots for the 21 hand points.  They are drawn on the preview frame
+     * after {@link GestureTracker} recognised it, so the user can see whether
+     * gestures fail because the hand is missing or because the pose does not
+     * match a MediaPipe category.  Only shown while the tracking HUD is on
+     * (test mode / HUD toggle), so ordinary recordings stay clean.  The points
+     * use the same square center crop as the sampled bitmap.
+     */
+    private void drawHandDots(Bitmap bitmap) {
+        if (!TrackSignals.hudEnabled()) {
+            return;
+        }
+        float[] points = TrackSignals.handLandmarks();
+        if (points == null || points.length < 42) {
+            return;
+        }
+        Canvas canvas = new Canvas(bitmap);
+        float radius = Math.max(2.5f, size / 90f);
+        for (int[] edge : HAND_EDGES) {
+            float x1 = points[edge[0] * 2] * size;
+            float y1 = points[edge[0] * 2 + 1] * size;
+            float x2 = points[edge[1] * 2] * size;
+            float y2 = points[edge[1] * 2 + 1] * size;
+            canvas.drawLine(x1, y1, x2, y2, HAND_LINE_PAINT);
+        }
+        for (int i = 0; i < 21; i++) {
+            float x = points[i * 2] * size;
+            float y = points[i * 2 + 1] * size;
+            if (x < 0f || y < 0f || x >= size || y >= size) {
+                continue;
+            }
+            canvas.drawCircle(x, y, i == 0 ? radius * 1.5f : radius, HAND_DOT_PAINT);
         }
     }
 
@@ -622,6 +675,7 @@ public final class LivePreview implements Runnable {
                         busy = false;
                         MaskPose.clear();
                         TrackSignals.clearGesture();
+                        TrackSignals.clearHand();
                         TrackSignals.setHudText("");
                         ui.post(new Show(null));
                         continue;
@@ -634,6 +688,7 @@ public final class LivePreview implements Runnable {
                             gestureBitmap = null;
                         }
                         TrackSignals.clearGesture();
+                        TrackSignals.clearHand();
                     } else if (gestures == null && nowGesture >= gestureRetryAt) {
                         String modelPath = TrackSignals.gestureModelPath();
                         if (modelPath.length() == 0) {
@@ -676,11 +731,15 @@ public final class LivePreview implements Runnable {
                                 gestures.detect(gestureBitmap, item.stampMs);
                             } catch (Throwable t) {
                                 Log.w(TAG, "gesture", t);
+                                TrackSignals.clearHand();
                             }
                         }
                         if (LandmarkTrace.enabled()) {
                             drawTrace(frame);
                         }
+                        // Hand points stay visible even on frames where the
+                        // gesture model runs and returns "None".
+                        drawHandDots(frame);
                         if (pose != null) {
                             MaskPose.publish(pose.cx, pose.cy, pose.hw,
                                     pose.roll, pose.yaw, pose.pitch,
@@ -717,6 +776,7 @@ public final class LivePreview implements Runnable {
                 ui.post(detachRunnable);
             } finally {
                 engine = null;
+                TrackSignals.clearHand();
                 if (gestures != null) {
                     try {
                         gestures.close();

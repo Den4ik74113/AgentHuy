@@ -21,6 +21,12 @@
 
 .field private static final DEFAULT_SIZE:I = 0x140
 
+.field private static final HAND_DOT_PAINT:Landroid/graphics/Paint;
+
+.field private static final HAND_EDGES:[[I
+
+.field private static final HAND_LINE_PAINT:Landroid/graphics/Paint;
+
 .field private static final MAX_INTERVAL_MS:I = 0x64
 
 .field private static final MAX_SIZE:I = 0x180
@@ -108,7 +114,7 @@
 
 # direct methods
 .method static constructor <clinit>()V
-    .registers 4
+    .registers 12
 
     .line 65
     const/4 v0, 0x1
@@ -116,48 +122,271 @@
     sput-boolean v0, Lwq/facemask/LivePreview;->cameraAllowed:Z
 
     .line 459
-    new-instance v0, Landroid/graphics/Paint;
-
-    invoke-direct {v0}, Landroid/graphics/Paint;-><init>()V
-
-    sput-object v0, Lwq/facemask/LivePreview;->TRACE_PAINT:Landroid/graphics/Paint;
-
-    .line 460
     new-instance v1, Landroid/graphics/Paint;
 
     invoke-direct {v1}, Landroid/graphics/Paint;-><init>()V
 
-    sput-object v1, Lwq/facemask/LivePreview;->TRACE_IRIS_PAINT:Landroid/graphics/Paint;
+    sput-object v1, Lwq/facemask/LivePreview;->TRACE_PAINT:Landroid/graphics/Paint;
+
+    .line 460
+    new-instance v2, Landroid/graphics/Paint;
+
+    invoke-direct {v2}, Landroid/graphics/Paint;-><init>()V
+
+    sput-object v2, Lwq/facemask/LivePreview;->TRACE_IRIS_PAINT:Landroid/graphics/Paint;
+
+    .line 461
+    new-instance v3, Landroid/graphics/Paint;
+
+    invoke-direct {v3}, Landroid/graphics/Paint;-><init>()V
+
+    sput-object v3, Lwq/facemask/LivePreview;->HAND_DOT_PAINT:Landroid/graphics/Paint;
 
     .line 462
-    const/4 v2, 0x0
+    new-instance v4, Landroid/graphics/Paint;
 
-    invoke-virtual {v0, v2}, Landroid/graphics/Paint;->setAntiAlias(Z)V
+    invoke-direct {v4}, Landroid/graphics/Paint;-><init>()V
 
-    .line 463
-    sget-object v3, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;
-
-    invoke-virtual {v0, v3}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+    sput-object v4, Lwq/facemask/LivePreview;->HAND_LINE_PAINT:Landroid/graphics/Paint;
 
     .line 464
-    const v3, -0xff1a01
+    const/16 v5, 0x15
 
-    invoke-virtual {v0, v3}, Landroid/graphics/Paint;->setColor(I)V
+    new-array v5, v5, [[I
 
     .line 465
-    invoke-virtual {v1, v2}, Landroid/graphics/Paint;->setAntiAlias(Z)V
+    const/4 v6, 0x2
+
+    new-array v7, v6, [I
+
+    aput v0, v7, v0
+
+    const/4 v8, 0x0
+
+    aput-object v7, v5, v8
+
+    filled-new-array {v0, v6}, [I
+
+    move-result-object v7
+
+    aput-object v7, v5, v0
+
+    const/4 v7, 0x3
+
+    filled-new-array {v6, v7}, [I
+
+    move-result-object v9
+
+    aput-object v9, v5, v6
+
+    const/4 v9, 0x4
+
+    filled-new-array {v7, v9}, [I
+
+    move-result-object v10
+
+    aput-object v10, v5, v7
 
     .line 466
-    sget-object v0, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;
+    new-array v7, v6, [I
 
-    invoke-virtual {v1, v0}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+    const/4 v10, 0x5
+
+    aput v10, v7, v0
+
+    aput-object v7, v5, v9
+
+    const/4 v7, 0x6
+
+    filled-new-array {v10, v7}, [I
+
+    move-result-object v9
+
+    aput-object v9, v5, v10
+
+    const/4 v9, 0x7
+
+    filled-new-array {v7, v9}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v7
+
+    const/16 v7, 0x8
+
+    filled-new-array {v9, v7}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v9
 
     .line 467
-    const v0, -0xe8bc
+    const/16 v9, 0x9
 
-    invoke-virtual {v1, v0}, Landroid/graphics/Paint;->setColor(I)V
+    filled-new-array {v10, v9}, [I
+
+    move-result-object v10
+
+    aput-object v10, v5, v7
+
+    const/16 v7, 0xa
+
+    filled-new-array {v9, v7}, [I
+
+    move-result-object v10
+
+    aput-object v10, v5, v9
+
+    const/16 v10, 0xb
+
+    filled-new-array {v7, v10}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v7
+
+    const/16 v7, 0xc
+
+    filled-new-array {v10, v7}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v10
 
     .line 468
+    const/16 v10, 0xd
+
+    filled-new-array {v9, v10}, [I
+
+    move-result-object v9
+
+    aput-object v9, v5, v7
+
+    const/16 v7, 0xe
+
+    filled-new-array {v10, v7}, [I
+
+    move-result-object v9
+
+    aput-object v9, v5, v10
+
+    const/16 v9, 0xf
+
+    filled-new-array {v7, v9}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v7
+
+    const/16 v7, 0x10
+
+    filled-new-array {v9, v7}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v9
+
+    .line 469
+    const/16 v9, 0x11
+
+    filled-new-array {v10, v9}, [I
+
+    move-result-object v10
+
+    aput-object v10, v5, v7
+
+    const/16 v7, 0x12
+
+    filled-new-array {v9, v7}, [I
+
+    move-result-object v10
+
+    aput-object v10, v5, v9
+
+    const/16 v10, 0x13
+
+    filled-new-array {v7, v10}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v7
+
+    const/16 v7, 0x14
+
+    filled-new-array {v10, v7}, [I
+
+    move-result-object v11
+
+    aput-object v11, v5, v10
+
+    .line 470
+    new-array v6, v6, [I
+
+    aput v9, v6, v0
+
+    aput-object v6, v5, v7
+
+    .line 464
+    sput-object v5, Lwq/facemask/LivePreview;->HAND_EDGES:[[I
+
+    .line 473
+    invoke-virtual {v1, v8}, Landroid/graphics/Paint;->setAntiAlias(Z)V
+
+    .line 474
+    sget-object v5, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;
+
+    invoke-virtual {v1, v5}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+
+    .line 475
+    const v5, -0xff1a01
+
+    invoke-virtual {v1, v5}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 476
+    invoke-virtual {v2, v8}, Landroid/graphics/Paint;->setAntiAlias(Z)V
+
+    .line 477
+    sget-object v1, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;
+
+    invoke-virtual {v2, v1}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+
+    .line 478
+    const v1, -0xe8bc
+
+    invoke-virtual {v2, v1}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 479
+    invoke-virtual {v3, v0}, Landroid/graphics/Paint;->setAntiAlias(Z)V
+
+    .line 480
+    sget-object v1, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;
+
+    invoke-virtual {v3, v1}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+
+    .line 481
+    const v1, -0xff0078
+
+    invoke-virtual {v3, v1}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 482
+    invoke-virtual {v4, v0}, Landroid/graphics/Paint;->setAntiAlias(Z)V
+
+    .line 483
+    sget-object v0, Landroid/graphics/Paint$Style;->STROKE:Landroid/graphics/Paint$Style;
+
+    invoke-virtual {v4, v0}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+
+    .line 484
+    const/high16 v0, 0x40000000    # 2.0f
+
+    invoke-virtual {v4, v0}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+
+    .line 485
+    const v0, -0x33ff0078    # -3.3816096E7f
+
+    invoke-virtual {v4, v0}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 486
     return-void
 .end method
 
@@ -548,13 +777,22 @@
 .method static synthetic access$13(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
     .registers 2
 
-    .line 475
+    .line 493
     invoke-direct {p0, p1}, Lwq/facemask/LivePreview;->drawTrace(Landroid/graphics/Bitmap;)V
 
     return-void
 .end method
 
-.method static synthetic access$14(Lwq/facemask/LivePreview;)J
+.method static synthetic access$14(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+    .registers 2
+
+    .line 520
+    invoke-direct {p0, p1}, Lwq/facemask/LivePreview;->drawHandDots(Landroid/graphics/Bitmap;)V
+
+    return-void
+.end method
+
+.method static synthetic access$15(Lwq/facemask/LivePreview;)J
     .registers 3
 
     .line 108
@@ -563,7 +801,7 @@
     return-wide v0
 .end method
 
-.method static synthetic access$15(Lwq/facemask/LivePreview;J)V
+.method static synthetic access$16(Lwq/facemask/LivePreview;J)V
     .registers 3
 
     .line 108
@@ -572,7 +810,7 @@
     return-void
 .end method
 
-.method static synthetic access$16(Lwq/facemask/LivePreview;)J
+.method static synthetic access$17(Lwq/facemask/LivePreview;)J
     .registers 3
 
     .line 109
@@ -581,7 +819,7 @@
     return-wide v0
 .end method
 
-.method static synthetic access$17(Lwq/facemask/LivePreview;J)V
+.method static synthetic access$18(Lwq/facemask/LivePreview;J)V
     .registers 3
 
     .line 109
@@ -590,22 +828,13 @@
     return-void
 .end method
 
-.method static synthetic access$18(Lwq/facemask/LivePreview;Z)V
+.method static synthetic access$19(Lwq/facemask/LivePreview;Z)V
     .registers 2
 
     .line 104
     iput-boolean p1, p0, Lwq/facemask/LivePreview;->running:Z
 
     return-void
-.end method
-
-.method static synthetic access$19(Lwq/facemask/LivePreview;)Ljava/lang/Runnable;
-    .registers 1
-
-    .line 95
-    iget-object p0, p0, Lwq/facemask/LivePreview;->detachRunnable:Ljava/lang/Runnable;
-
-    return-object p0
 .end method
 
 .method static synthetic access$2(Lwq/facemask/LivePreview;)I
@@ -617,7 +846,16 @@
     return p0
 .end method
 
-.method static synthetic access$20(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
+.method static synthetic access$20(Lwq/facemask/LivePreview;)Ljava/lang/Runnable;
+    .registers 1
+
+    .line 95
+    iget-object p0, p0, Lwq/facemask/LivePreview;->detachRunnable:Ljava/lang/Runnable;
+
+    return-object p0
+.end method
+
+.method static synthetic access$21(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
     .registers 1
 
     .line 69
@@ -626,7 +864,7 @@
     return-object p0
 .end method
 
-.method static synthetic access$21(Lwq/facemask/LivePreview;)Landroid/widget/TextView;
+.method static synthetic access$22(Lwq/facemask/LivePreview;)Landroid/widget/TextView;
     .registers 1
 
     .line 70
@@ -635,7 +873,7 @@
     return-object p0
 .end method
 
-.method static synthetic access$22(Lwq/facemask/LivePreview;)Landroid/view/View;
+.method static synthetic access$23(Lwq/facemask/LivePreview;)Landroid/view/View;
     .registers 1
 
     .line 71
@@ -644,7 +882,7 @@
     return-object p0
 .end method
 
-.method static synthetic access$23(Lwq/facemask/LivePreview;)V
+.method static synthetic access$24(Lwq/facemask/LivePreview;)V
     .registers 1
 
     .line 303
@@ -836,15 +1074,237 @@
     return-void
 .end method
 
+.method private drawHandDots(Landroid/graphics/Bitmap;)V
+    .registers 15
+
+    .line 521
+    invoke-static {}, Lwq/facemask/TrackSignals;->hudEnabled()Z
+
+    move-result v0
+
+    if-nez v0, :cond_7
+
+    .line 522
+    return-void
+
+    .line 524
+    :cond_7
+    invoke-static {}, Lwq/facemask/TrackSignals;->handLandmarks()[F
+
+    move-result-object v0
+
+    .line 525
+    if-eqz v0, :cond_98
+
+    array-length v1, v0
+
+    const/16 v2, 0x2a
+
+    if-ge v1, v2, :cond_14
+
+    goto/16 :goto_98
+
+    .line 528
+    :cond_14
+    new-instance v1, Landroid/graphics/Canvas;
+
+    invoke-direct {v1, p1}, Landroid/graphics/Canvas;-><init>(Landroid/graphics/Bitmap;)V
+
+    .line 529
+    iget p1, p0, Lwq/facemask/LivePreview;->size:I
+
+    int-to-float p1, p1
+
+    const/high16 v2, 0x42b40000    # 90.0f
+
+    div-float/2addr p1, v2
+
+    const/high16 v2, 0x40200000    # 2.5f
+
+    invoke-static {v2, p1}, Ljava/lang/Math;->max(FF)F
+
+    move-result p1
+
+    .line 530
+    sget-object v2, Lwq/facemask/LivePreview;->HAND_EDGES:[[I
+
+    array-length v9, v2
+
+    const/4 v10, 0x0
+
+    const/4 v11, 0x0
+
+    :goto_2a
+    const/4 v3, 0x1
+
+    if-lt v11, v9, :cond_66
+
+    .line 537
+    nop
+
+    :goto_2e
+    const/16 v2, 0x15
+
+    if-lt v10, v2, :cond_33
+
+    .line 545
+    return-void
+
+    .line 538
+    :cond_33
+    mul-int/lit8 v2, v10, 0x2
+
+    aget v4, v0, v2
+
+    iget v5, p0, Lwq/facemask/LivePreview;->size:I
+
+    int-to-float v6, v5
+
+    mul-float v4, v4, v6
+
+    .line 539
+    add-int/2addr v2, v3
+
+    aget v2, v0, v2
+
+    int-to-float v6, v5
+
+    mul-float v2, v2, v6
+
+    .line 540
+    const/4 v6, 0x0
+
+    cmpg-float v7, v4, v6
+
+    if-ltz v7, :cond_63
+
+    cmpg-float v6, v2, v6
+
+    if-ltz v6, :cond_63
+
+    int-to-float v6, v5
+
+    cmpl-float v6, v4, v6
+
+    if-gez v6, :cond_63
+
+    int-to-float v5, v5
+
+    cmpl-float v5, v2, v5
+
+    if-ltz v5, :cond_56
+
+    .line 541
+    goto :goto_63
+
+    .line 543
+    :cond_56
+    if-nez v10, :cond_5d
+
+    const/high16 v5, 0x3fc00000    # 1.5f
+
+    mul-float v5, v5, p1
+
+    goto :goto_5e
+
+    :cond_5d
+    move v5, p1
+
+    :goto_5e
+    sget-object v6, Lwq/facemask/LivePreview;->HAND_DOT_PAINT:Landroid/graphics/Paint;
+
+    invoke-virtual {v1, v4, v2, v5, v6}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
+
+    .line 537
+    :cond_63
+    :goto_63
+    add-int/lit8 v10, v10, 0x1
+
+    goto :goto_2e
+
+    .line 530
+    :cond_66
+    aget-object v4, v2, v11
+
+    .line 531
+    aget v5, v4, v10
+
+    mul-int/lit8 v6, v5, 0x2
+
+    aget v6, v0, v6
+
+    iget v7, p0, Lwq/facemask/LivePreview;->size:I
+
+    int-to-float v8, v7
+
+    mul-float v6, v6, v8
+
+    .line 532
+    mul-int/lit8 v5, v5, 0x2
+
+    add-int/2addr v5, v3
+
+    aget v5, v0, v5
+
+    int-to-float v8, v7
+
+    mul-float v5, v5, v8
+
+    .line 533
+    aget v4, v4, v3
+
+    mul-int/lit8 v8, v4, 0x2
+
+    aget v8, v0, v8
+
+    int-to-float v12, v7
+
+    mul-float v8, v8, v12
+
+    .line 534
+    mul-int/lit8 v4, v4, 0x2
+
+    add-int/2addr v4, v3
+
+    aget v3, v0, v4
+
+    int-to-float v4, v7
+
+    mul-float v7, v3, v4
+
+    .line 535
+    sget-object v12, Lwq/facemask/LivePreview;->HAND_LINE_PAINT:Landroid/graphics/Paint;
+
+    move-object v3, v1
+
+    move v4, v6
+
+    move v6, v8
+
+    move-object v8, v12
+
+    invoke-virtual/range {v3 .. v8}, Landroid/graphics/Canvas;->drawLine(FFFFLandroid/graphics/Paint;)V
+
+    .line 530
+    add-int/lit8 v11, v11, 0x1
+
+    goto :goto_2a
+
+    .line 526
+    :cond_98
+    :goto_98
+    return-void
+.end method
+
 .method private drawTrace(Landroid/graphics/Bitmap;)V
     .registers 11
 
-    .line 476
+    .line 494
     invoke-static {}, Lwq/facemask/LandmarkTrace;->snapshot()[F
 
     move-result-object v0
 
-    .line 477
+    .line 495
     if-eqz v0, :cond_5c
 
     array-length v1, v0
@@ -853,13 +1313,13 @@
 
     goto :goto_5c
 
-    .line 480
+    .line 498
     :cond_a
     new-instance v1, Landroid/graphics/Canvas;
 
     invoke-direct {v1, p1}, Landroid/graphics/Canvas;-><init>(Landroid/graphics/Bitmap;)V
 
-    .line 481
+    .line 499
     iget p1, p0, Lwq/facemask/LivePreview;->size:I
 
     int-to-float p1, p1
@@ -874,7 +1334,7 @@
 
     move-result p1
 
-    .line 482
+    .line 500
     const/4 v2, 0x0
 
     :goto_1c
@@ -884,14 +1344,14 @@
 
     if-lt v3, v4, :cond_22
 
-    .line 492
+    .line 510
     return-void
 
-    .line 483
+    .line 501
     :cond_22
     div-int/lit8 v4, v2, 0x2
 
-    .line 484
+    .line 502
     aget v5, v0, v2
 
     iget v6, p0, Lwq/facemask/LivePreview;->size:I
@@ -900,14 +1360,14 @@
 
     mul-float v5, v5, v7
 
-    .line 485
+    .line 503
     aget v3, v0, v3
 
     int-to-float v7, v6
 
     mul-float v3, v3, v7
 
-    .line 486
+    .line 504
     const/4 v7, 0x0
 
     cmpg-float v8, v5, v7
@@ -930,10 +1390,10 @@
 
     if-ltz v6, :cond_44
 
-    .line 487
+    .line 505
     goto :goto_59
 
-    .line 489
+    .line 507
     :cond_44
     const/16 v6, 0x1d4
 
@@ -948,7 +1408,7 @@
     :cond_4e
     move v7, p1
 
-    .line 490
+    .line 508
     :goto_4f
     if-lt v4, v6, :cond_54
 
@@ -959,18 +1419,18 @@
     :cond_54
     sget-object v4, Lwq/facemask/LivePreview;->TRACE_PAINT:Landroid/graphics/Paint;
 
-    .line 489
+    .line 507
     :goto_56
     invoke-virtual {v1, v5, v3, v7, v4}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
 
-    .line 482
+    .line 500
     :cond_59
     :goto_59
     add-int/lit8 v2, v2, 0x2
 
     goto :goto_1c
 
-    .line 478
+    .line 496
     :cond_5c
     :goto_5c
     return-void
@@ -999,7 +1459,7 @@
 .method private frameStamp(J)J
     .registers 11
 
-    .line 508
+    .line 561
     const-wide/16 v0, 0x0
 
     :try_start_2
@@ -1009,28 +1469,28 @@
 
     move-result-object v2
 
-    .line 509
+    .line 562
     if-eqz v2, :cond_4d
 
-    .line 510
+    .line 563
     invoke-virtual {v2}, Landroid/graphics/SurfaceTexture;->getTimestamp()J
 
     move-result-wide v2
 
-    .line 511
+    .line 564
     cmp-long v4, v2, v0
 
     if-lez v4, :cond_4d
 
-    .line 512
+    .line 565
     const-wide/32 v4, 0xf4240
 
     div-long/2addr v2, v4
 
-    .line 513
+    .line 566
     sub-long v2, p1, v2
 
-    .line 514
+    .line 567
     cmp-long v4, v2, v0
 
     if-ltz v4, :cond_4d
@@ -1041,20 +1501,20 @@
 
     if-gtz v6, :cond_4d
 
-    .line 515
+    .line 568
     iget-wide v4, p0, Lwq/facemask/LivePreview;->latencyMs:J
 
     cmp-long v6, v4, v0
 
     if-gez v6, :cond_2b
 
-    .line 516
+    .line 569
     iput-wide v2, p0, Lwq/facemask/LivePreview;->latencyMs:J
 
-    .line 517
+    .line 570
     goto :goto_32
 
-    .line 518
+    .line 571
     :cond_2b
     sub-long/2addr v2, v4
 
@@ -1066,7 +1526,7 @@
 
     iput-wide v4, p0, Lwq/facemask/LivePreview;->latencyMs:J
 
-    .line 520
+    .line 573
     :goto_32
     iget-wide v2, p0, Lwq/facemask/LivePreview;->latencyMs:J
 
@@ -1074,12 +1534,12 @@
 
     if-gez v4, :cond_3b
 
-    .line 521
+    .line 574
     iput-wide v0, p0, Lwq/facemask/LivePreview;->latencyMs:J
 
     goto :goto_44
 
-    .line 522
+    .line 575
     :cond_3b
     const-wide/16 v4, 0x12c
 
@@ -1087,31 +1547,31 @@
 
     if-lez v6, :cond_44
 
-    .line 523
+    .line 576
     iput-wide v4, p0, Lwq/facemask/LivePreview;->latencyMs:J
     :try_end_43
     .catchall {:try_start_2 .. :try_end_43} :catchall_45
 
-    .line 528
+    .line 581
     goto :goto_4d
 
-    .line 522
+    .line 575
     :cond_44
     :goto_44
     goto :goto_4d
 
-    .line 528
+    .line 581
     :catchall_45
     move-exception v2
 
-    .line 529
+    .line 582
     const-string v3, "facemask-preview"
 
     const-string v4, "timestamp"
 
     invoke-static {v3, v4, v2}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 531
+    .line 584
     :cond_4d
     :goto_4d
     iget-wide v2, p0, Lwq/facemask/LivePreview;->latencyMs:J
@@ -1122,7 +1582,7 @@
 
     sub-long/2addr p1, v2
 
-    .line 532
+    .line 585
     :cond_54
     iget-wide v0, p0, Lwq/facemask/LivePreview;->lastFrameStamp:J
 
@@ -1130,16 +1590,16 @@
 
     if-gtz v2, :cond_5d
 
-    .line 533
+    .line 586
     const-wide/16 p1, 0x1
 
     add-long/2addr p1, v0
 
-    .line 535
+    .line 588
     :cond_5d
     iput-wide p1, p0, Lwq/facemask/LivePreview;->lastFrameStamp:J
 
-    .line 536
+    .line 589
     return-wide p1
 .end method
 

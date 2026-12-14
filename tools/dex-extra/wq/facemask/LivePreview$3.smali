@@ -42,7 +42,7 @@
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->val$preview:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->applyGate()V
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$23(Lwq/facemask/LivePreview;)V
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$24(Lwq/facemask/LivePreview;)V
 
     .line 270
     return-void

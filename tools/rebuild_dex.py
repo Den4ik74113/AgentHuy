@@ -38,10 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.11.3"
-NEW_VERSION = "1.12.0"
-OLD_DEX_VERSION = "2.16"
-NEW_DEX_VERSION = "2.17"
+# Maintenance rebuild of the unreleased 1.12.1 dex (2.18): the version strings
+# stay equal so the tool only refreshes DEX_B64 and the blob guards.
+OLD_VERSION = "1.12.1"
+NEW_VERSION = "1.12.1"
+OLD_DEX_VERSION = "2.18"
+NEW_DEX_VERSION = "2.18"
 
 
 def fail(msg):
@@ -250,6 +252,32 @@ def patch_mp_detector(path):
         text, count = pattern.subn(replacement, text, count=1)
         if count != 1:
             fail("MpDetector landmark trace injection point not found")
+
+    # FaceLandmarker emits blendshape scores only when these options are
+    # true.  The decompiled method reused p1 -- the zero array index -- as the
+    # Boolean argument, so both setters silently received false and every
+    # emotion score stayed empty.  Pass true from a fresh register while
+    # keeping p1 as the index.
+    for prop in ("setOutputFaceBlendshapes",
+                 "setOutputFacialTransformationMatrixes"):
+        fixed = (
+            "    const/4 v5, 0x1\n\n"
+            "    invoke-static {v5}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;\n\n"
+            "    move-result-object v5\n\n"
+            "    aput-object v5, v1, p1\n\n"
+            '    const-string v5, "%s"' % prop
+        )
+        if fixed in text:
+            continue
+        broken = (
+            "    invoke-static {p1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;\n\n"
+            "    move-result-object v5\n\n"
+            "    aput-object v5, v1, p1\n\n"
+            '    const-string v5, "%s"' % prop
+        )
+        if broken not in text:
+            fail("MpDetector %s flag not found" % prop)
+        text = text.replace(broken, fixed, 1)
 
     # Dex 2.4 already has the corrected name(); keep the patch idempotent.
     start = text.find(".method public name()")

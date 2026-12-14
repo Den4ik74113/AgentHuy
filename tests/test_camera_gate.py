@@ -173,6 +173,35 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     assert param.result is None
 
 
+def test_prepare_video_never_reencodes_a_live_overlay_circle(plugin, tmp_path,
+                                                             monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+    param = _Param([_Info(), str(path)])
+
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+    plugin._overlay_used = False          # surface was rebuilt after recording
+    plugin._overlay_recorded = True       # but the live overlay was used
+    plugin._entry = None
+
+    calls = []
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    # Not "ready" on purpose: the old guard fell back to processVideo here.
+    monkeypatch.setattr(plugin, "_overlay_state", lambda: (False, "error"))
+    monkeypatch.setattr(plugin, "_process_video",
+                        lambda *a, **kw: calls.append(kw))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+
+    plugin._on_prepare_video(param)
+
+    assert calls == []
+    assert param.result == "not-called"
+    assert plugin._last_stage == {"instant": 1}
+
+
 def test_prepare_video_skips_circle_recorded_only_on_forbidden_cameras(plugin,
                                                                        tmp_path,
                                                                        monkeypatch):

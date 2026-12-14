@@ -60,8 +60,13 @@ public final class TrackSignals {
     private static volatile String faceScores = "";
     private static volatile String gestureName = "";
     private static volatile float gestureScore;
+    /** Best category from MediaPipe, including "None"; diagnostics only. */
+    private static volatile String gestureRawName = "";
+    private static volatile float gestureRawScore;
     private static volatile boolean gestureModelReady;
     private static volatile String gestureError = "";
+    /** 21 normalized hand points (x0,y0,x1,y1,...), empty when no hand. */
+    private static volatile float[] handLandmarks = new float[0];
     private static volatile String hudText = "";
     private static volatile String status = "";
     private static volatile long flashUntilMs;
@@ -88,8 +93,11 @@ public final class TrackSignals {
         if (!gestures) {
             gestureName = "";
             gestureScore = 0f;
+            gestureRawName = "";
+            gestureRawScore = 0f;
             gestureError = "";
             gestureModelReady = false;
+            handLandmarks = new float[0];
         } else if (!wasGestures) {
             // A new preview session starts a new GestureTracker.
             gestureModelReady = false;
@@ -124,6 +132,42 @@ public final class TrackSignals {
     public static void clearGesture() {
         gestureName = "";
         gestureScore = 0f;
+        gestureRawName = "";
+        gestureRawScore = 0f;
+    }
+
+    /** Raw top category (may be "None") for diagnostics/HUD. */
+    public static void publishGestureRaw(String name, float score) {
+        gestureRawName = name == null ? "" : name;
+        if (score < 0f) {
+            score = 0f;
+        } else if (score > 1f) {
+            score = 1f;
+        }
+        gestureRawScore = score;
+    }
+
+    /**
+     * Publishes the 21 normalized hand landmarks (x0,y0,...) so the live
+     * preview can paint them as tracking dots.  An empty array means that no
+     * hand was found in the last processed frame.
+     */
+    public static void publishHand(float[] points) {
+        if (points == null || points.length < 42) {
+            handLandmarks = new float[0];
+            return;
+        }
+        float[] copy = new float[42];
+        System.arraycopy(points, 0, copy, 0, 42);
+        handLandmarks = copy;
+    }
+
+    public static void clearHand() {
+        handLandmarks = new float[0];
+    }
+
+    public static float[] handLandmarks() {
+        return handLandmarks;
     }
 
     /**
@@ -256,6 +300,9 @@ public final class TrackSignals {
         gestureModelReady = false;
         gestureName = "";
         gestureScore = 0f;
+        gestureRawName = "";
+        gestureRawScore = 0f;
+        handLandmarks = new float[0];
         gestureError = error == null ? "" : error;
     }
 
@@ -302,7 +349,10 @@ public final class TrackSignals {
                 .append("|g=").append(gestureName)
                 .append("|gs=").append(gestureScore)
                 .append("|gr=").append(gestureModelReady ? 1 : 0)
-                .append("|ge=").append(gestureError);
+                .append("|ge=").append(gestureError)
+                .append("|gt=").append(gestureRawName)
+                .append("|gts=").append(gestureRawScore)
+                .append("|gh=").append(handLandmarks.length >= 42 ? 1 : 0);
         return out.toString();
     }
 
@@ -316,8 +366,11 @@ public final class TrackSignals {
             faceScores = "";
             gestureName = "";
             gestureScore = 0f;
+            gestureRawName = "";
+            gestureRawScore = 0f;
             gestureError = "";
             gestureModelReady = false;
+            handLandmarks = new float[0];
             status = "";
             hudText = "";
             flashUntilMs = 0;
