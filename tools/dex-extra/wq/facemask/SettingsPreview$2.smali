@@ -18,12 +18,17 @@
 
 
 # instance fields
-.field private final synthetic val$active:Landroid/hardware/Camera;
+.field final synthetic val$active:Landroid/hardware/Camera;
 
 
 # direct methods
 .method constructor <init>(Landroid/hardware/Camera;)V
     .registers 2
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "()V"
+        }
+    .end annotation
 
     .line 266
     iput-object p1, p0, Lwq/facemask/SettingsPreview$2;->val$active:Landroid/hardware/Camera;
@@ -42,7 +47,7 @@
     iget-object v0, p0, Lwq/facemask/SettingsPreview$2;->val$active:Landroid/hardware/Camera;
 
     # invokes: Lwq/facemask/SettingsPreview;->releaseDetached(Landroid/hardware/Camera;)V
-    invoke-static {v0}, Lwq/facemask/SettingsPreview;->access$4(Landroid/hardware/Camera;)V
+    invoke-static {v0}, Lwq/facemask/SettingsPreview;->access$400(Landroid/hardware/Camera;)V
 
     .line 270
     return-void

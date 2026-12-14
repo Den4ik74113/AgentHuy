@@ -38,10 +38,10 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-OLD_VERSION = "1.11.2"
-NEW_VERSION = "1.11.2"
-OLD_DEX_VERSION = "2.15"
-NEW_DEX_VERSION = "2.15"
+OLD_VERSION = "1.11.3"
+NEW_VERSION = "1.11.3"
+OLD_DEX_VERSION = "2.16"
+NEW_DEX_VERSION = "2.16"
 
 
 def fail(msg):
@@ -389,26 +389,44 @@ def patch_video_pipeline(path):
     # A keyframe every second is needlessly expensive for a 9 s round video.
     # Five seconds keeps seeking acceptable and removes most of the keyframe
     # encode cost; the encoder configure flags must stay 1, so restore v5.
-    if 'const/4 v5, 0x5' in text:
-        return
-    old = (
-        '    const-string v3, "i-frame-interval"\n\n'
-        "    const/4 v5, 0x1\n\n"
-        "    .line 82\n"
-        "    invoke-virtual {v0, v3, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V\n\n"
-        "    .line 83\n"
-    )
-    new = (
-        '    const-string v3, "i-frame-interval"\n\n'
-        "    const/4 v5, 0x5\n\n"
-        "    .line 82\n"
-        "    invoke-virtual {v0, v3, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V\n\n"
-        "    const/4 v5, 0x1\n\n"
-        "    .line 83\n"
-    )
-    text = replace_once(text, old, new, "VideoPipeline i-frame interval")
-    path.write_text(text, encoding="utf-8")
+    if 'const/4 v5, 0x5' not in text:
+        old = (
+            '    const-string v3, "i-frame-interval"\n\n'
+            "    const/4 v5, 0x1\n\n"
+            "    .line 82\n"
+            "    invoke-virtual {v0, v3, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V\n\n"
+            "    .line 83\n"
+        )
+        new = (
+            '    const-string v3, "i-frame-interval"\n\n'
+            "    const/4 v5, 0x5\n\n"
+            "    .line 82\n"
+            "    invoke-virtual {v0, v3, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V\n\n"
+            "    const/4 v5, 0x1\n\n"
+            "    .line 83\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline i-frame interval")
 
+    # The plugin can record one circle on two cameras.  If one of them is
+    # disabled in the mask settings, the native pipeline gets the forbidden
+    # windows through MaskGate and temporarily zeroes the mask opacity for
+    # exactly those frames instead of skipping the whole file.
+    if "Lwq/facemask/MaskGate;->apply" not in text:
+        old = (
+            "    div-float/2addr v5, v6\n\n"
+            "    .line 116\n"
+            "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n"
+        )
+        new = (
+            "    div-float/2addr v5, v6\n\n"
+            "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n\n"
+            "    iget-object v6, v6, Lwq/facemask/MaskEngine;->cfg:Lwq/facemask/Config;\n\n"
+            "    invoke-static {v6, v5}, Lwq/facemask/MaskGate;->apply(Lwq/facemask/Config;F)V\n\n"
+            "    .line 116\n"
+            "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline mask gate")
+    path.write_text(text, encoding="utf-8")
 
 
 def update_test_blobs(text, raw):

@@ -40,6 +40,14 @@ public final class LivePreview implements Runnable {
     private static final int MAX_SIZE = 384;
     private static final int MIN_INTERVAL_MS = 28;
     private static final int MAX_INTERVAL_MS = 100;
+    /**
+     * A camera switch briefly detaches/destroys the TextureView surface while
+     * Telegram reopens the camera.  Stopping the preview on the first such
+     * frame permanently killed the pose source, so the encoder overlay stayed
+     * empty after switching back to an allowed camera.  Keep retrying for this
+     * long; only a really closed window stops the preview.
+     */
+    private static final long SURFACE_GRACE_MS = 6000;
 
     private static LivePreview current;
     /**
@@ -92,6 +100,8 @@ public final class LivePreview implements Runnable {
     private long lastFrameStamp;
     /** Smoothed camera-preview latency; -1 until a usable timestamp arrives. */
     private long latencyMs = -1;
+    /** When the camera texture first became unavailable, 0 when it is fine. */
+    private long surfaceLostAt;
 
     private LivePreview(TextureView textureView, ViewGroup fallback, String cfg,
                         int sampleSize, int sampleIntervalMs) {
@@ -243,6 +253,12 @@ public final class LivePreview implements Runnable {
         stopLocked();
     }
 
+    /** True while the preview thread is alive and still sampling. */
+    public static synchronized boolean isRunning() {
+        LivePreview preview = current;
+        return preview != null && preview.running;
+    }
+
     private static void stopLocked() {
         LivePreview preview = current;
         current = null;
@@ -286,8 +302,28 @@ public final class LivePreview implements Runnable {
             return;
         }
         if (!texture.isAttachedToWindow() || !texture.isAvailable()) {
-            stopLocked();
+            // switchCamera()/setFrontface() may detach or recreate the surface
+            // for a few hundred milliseconds.  Never stop on the first miss:
+            // the preview is the only pose source for the encoder overlay and
+            // stopping it meant "no mask after switching back".  Wait for the
+            // engine/camera to reconnect, with a bounded grace period so a
+            // closed chat still releases the thread.
+            long now = SystemClock.uptimeMillis();
+            if (surfaceLostAt == 0) {
+                surfaceLostAt = now;
+                Diag.log("preview: camera texture unavailable, waiting");
+            } else if (now - surfaceLostAt > SURFACE_GRACE_MS) {
+                Diag.log("preview: camera texture gone for " + (now - surfaceLostAt)
+                        + "ms, stopping");
+                stopLocked();
+                return;
+            }
+            ui.postDelayed(this, intervalMs);
             return;
+        }
+        if (surfaceLostAt != 0) {
+            surfaceLostAt = 0;
+            Diag.log("preview: camera texture ready again");
         }
         if (!logged) {
             logged = true;

@@ -37,14 +37,11 @@
     :try_start_3
     sget-boolean v1, Lwq/facemask/LandmarkTrace;->enabled:Z
 
-    if-eqz v1, :cond_a1
+    if-eqz v1, :cond_a3
 
-    if-nez p0, :cond_b
-
-    goto/16 :goto_a1
+    if-eqz p0, :cond_a3
 
     .line 50
-    :cond_b
     invoke-interface {p0}, Ljava/util/List;->size()I
 
     move-result v1
@@ -52,12 +49,12 @@
     .line 51
     const/4 v2, 0x0
 
-    if-gtz v1, :cond_16
+    if-gtz v1, :cond_14
 
     .line 52
     sput-object v2, Lwq/facemask/LandmarkTrace;->points:[F
-    :try_end_14
-    .catchall {:try_start_3 .. :try_end_14} :catchall_a3
+    :try_end_12
+    .catchall {:try_start_3 .. :try_end_12} :catchall_a7
 
     .line 53
     monitor-exit v0
@@ -65,21 +62,21 @@
     return-void
 
     .line 56
-    :cond_16
+    :cond_14
     const/4 v3, 0x0
 
-    :try_start_17
+    :try_start_15
     invoke-interface {p0, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v4
 
     .line 57
-    if-nez v4, :cond_21
+    if-nez v4, :cond_1f
 
     .line 58
     sput-object v2, Lwq/facemask/LandmarkTrace;->points:[F
-    :try_end_1f
-    .catchall {:try_start_17 .. :try_end_1f} :catchall_98
+    :try_end_1d
+    .catchall {:try_start_15 .. :try_end_1d} :catchall_9a
 
     .line 59
     monitor-exit v0
@@ -87,18 +84,18 @@
     return-void
 
     .line 61
-    :cond_21
-    :try_start_21
+    :cond_1f
+    :try_start_1f
     sget-object v5, Lwq/facemask/LandmarkTrace;->xMethod:Ljava/lang/reflect/Method;
 
-    if-eqz v5, :cond_29
+    if-eqz v5, :cond_27
 
     sget-object v5, Lwq/facemask/LandmarkTrace;->yMethod:Ljava/lang/reflect/Method;
 
-    if-nez v5, :cond_41
+    if-nez v5, :cond_3f
 
     .line 62
-    :cond_29
+    :cond_27
     invoke-virtual {v4}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
 
     move-result-object v4
@@ -126,7 +123,7 @@
     sput-object v4, Lwq/facemask/LandmarkTrace;->yMethod:Ljava/lang/reflect/Method;
 
     .line 66
-    :cond_41
+    :cond_3f
     mul-int/lit8 v4, v1, 0x2
 
     new-array v4, v4, [F
@@ -134,62 +131,22 @@
     .line 67
     const/4 v5, 0x0
 
-    :goto_46
-    if-lt v5, v1, :cond_6a
-
-    .line 77
-    sput-object v4, Lwq/facemask/LandmarkTrace;->points:[F
-
-    .line 78
-    sget-boolean p0, Lwq/facemask/LandmarkTrace;->logged:Z
-
-    if-nez p0, :cond_9f
-
-    .line 79
-    const/4 p0, 0x1
-
-    sput-boolean p0, Lwq/facemask/LandmarkTrace;->logged:Z
-
-    .line 80
-    new-instance p0, Ljava/lang/StringBuilder;
-
-    const-string v3, "trace: "
-
-    invoke-direct {p0, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-
-    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
-
-    move-result-object p0
-
-    const-string v1, " landmark points"
-
-    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object p0
-
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-
-    .line 82
-    goto :goto_9f
+    :goto_44
+    if-ge v5, v1, :cond_74
 
     .line 68
-    :cond_6a
     invoke-interface {p0, v5}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v6
 
     .line 69
-    if-nez v6, :cond_71
+    if-nez v6, :cond_4d
 
     .line 70
-    goto :goto_95
+    goto :goto_71
 
     .line 72
-    :cond_71
+    :cond_4d
     sget-object v7, Lwq/facemask/LandmarkTrace;->xMethod:Ljava/lang/reflect/Method;
 
     new-array v8, v3, [Ljava/lang/Object;
@@ -228,21 +185,66 @@
     add-int/lit8 v8, v8, 0x1
 
     aput v6, v4, v8
-    :try_end_95
-    .catchall {:try_start_21 .. :try_end_95} :catchall_98
 
     .line 67
-    :goto_95
+    :goto_71
     add-int/lit8 v5, v5, 0x1
 
-    goto :goto_46
+    goto :goto_44
+
+    .line 77
+    :cond_74
+    sput-object v4, Lwq/facemask/LandmarkTrace;->points:[F
+
+    .line 78
+    sget-boolean p0, Lwq/facemask/LandmarkTrace;->logged:Z
+
+    if-nez p0, :cond_99
+
+    .line 79
+    const/4 p0, 0x1
+
+    sput-boolean p0, Lwq/facemask/LandmarkTrace;->logged:Z
+
+    .line 80
+    new-instance p0, Ljava/lang/StringBuilder;
+
+    invoke-direct {p0}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v3, "trace: "
+
+    invoke-virtual {p0, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    const-string v1, " landmark points"
+
+    invoke-virtual {p0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p0
+
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p0
+
+    invoke-static {p0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
+    :try_end_99
+    .catchall {:try_start_1f .. :try_end_99} :catchall_9a
+
+    .line 88
+    :cond_99
+    goto :goto_a1
 
     .line 82
-    :catchall_98
+    :catchall_9a
     move-exception p0
 
     .line 85
-    :try_start_99
+    :try_start_9b
     sput-object v2, Lwq/facemask/LandmarkTrace;->points:[F
 
     .line 86
@@ -250,30 +252,34 @@
 
     .line 87
     sput-object v2, Lwq/facemask/LandmarkTrace;->yMethod:Ljava/lang/reflect/Method;
-    :try_end_9f
-    .catchall {:try_start_99 .. :try_end_9f} :catchall_a3
+    :try_end_a1
+    .catchall {:try_start_9b .. :try_end_a1} :catchall_a7
 
     .line 89
-    :cond_9f
-    :goto_9f
-    monitor-exit v0
-
-    return-void
-
-    .line 48
-    :cond_a1
     :goto_a1
     monitor-exit v0
 
     return-void
 
-    .line 46
-    :catchall_a3
-    move-exception p0
-
+    .line 48
+    :cond_a3
     monitor-exit v0
 
+    return-void
+
+    .line 46
+    :goto_a5
+    :try_start_a5
+    monitor-exit v0
+    :try_end_a6
+    .catchall {:try_start_a5 .. :try_end_a6} :catchall_a7
+
     throw p0
+
+    :catchall_a7
+    move-exception p0
+
+    goto :goto_a5
 .end method
 
 .method public static enabled()Z

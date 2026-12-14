@@ -108,7 +108,13 @@ def test_overlay_has_a_camera_gate_that_keeps_the_worker():
     gate = src[src.index("public static void setCameraAllowed(boolean allowed)"):
                src.index("public static void release()")]
     assert "glDelete" not in gate
-    assert "MaskPose.clear();" in gate
+    closed = gate[:gate.index("} else {")]
+    opened = gate[gate.index("} else {"):]
+    # The forbidden camera must not inherit the last allowed pose...
+    assert "MaskPose.clear();" in closed
+    # ...but opening the gate must keep the fresh poses the preview already
+    # published for the allowed camera.
+    assert "MaskPose.clear();" not in opened
 
 
 def test_overlay_configure_preserves_the_camera_gate():
@@ -170,6 +176,42 @@ def test_preview_is_square_and_center_cropped():
     assert "int side = Math.min(vw, vh);" in src
     assert "new Rect(left, top, left + side, top + side)" in src
     assert "new Rect(0, 0, size, size)" in src
+
+
+def test_preview_survives_a_temporary_surface_loss():
+    src = preview_source()
+    assert "private static final long SURFACE_GRACE_MS = 6000;" in src
+    assert "!texture.isAttachedToWindow() || !texture.isAvailable()" in src
+    run = src[src.index("if (!texture.isAttachedToWindow()"):
+              src.index("if (surfaceLostAt != 0)")]
+    # Never stop on the first miss: switchCamera() detaches the texture for a
+    # moment, and the preview is the only pose source for the encoder overlay.
+    branch = run[run.index("surfaceLostAt == 0"):]
+    assert "surfaceLostAt = now;" in branch
+    assert "now - surfaceLostAt > SURFACE_GRACE_MS" in branch
+    assert "ui.postDelayed(this, intervalMs);" in branch
+    # The switch-back path revives a dead preview only when this reports it.
+    assert "public static synchronized boolean isRunning()" in src
+
+
+def test_mask_gate_is_installed_in_the_rebuild():
+    gate = (JAVA / "MaskGate.java").read_text(encoding="utf-8")
+    assert "public static synchronized void configure(String spec)" in gate
+    assert "public static void apply(Config cfg, float seconds)" in gate
+    rebuild = REBUILD.read_text(encoding="utf-8")
+    assert "Lwq/facemask/MaskGate;->apply(Lwq/facemask/Config;F)V" in rebuild
+    assert (ROOT / "tools" / "dex-extra" / "wq" / "facemask" / "MaskGate.smali").exists()
+
+
+def test_overlay_is_ready_only_when_healthy():
+    src = source()
+    ready = src[src.index("public static boolean isReady()"):
+                src.index("public static String stats()")]
+    assert "error.length() == 0" in ready
+    assert "drawnFrames > 0 || previewSeen" in ready
+    # A cleared pose history is not proof that the preview ever worked.
+    assert "if (MaskPose.published() > 0)" in src
+    assert "previewSeen = true;" in src
 
 
 def test_preview_gate_and_trace_are_wired():

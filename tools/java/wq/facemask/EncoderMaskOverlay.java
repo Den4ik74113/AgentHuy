@@ -96,6 +96,17 @@ public final class EncoderMaskOverlay {
      */
     private static volatile boolean previewSeen;
     private static volatile long latestFrameMs;
+    /**
+     * The encoder frame snapshot carries the camera timestamp of the encoded
+     * frame ({@code sourceTimestampNs}) in the same {@link System#nanoTime()}
+     * timebase as the preview SurfaceTexture.  Using it for {@link MaskPose}
+     * sampling makes the encoder follow exactly the pose the live preview
+     * showed on that frame instead of predicting towards the (later) render
+     * time, which used to put the mask slightly ahead of the face while the
+     * head was moving.
+     */
+    private static volatile java.lang.reflect.Field frameTimeField;
+    private static volatile boolean frameTimeFieldTried;
 
     private static volatile long drawnFrames;
     private static volatile long renderedPoses;
@@ -184,15 +195,18 @@ public final class EncoderMaskOverlay {
 
     /**
      * Called after every encoded frame, on the encoder thread.  {@code frame}
-     * is accepted for hook compatibility; the pose source is the live
-     * preview, so the frame object is not inspected.
+     * is the encoder's frame snapshot; only its camera timestamp is read, so
+     * the overlay stays driven by the live-preview poses.
      */
     public static void onFrame(Object frame) {
+        long now = SystemClock.uptimeMillis();
+        long stamp = frameTimeMs(frame, now);
+        // The worker renders the mask texture at this capture time; onFrame()
+        // below samples the same time for the warp, so both use one clock.
+        latestFrameMs = stamp != 0 ? stamp : now;
         if (!enabled || texture == 0 || !cameraAllowed) {
             return;
         }
-        long now = SystemClock.uptimeMillis();
-        latestFrameMs = now;
 
         ByteBuffer buffer = null;
         int version = -1;
@@ -266,6 +280,66 @@ public final class EncoderMaskOverlay {
     }
 
     /**
+     * Camera timestamp of an encoded frame in uptime milliseconds, or 0 when
+     * the snapshot does not expose a plausible timestamp.
+     */
+    private static long frameTimeMs(Object frame, long nowMs) {
+        if (frame == null) {
+            return 0;
+        }
+        try {
+            java.lang.reflect.Field field = frameTimeField;
+            if (field == null && !frameTimeFieldTried) {
+                field = findFrameTimeField(frame.getClass());
+                frameTimeField = field;
+                frameTimeFieldTried = true;
+            }
+            if (field == null) {
+                return 0;
+            }
+            long ns = field.getLong(frame);
+            if (ns <= 0) {
+                return 0;
+            }
+            long nowNsMs = System.nanoTime() / 1000000L;
+            long ms = ns / 1000000L + (nowMs - nowNsMs);
+            long age = nowMs - ms;
+            // Ignore a foreign clock or a frame that is far outside the
+            // preview history; the caller falls back to the current time.
+            if (age < -80 || age > 500) {
+                return 0;
+            }
+            return ms;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static java.lang.reflect.Field findFrameTimeField(Class<?> cls) {
+        String[] names = {"sourceTimestampNs", "sourceTimestamp", "timestampNs", "timestamp"};
+        for (String name : names) {
+            try {
+                java.lang.reflect.Field field = cls.getField(name);
+                Class<?> type = field.getType();
+                if (type == long.class || type == Long.class) {
+                    return field;
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                java.lang.reflect.Field field = cls.getDeclaredField(name);
+                field.setAccessible(true);
+                Class<?> type = field.getType();
+                if (type == long.class || type == Long.class) {
+                    return field;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    /**
      * Stops drawing immediately without touching GL resources.
      *
      * <p>Called when the camera switches to one that is disabled in the
@@ -309,31 +383,40 @@ public final class EncoderMaskOverlay {
      * engine and MediaPipe session.  Opening it again resumes publishing.</p>
      */
     public static void setCameraAllowed(boolean allowed) {
-        if (cameraAllowed == allowed) {
-            return;
-        }
+        boolean changed = cameraAllowed != allowed;
         cameraAllowed = allowed;
         if (!allowed) {
-            synchronized (LOCK) {
-                ready = null;
-                readyVersion = -1;
-                readyAlpha = 0.0f;
-                readyVisible = false;
-                LOCK.notifyAll();
-            }
-            uploadedVersion = -1;
-            uploadedAlpha = 0.0f;
-            uploadedVisible = false;
-            Arrays.fill(uploadedPose, 0f);
+            invalidateFrames();
             // Keep the worker but drop stale poses: the forbidden camera must
             // not inherit the last allowed frame.
             MaskPose.clear();
             Diag.log("overlay: camera gate closed");
         } else {
-            MaskPose.clear();
+            // Rebuild the first frame after opening the gate.  Do not touch
+            // the pose history: the preview may already have published fresh
+            // poses for the allowed camera while the gate was opening, and
+            // clearing them left the worker waiting for the next pose that
+            // (with a stopped preview) never arrived.
+            invalidateFrames();
             latestFrameMs = 0;
-            Diag.log("overlay: camera gate open");
+            Diag.log(changed ? "overlay: camera gate open"
+                    : "overlay: camera gate refreshed");
         }
+    }
+
+    /** Drops the ready/uploaded texture without touching GL resources. */
+    private static void invalidateFrames() {
+        synchronized (LOCK) {
+            ready = null;
+            readyVersion = -1;
+            readyAlpha = 0.0f;
+            readyVisible = false;
+            LOCK.notifyAll();
+        }
+        uploadedVersion = -1;
+        uploadedAlpha = 0.0f;
+        uploadedVisible = false;
+        Arrays.fill(uploadedPose, 0f);
     }
 
     /** Called after the encoder surface was destroyed, on the encoder thread. */
@@ -401,7 +484,7 @@ public final class EncoderMaskOverlay {
      * whenever the overlay ran healthy and the preview was alive.
      */
     public static boolean isReady() {
-        return drawnFrames > 0 || (previewSeen && error.length() == 0);
+        return error.length() == 0 && (drawnFrames > 0 || previewSeen);
     }
 
     public static boolean isEnabled() {
@@ -693,7 +776,6 @@ public final class EncoderMaskOverlay {
                     pool[i] = ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder());
                 }
                 int next = 0;
-                int versionAtStart = MaskPose.version();
                 int lastVersion = -1;
                 long nextDue = 0;
                 boolean emptyPublished = false;
@@ -713,7 +795,7 @@ public final class EncoderMaskOverlay {
                     }
                     long now = SystemClock.uptimeMillis();
                     int version = MaskPose.version();
-                    if (version != versionAtStart) {
+                    if (MaskPose.published() > 0) {
                         previewSeen = true;
                     }
 

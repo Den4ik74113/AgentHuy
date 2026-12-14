@@ -18,14 +18,19 @@
 
 
 # instance fields
-.field private final synthetic val$preview:Lwq/facemask/LivePreview;
+.field final synthetic val$preview:Lwq/facemask/LivePreview;
 
 
 # direct methods
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "()V"
+        }
+    .end annotation
 
-    .line 220
+    .line 230
     iput-object p1, p0, Lwq/facemask/LivePreview$3;->val$preview:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +43,12 @@
 .method public run()V
     .registers 2
 
-    .line 223
+    .line 233
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->val$preview:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->applyGate()V
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$19(Lwq/facemask/LivePreview;)V
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$300(Lwq/facemask/LivePreview;)V
 
-    .line 224
+    .line 234
     return-void
 .end method

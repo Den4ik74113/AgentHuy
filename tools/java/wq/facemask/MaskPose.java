@@ -41,6 +41,8 @@ public final class MaskPose {
     private static int source = 192;
     private static long originMs = android.os.SystemClock.uptimeMillis();
     private static int drawablePublished;
+    /** Faces actually detected by the preview (cleared with the history). */
+    private static int published;
     private static volatile int version;
 
     private MaskPose() {
@@ -52,6 +54,7 @@ public final class MaskPose {
         count = 0;
         head = 0;
         drawablePublished = 0;
+        published = 0;
         version = 0;
     }
 
@@ -66,6 +69,11 @@ public final class MaskPose {
     /** Number of published poses that actually carried a visible mask. */
     public static synchronized int drawablePublished() {
         return drawablePublished;
+    }
+
+    /** Number of face poses published by the preview. */
+    public static synchronized int published() {
+        return published;
     }
 
     public static synchronized float animationTime() {
@@ -99,6 +107,7 @@ public final class MaskPose {
         if (hw > 1.0f && fade > 0.001f) {
             drawablePublished++;
         }
+        published++;
         version++;
     }
 

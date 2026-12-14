@@ -124,23 +124,20 @@
 
     cmp-long v8, v4, v6
 
-    if-ltz v8, :cond_80
+    if-ltz v8, :cond_82
 
     const-wide/32 v6, 0x3b9aca00
 
     cmp-long v8, v4, v6
 
-    if-lez v8, :cond_40
-
-    goto :goto_80
+    if-gtz v8, :cond_82
 
     .line 68
-    :cond_40
     sget v6, Lwq/facemask/AudioSync;->leadMs:I
 
     const-wide/32 v7, 0xf4240
 
-    if-gez v6, :cond_5a
+    if-gez v6, :cond_58
 
     .line 69
     div-long v9, v4, v7
@@ -148,39 +145,37 @@
     .line 70
     cmp-long v6, v9, v2
 
-    if-gez v6, :cond_4f
+    if-gez v6, :cond_4d
 
     .line 71
-    nop
+    goto :goto_55
 
     .line 72
-    goto :goto_57
-
-    :cond_4f
+    :cond_4d
     const-wide/16 v2, 0x190
 
     cmp-long v6, v9, v2
 
-    if-lez v6, :cond_56
+    if-lez v6, :cond_54
 
     .line 73
-    goto :goto_57
+    goto :goto_55
 
     .line 72
-    :cond_56
+    :cond_54
     move-wide v2, v9
 
     .line 75
-    :goto_57
+    :goto_55
     long-to-int v3, v2
 
     sput v3, Lwq/facemask/AudioSync;->leadMs:I
 
     .line 77
-    :cond_5a
+    :cond_58
     sget-boolean v2, Lwq/facemask/AudioSync;->logged:Z
 
-    if-nez v2, :cond_7a
+    if-nez v2, :cond_7c
 
     .line 78
     const/4 v2, 0x1
@@ -190,9 +185,13 @@
     .line 79
     new-instance v2, Ljava/lang/StringBuilder;
 
+    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
+
     const-string v3, "sync: camera latency "
 
-    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v2
 
     div-long/2addr v4, v7
 
@@ -200,14 +199,12 @@
 
     move-result-object v2
 
-    .line 80
     const-string v3, " ms -> video anchored to camera clock"
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v2
 
-    .line 79
     invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
     move-result-object v2
@@ -215,28 +212,26 @@
     invoke-static {v2}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
 
     .line 82
-    :cond_7a
+    :cond_7c
     sget-object v2, Lwq/facemask/AudioSync;->arrivalField:Ljava/lang/reflect/Field;
 
     invoke-virtual {v2, p0, v0, v1}, Ljava/lang/reflect/Field;->setLong(Ljava/lang/Object;J)V
-    :try_end_7f
-    .catchall {:try_start_3 .. :try_end_7f} :catchall_81
+    :try_end_81
+    .catchall {:try_start_3 .. :try_end_81} :catchall_83
 
-    goto :goto_82
+    .line 84
+    goto :goto_84
 
     .line 66
-    :cond_80
-    :goto_80
+    :cond_82
     return-void
 
     .line 83
-    :catchall_81
+    :catchall_83
     move-exception p0
 
-    :goto_82
-    nop
-
     .line 85
+    :goto_84
     return-void
 .end method
 
