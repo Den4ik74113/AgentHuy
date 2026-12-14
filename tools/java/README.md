@@ -14,6 +14,13 @@ camera `TextureView` (no second camera session), publishes poses through
 `MaskPose`, and draws the optional landmark trace. It also forwards the
 FaceLandmarker blendshape scores to `TrackSignals`, and (when enabled) runs the
 MediaPipe `GestureRecognizer` on the raw square sample every ~90 ms.
+`LivePreview.setSuspended(true/false)` hides or restores the whole live layer
+(mask, HUD, flash) while Telegram plays an already encoded file in the same
+`TextureView` during pause or in the unsent circle. Suspended previews skip
+sampling playback frames and clear the stale pose on resume; the worker and
+Camera2 session stay alive because `RoundVideoSession.resumeRecording()` does
+not call `showCamera()`.
+
 `EncoderMaskOverlay` never detects a face itself: it renders the mask at the
 published preview poses and warps it on every encoded frame; it also paints the
 scenario flash shader. Python owns the emotion thresholds, gesture rules and
@@ -24,7 +31,10 @@ small Camera1 preview for the settings dialog and feeds it to the same
 `GestureTracker` also returns the 21 normalized hand points. `LivePreview`
 paints them as dots and a skeleton while the tracking HUD is enabled, and
 `TrackSignals` publishes the raw MediaPipe category (including `None`) for the
-HUD. When the neural classifier
+HUD. `GestureTracker` deliberately does not close the `MPImage` it builds from
+the reused `gestureBitmap`: `MPImage.close()` would recycle that bitmap through
+`BitmapImageContainer`, and the next preview frame would fail in
+`setPixels()`. The wrapper has no native resources to release. When the neural classifier
 returns `None`, `GestureTracker` derives the same category names from finger
 geometry, so scenarios can still fire from the points. The encoder overlay is
 never re-rendered at send time: if the live overlay was active during a circle,

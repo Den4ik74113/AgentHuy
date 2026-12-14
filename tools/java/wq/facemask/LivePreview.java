@@ -102,6 +102,15 @@ public final class LivePreview implements Runnable {
 
     private volatile MaskEngine engine;
     private volatile boolean running = true;
+    /**
+     * True while the host plays the recorded preview file in the same
+     * TextureView (pause or unsent circle).  The worker stops sampling and
+     * the mask/HUD/flash layers are cleared, so the already encoded mask is
+     * the only mask on screen.  The camera and this preview stay alive: the
+     * Camera2 implementation resumes recording without calling showCamera(),
+     * so the layer must come back without a full restart.
+     */
+    private volatile boolean suspended;
     private volatile boolean busy;
     private int bufferIndex;
     private boolean logged;
@@ -271,6 +280,35 @@ public final class LivePreview implements Runnable {
         });
     }
 
+    /**
+     * Hides or restores the live layer while the host plays a recorded file.
+     *
+     * <p>Pause and the unsent-circle preview attach an ExoPlayer to the same
+     * TextureView.  The file already contains the encoder mask, so a visible
+     * LivePreview would put a second mask over it.  Suspending keeps the
+     * worker/camera session intact for resume without sampling video frames
+     * or painting anything.  Calling it without a running preview is a
+     * no-op; a freshly started preview is never suspended.</p>
+     */
+    public static void setSuspended(boolean suspended) {
+        final LivePreview preview = current;
+        if (preview == null) {
+            return;
+        }
+        preview.suspended = suspended;
+        if (!suspended) {
+            // Do not let the first resumed encoder frames reuse a pose from
+            // before the pause; the next camera frame publishes a fresh one.
+            MaskPose.clear();
+        }
+        preview.ui.post(new Runnable() {
+            @Override
+            public void run() {
+                preview.applyGate();
+            }
+        });
+    }
+
     /** Debug tracing of MediaPipe face landmarks. */
     public static void setTrace(boolean enabled) {
         LandmarkTrace.setEnabled(enabled);
@@ -301,7 +339,7 @@ public final class LivePreview implements Runnable {
     }
 
     private void applyGate() {
-        if (cameraAllowed) {
+        if (cameraAllowed && !suspended) {
             view.setVisibility(android.view.View.VISIBLE);
         } else {
             view.setImageBitmap(null);
@@ -363,6 +401,17 @@ public final class LivePreview implements Runnable {
     @Override
     public void run() {
         if (!running) {
+            return;
+        }
+        if (suspended) {
+            // The TextureView now shows the recorded file.  Sampling it would
+            // feed ExoPlayer frames to the face/hand engine and repaint the
+            // second mask; wait for the camera to come back instead.
+            if (!texture.isAttachedToWindow()) {
+                stopLocked();
+                return;
+            }
+            ui.postDelayed(this, intervalMs);
             return;
         }
         if (!texture.isAttachedToWindow() || !texture.isAvailable()) {
@@ -814,7 +863,7 @@ public final class LivePreview implements Runnable {
 
         @Override
         public void run() {
-            if (!running) {
+            if (!running || suspended) {
                 return;
             }
             updateOverlays();

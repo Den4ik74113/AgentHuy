@@ -117,6 +117,16 @@ def test_overlay_has_a_camera_gate_that_keeps_the_worker():
     assert "MaskPose.clear();" not in opened
 
 
+def test_overlay_auto_texture_matches_the_square_output():
+    src = source()
+    configure = src[src.index("public static void configure("):
+                    src.index("public static void onFrame(")]
+    # The default 512x512 circle gets a 512x512 mask texture (1:1) instead of
+    # the previous soft 320x320 half-size fallback.
+    assert "texSize = Math.min(512, (Math.min(width, height) / 8) * 8);" in configure
+    assert "Math.max(320" not in configure
+
+
 def test_overlay_configure_preserves_the_camera_gate():
     src = source()
     configure = src[src.index("public static void configure("):

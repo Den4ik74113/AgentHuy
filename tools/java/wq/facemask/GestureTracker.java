@@ -42,7 +42,6 @@ public final class GestureTracker {
     private final Constructor<?> imageBuilderCtor;
     private final Method imageBuild;
     private final Method recognize;
-    private final Method imageClose;
     private final Method gesturesMethod;
     private final Method categoryName;
     private final Method categoryScore;
@@ -118,7 +117,6 @@ public final class GestureTracker {
                 "com.google.mediapipe.framework.image.BitmapImageBuilder", true, loader);
         imageBuilderCtor = imageBuilderClass.getConstructor(Bitmap.class);
         imageBuild = imageBuilderClass.getMethod("build");
-        imageClose = imageClass.getMethod("close");
         recognize = recognizerClass.getMethod("recognize", imageClass);
 
         Class<?> resultClass = Class.forName(
@@ -153,9 +151,16 @@ public final class GestureTracker {
             TrackSignals.clearHand();
             return "";
         }
-        Object image = null;
         try {
-            image = imageBuilderCtor.newInstance(bitmap);
+            // BitmapImageBuilder wraps the caller's bitmap without copying
+            // it, and MPImage.close() closes the container, which calls
+            // Bitmap.recycle() on that bitmap.  LivePreview reuses one
+            // gestureBitmap for every frame, so closing the image here would
+            // destroy the next frame ("Can't call setPixels() on a recycled
+            // bitmap").  The MPImage/BitmapImageContainer wrappers hold no
+            // native resources: recognize() copies the pixels into a native
+            // packet, so letting the wrappers be garbage-collected is safe.
+            Object image = imageBuilderCtor.newInstance(bitmap);
             image = imageBuild.invoke(image);
             Object result = recognize.invoke(recognizer, image);
             String bestName = "";
@@ -239,13 +244,6 @@ public final class GestureTracker {
             TrackSignals.setGestureError("gesture " + t);
             Diag.log("gesture: " + t);
             return "";
-        } finally {
-            if (image != null) {
-                try {
-                    imageClose.invoke(image);
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 

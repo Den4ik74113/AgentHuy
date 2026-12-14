@@ -173,6 +173,136 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     assert param.result is None
 
 
+class _HookParam:
+    def __init__(self, args=(), result=True, this=None):
+        self.args = list(args)
+        self._result = result
+        self.thisObject = this
+
+    def getResult(self):
+        return self._result
+
+
+def test_video_player_hook_stops_live_preview(plugin, monkeypatch):
+    calls = []
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: calls.append(True))
+    hook = fm._VideoPlayerHook(plugin)
+    hook.before_hooked_method(object())
+    assert calls == [True]
+
+
+def test_legacy_toggle_pause_stops_live_preview(plugin, monkeypatch):
+    calls = []
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: calls.append(True))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    fm._LegacyToggleHook(plugin).before_hooked_method(object())
+    assert calls == [True]
+
+
+def test_camera2_session_pause_suspends_and_resume_restores_preview(
+        plugin, monkeypatch):
+    calls = []
+    monkeypatch.setattr(plugin, "_set_preview_suspended",
+                        lambda value: calls.append(bool(value)))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    plugin._rec_paused = False
+
+    fm._SessionPauseHook(plugin, False).after_hooked_method(
+        _HookParam(result=True))
+    assert calls == [True]
+    assert plugin._rec_paused is True
+
+    fm._SessionPauseHook(plugin, True).after_hooked_method(
+        _HookParam(result=True))
+    assert calls == [True, False]
+    assert plugin._rec_paused is False
+
+    # A refused transition (for example resume at the duration limit) must
+    # not show/hide the live layer or flip the paused flag.
+    calls.clear()
+    fm._SessionPauseHook(plugin, False).after_hooked_method(
+        _HookParam(result=False))
+    fm._SessionPauseHook(plugin, True).after_hooked_method(
+        _HookParam(result=False))
+    assert calls == []
+    assert plugin._rec_paused is False
+
+
+def test_send_pause_keeps_preview_alive_for_camera2_resume(
+        plugin, monkeypatch):
+    stopped = []
+    remembered = []
+    monkeypatch.setattr(plugin, "_stop_live_preview",
+                        lambda: stopped.append(True))
+    monkeypatch.setattr(plugin, "_remember_camera",
+                        lambda view: remembered.append(view))
+    plugin._recording = True
+    plugin._rec_paused = False
+
+    class _Cls:
+        def __init__(self, name):
+            self._name = name
+
+        def getName(self):
+            return self._name
+
+    class _View:
+        def __init__(self, name):
+            self._cls = _Cls(name)
+
+        def getClass(self):
+            return self._cls
+
+    camera2 = _View("org.telegram.ui.Components.InstantCameraView2")
+    legacy = _View("org.telegram.ui.Components.InstantCameraView")
+
+    # state 3 is the pause/unsent-circle stop.  Camera2 resumes in the same
+    # session without showCamera(), so the preview must stay alive until
+    # RoundVideoSession.pauseRecording suspends it.
+    fm._CamHook(plugin).before_hooked_method(
+        _HookParam(args=[3], this=camera2))
+    assert stopped == []
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+
+    # Final send (state 4) still tears the live layer down.
+    fm._CamHook(plugin).before_hooked_method(_HookParam(args=[4], this=camera2))
+    assert stopped == [True]
+    assert plugin._recording is False
+
+    # Legacy pause recreates the camera through showCamera on resume, so its
+    # live layer is stopped right away (same as before Camera2 support).
+    stopped.clear()
+    plugin._recording = True
+    fm._CamHook(plugin).before_hooked_method(
+        _HookParam(args=[3], this=legacy))
+    assert stopped == [True]
+    assert plugin._recording is False
+    assert plugin._rec_paused is True
+
+
+def test_camera_hooks_include_video_playback(plugin):
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "facemask.py").read_text(
+        encoding="utf-8")
+    misc = src[src.index("def _hook_misc(self):"):src.index("def _remember_camera(")]
+    # Pause preview and the unsent circle are played by setupVideoPlayer in
+    # the same TextureView; the live overlay must be stopped before playback.
+    assert 'n == "setupVideoPlayer"' in misc
+    assert "_VideoPlayerHook(self)" in misc
+    # Legacy pause bypasses send(3), so hook togglePause there as well.
+    assert 'n == "togglePause" and cname.endswith(".InstantCameraView")' in misc
+    assert "_LegacyToggleHook(self)" in misc
+    # Camera2 pauses/resumes inside RoundVideoSession without showCamera().
+    assert "RoundVideoSession" in misc
+    assert "_SessionPauseHook(self" in misc
+    hook = src[src.index("class _VideoPlayerHook"):src.index("class _CamHook")]
+    assert "_stop_live_preview" in src[src.index("def _on_video_player"):]
+    assert "self.p._on_video_player()" in hook
+    start = src[src.index("def _start_live_preview"):src.index("def _stop_live_preview")]
+    assert "_set_preview_suspended(False)" in start
+
+
 def test_prepare_video_never_reencodes_a_live_overlay_circle(plugin, tmp_path,
                                                              monkeypatch):
     path = tmp_path / "round.mp4"

@@ -172,11 +172,14 @@ public final class EncoderMaskOverlay {
         if (requestedTex >= 192) {
             texSize = Math.min(Math.min(requestedTex, 512), (Math.min(width, height) / 8) * 8);
         } else {
-            // The mask is drawn over the full encoder frame.  256 px was
-            // visibly soft on 720-1000 px surfaces; half the surface,
-            // rounded to a multiple of 8 and capped at 512, keeps it sharp
-            // without making the alpha-recovery pass too expensive.
-            texSize = Math.min(512, Math.max(320, (Math.min(width, height) / 2 / 8) * 8));
+            // Match the encoded square 1:1 up to 512 px.  The worker updates
+            // this texture on its own ~30 Hz cadence, not once per encoder
+            // frame; every encoder frame only samples the latest texture and
+            // warps it to the fresh pose.  A 512x512 circle therefore gets a
+            // 512x512 mask instead of the previous visibly softer 320x320
+            // texture, without adding resolution-dependent work to the
+            // encoder thread.
+            texSize = Math.min(512, (Math.min(width, height) / 8) * 8);
         }
         texSize = Math.max(128, (texSize / 8) * 8);
         int renderIntervalMs = Math.max(0, Math.min(100, cfgInt(cfg, "ovRefresh", 0)));

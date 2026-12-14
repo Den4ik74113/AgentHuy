@@ -41,8 +41,16 @@ def test_gesture_tracker_uses_the_image_mode_api():
     assert "setNumHands" in src
     assert "Delegate" in src and "CPU" in src
     assert "GESTURE_INTERVAL_MS" in src
-    assert "imageClose.invoke(image)" in src
+    # MPImage.close() recycles the bitmap wrapped by BitmapImageBuilder.
+    # LivePreview reuses one gestureBitmap for every frame, so closing it
+    # destroyed the next frame's setPixels() source.
+    assert "imageClose" not in src
+    assert "imageClose.invoke" not in src
+    detect = src[src.index("public String detect("):
+                 src.index("private float[] readHand(")]
+    assert "MPImage;->close" not in detect
     assert "recognize.invoke(recognizer, image)" in src
+    assert "garbage-collected" in src or "garbage collected" in src
     # The same result also provides the preview dots and a point-based
     # fallback when the neural classifier answers "None".
     assert 'getMethod("landmarks")' in src
@@ -74,6 +82,30 @@ def test_live_preview_samples_gestures_after_the_raw_frame_copy():
     assert "TrackSignals.clearGesture();" in gate
     assert "TrackSignals.clearHand();" in gate
     assert 'TrackSignals.setHudText("");' in gate
+
+
+def test_live_preview_can_hide_while_recorded_file_plays():
+    src = _read(JAVA / "LivePreview.java")
+    assert "private volatile boolean suspended;" in src
+    assert "public static void setSuspended(boolean suspended)" in src
+    assert "preview.suspended = suspended;" in src
+    set_suspended = src[src.index("public static void setSuspended"):
+                        src.index("public static void setTrace")]
+    # Resuming must not leak a pose from before the pause into the encoder,
+    # while suspending keeps the live pose for the last frames still in flight.
+    assert "if (!suspended) {" in set_suspended
+    assert "MaskPose.clear();" in set_suspended
+    assert "preview.applyGate();" in set_suspended
+    gate = src[src.index("private void applyGate()"):
+               src.index("public static synchronized void stop()")]
+    assert "cameraAllowed && !suspended" in gate
+    assert "view.setVisibility(android.view.View.INVISIBLE);" in gate
+    # The sampler skips ExoPlayer frames and the Show runnable cannot repaint.
+    run = src[src.index("public void run() {\n        if (!running)"):
+              src.index("private static Paint filterPaint()")]
+    assert "if (suspended)" in run
+    assert "ui.postDelayed(this, intervalMs);" in run
+    assert "if (!running || suspended)" in src
 
 
 def test_live_preview_hud_and_flash_are_plain_views():
@@ -132,8 +164,16 @@ def test_java_helpers_are_present_as_smali():
         assert ".class public final Lwq/facemask/" in text
     assert ".method public static publishFaceResult" in _read(
         DEX_EXTRA / "TrackSignals.smali")
-    assert "com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer" in _read(
-        DEX_EXTRA / "GestureTracker.smali")
+    gesture_smali = _read(DEX_EXTRA / "GestureTracker.smali")
+    assert "com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer" in gesture_smali
+    # The embedded helper must not close the MPImage: its container recycles
+    # the shared gestureBitmap that LivePreview fills on every sampled frame.
+    assert "MPImage;->close()V" not in gesture_smali
+    assert "imageClose" not in gesture_smali
+    preview_smali = _read(DEX_EXTRA / "LivePreview.smali")
+    assert ".method public static setSuspended(Z)V" in preview_smali
+    show_smali = _read(DEX_EXTRA / "LivePreview$Show.smali")
+    assert "suspended" in show_smali
 
 
 def test_python_settings_and_poller_are_wired():

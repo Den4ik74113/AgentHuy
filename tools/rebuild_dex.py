@@ -38,12 +38,13 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# Maintenance rebuild of the unreleased 1.12.1 dex (2.18): the version strings
-# stay equal so the tool only refreshes DEX_B64 and the blob guards.
-OLD_VERSION = "1.12.1"
-NEW_VERSION = "1.12.1"
-OLD_DEX_VERSION = "2.18"
-NEW_DEX_VERSION = "2.18"
+# Maintenance rebuild of 1.12.2 / dex 2.19.  The 1.12.2 bump was applied in
+# the previous rebuild; version strings stay equal so only the dex blob and
+# guards are refreshed.
+OLD_VERSION = "1.12.2"
+NEW_VERSION = "1.12.2"
+OLD_DEX_VERSION = "2.19"
+NEW_DEX_VERSION = "2.19"
 
 
 def fail(msg):
