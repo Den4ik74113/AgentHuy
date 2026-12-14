@@ -19,8 +19,8 @@ public final class MaskPose {
      * CPU processing + upload).  A linear prediction hides that delay.  Keep
      * the window limited so a sudden stop does not overshoot for long.
      */
-    private static final long PREVIEW_PREDICT_MS = 180;
-    private static final float PREVIEW_PREDICT_FACTOR = 4.0f;
+    private static final long PREVIEW_PREDICT_MS = 150;
+    private static final float PREVIEW_PREDICT_FACTOR = 2.5f;
     /**
      * A short tracking miss must not blank the mask.  Hold the last pose for
      * this long while the detector recovers; after that the mask disappears
@@ -151,17 +151,41 @@ public final class MaskPose {
                 // Extrapolate even when the frame is older than the normal
                 // window: holding the newest pose trails the face, while a
                 // capped prediction at least follows the current motion.
+                // Blend the last two deltas so a single noisy detector frame
+                // does not throw the mask ahead of the face.
                 float f = Math.min(ahead, PREVIEW_PREDICT_MS) / (float) dt;
                 if (f > PREVIEW_PREDICT_FACTOR) {
                     f = PREVIEW_PREDICT_FACTOR;
                 }
-                out[0] = CX[newest] + (CX[newest] - CX[prev]) * f;
-                out[1] = CY[newest] + (CY[newest] - CY[prev]) * f;
-                out[2] = HW[newest] + (HW[newest] - HW[prev]) * f;
-                out[3] = ROLL[newest] + (ROLL[newest] - ROLL[prev]) * f;
-                out[4] = YAW[newest] + (YAW[newest] - YAW[prev]) * f;
-                out[5] = PITCH[newest] + (PITCH[newest] - PITCH[prev]) * f;
-                out[6] = FADE[newest] + (FADE[newest] - FADE[prev]) * f;
+                float vx = CX[newest] - CX[prev];
+                float vy = CY[newest] - CY[prev];
+                float vw = HW[newest] - HW[prev];
+                float vr = ROLL[newest] - ROLL[prev];
+                float vyaw = YAW[newest] - YAW[prev];
+                float vp = PITCH[newest] - PITCH[prev];
+                float vf = FADE[newest] - FADE[prev];
+                if (count >= 3) {
+                    int prev2 = (prev - 1 + CAP) % CAP;
+                    long dt2 = TIME[prev] - TIME[prev2];
+                    if (dt2 >= 16 && dt2 < 180) {
+                        float w = 0.5f;
+                        float k2 = dt / (float) dt2;
+                        vx += w * ((CX[prev] - CX[prev2]) * k2 - vx);
+                        vy += w * ((CY[prev] - CY[prev2]) * k2 - vy);
+                        vw += w * ((HW[prev] - HW[prev2]) * k2 - vw);
+                        vr += w * ((ROLL[prev] - ROLL[prev2]) * k2 - vr);
+                        vyaw += w * ((YAW[prev] - YAW[prev2]) * k2 - vyaw);
+                        vp += w * ((PITCH[prev] - PITCH[prev2]) * k2 - vp);
+                        vf += w * ((FADE[prev] - FADE[prev2]) * k2 - vf);
+                    }
+                }
+                out[0] = CX[newest] + vx * f;
+                out[1] = CY[newest] + vy * f;
+                out[2] = HW[newest] + vw * f;
+                out[3] = ROLL[newest] + vr * f;
+                out[4] = YAW[newest] + vyaw * f;
+                out[5] = PITCH[newest] + vp * f;
+                out[6] = FADE[newest] + vf * f;
                 if (out[6] < 0) {
                     out[6] = 0;
                 }

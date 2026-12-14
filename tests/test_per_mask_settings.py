@@ -305,7 +305,7 @@ def test_encoder_surface_configures_overlay_on_disabled_camera(plugin):
 
 
 def test_preview_presets_are_sane():
-    assert fm.PREVIEW_DEFAULT == 1
+    assert fm.PREVIEW_DEFAULT == 2
     assert 0 <= fm.PREVIEW_DEFAULT < len(fm.PREVIEW_PRESETS)
     sizes = [p[1] for p in fm.PREVIEW_PRESETS]
     intervals = [p[2] for p in fm.PREVIEW_PRESETS]
@@ -314,6 +314,9 @@ def test_preview_presets_are_sane():
     for _label, size, interval in fm.PREVIEW_PRESETS:
         assert 160 <= size <= 384
         assert 28 <= interval <= 100
+    # Default must stay at a genuinely high-quality preset: the live preview
+    # is the pose source for the encoded video, not just a thumbnail.
+    assert fm.PREVIEW_PRESETS[fm.PREVIEW_DEFAULT][1] >= 320
 
 
 def test_reset_overlay_does_not_load_helper(plugin):

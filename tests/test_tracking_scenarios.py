@@ -1,0 +1,201 @@
+"""Эмоции, жесты и сценарии: чистый Python, без камеры и Android."""
+import json
+
+import facemask as fm
+
+
+def test_parse_track_snapshot_roundtrip():
+    data = fm.parse_track_snapshot(
+        "face=smileL:750,smileR:500,blinkR:0|g=Victory|gs=0.93|gr=1|ge=")
+    assert data["face"]["smileL"] == 0.75
+    assert data["face"]["smileR"] == 0.5
+    assert data["face"]["blinkR"] == 0.0
+    assert data["gesture"] == "Victory"
+    assert data["gesture_id"] == "victory"
+    assert data["gesture_score"] == 0.93
+    assert data["gesture_ready"] is True
+    assert data["gesture_error"] == ""
+
+
+def test_parse_track_snapshot_tolerates_garbage():
+    data = fm.parse_track_snapshot("garbage|face=|g=|gs=oops|gr=0|ge=model missing")
+    assert data["face"] == {}
+    assert data["gesture"] == ""
+    assert data["gesture_id"] == ""
+    assert data["gesture_score"] == 0.0
+    assert data["gesture_ready"] is False
+    assert data["gesture_error"] == "model missing"
+    # Values outside 0..1 are clamped instead of breaking the rule engine.
+    data = fm.parse_track_snapshot("face=smileL:5000,smileR:-20|gs=2.5")
+    assert data["face"]["smileL"] == 1.0
+    assert data["face"]["smileR"] == 0.0
+    assert data["gesture_score"] == 1.0
+    assert fm.parse_track_snapshot(None)["face"] == {}
+
+
+def test_normalize_gesture_aliases():
+    assert fm.normalize_gesture(None) == ""
+    assert fm.normalize_gesture("Open_Palm") == "palm"
+    assert fm.normalize_gesture("Thumb_Down") == "thumb_down"
+    assert fm.normalize_gesture("ILoveYou") == "iloveyou"
+    assert fm.normalize_gesture("peace") == "victory"
+    assert fm.normalize_gesture("Pointing_Up") == "point"
+    assert fm.normalize_gesture("Something_New") == "something_new"
+
+
+def test_emotion_scores_are_monotonic_and_bounded():
+    smile = fm.emotion_scores({"smileL": 1.0, "smileR": 1.0})
+    assert smile["smile"] == 1.0
+    assert smile["frown"] == 0.0
+    wink = fm.emotion_scores({"blinkL": 1.0, "blinkR": 0.0})
+    assert wink["wink"] == 1.0
+    assert wink["blink"] == 0.0
+    surprise = fm.emotion_scores({"jawOpen": 1.0, "eyeWideL": 1.0, "eyeWideR": 1.0})
+    assert surprise["surprise"] == 1.0
+    for value in fm.emotion_scores({"smileL": 7.0, "jawOpen": -3.0}).values():
+        assert 0.0 <= value <= 1.0
+
+
+def test_scenario_requires_hold_and_fires_once():
+    engine = fm.ScenarioEngine([{
+        "name": "улыбка",
+        "on": "emotion:smile", "min": 0.5, "hold": 0.2, "cooldown": 1.0,
+        "actions": [{"type": "effect", "value": "flash"}],
+    }])
+    face = {"smileL": 1.0, "smileR": 1.0}
+    assert engine.update(0.0, face) == []
+    assert engine.update(0.19, face) == []
+    fired = engine.update(0.20, face)
+    assert len(fired) == 1
+    # Still smiling: no second activation without dropping below the threshold.
+    assert engine.update(1.0, face) == []
+    engine.update(1.1, {})
+    assert engine.update(1.30, face) == []
+    assert len(engine.update(1.50, face)) == 1
+
+
+def test_scenario_gesture_matches_only_that_gesture():
+    engine = fm.ScenarioEngine([{
+        "name": "victory", "on": "gesture:Victory", "min": 0.6, "hold": 0.0,
+        "cooldown": 1.0, "actions": [{"type": "mask", "value": "next"}],
+    }])
+    assert engine.update(0.0, {}, "Open_Palm", 0.9) == []
+    fired = engine.update(0.1, {}, "Victory", 0.9)
+    assert len(fired) == 1
+    assert fired[0][1] == [{"type": "mask", "value": "next"}]
+    # Low confidence is below "min".
+    engine.reset()
+    assert engine.update(0.2, {}, "Victory", 0.3) == []
+
+
+def test_scenario_repeat_and_cooldown():
+    engine = fm.ScenarioEngine([{
+        "on": "emotion:smile", "min": 0.5, "hold": 0.0, "cooldown": 0.5,
+        "repeat": True, "actions": [{"type": "sound", "value": "toggle"}],
+    }])
+    face = {"smileL": 1.0, "smileR": 1.0}
+    assert len(engine.update(0.0, face)) == 1
+    assert engine.update(0.2, face) == []
+    assert len(engine.update(0.5, face)) == 1
+
+
+def test_invalid_json_does_not_break_the_plugin():
+    engine = fm.ScenarioEngine.from_json("{not json")
+    assert engine.rules == []
+    assert "JSON" in engine.error
+    engine = fm.ScenarioEngine.from_json('{"rules": "nope"}')
+    assert engine.rules == []
+    assert engine.error
+
+
+def test_rule_normalization_drops_bad_actions_and_clamps_values():
+    engine = fm.ScenarioEngine([{
+        "on": "gesture:Thumb_Up", "min": 5, "hold": -3, "cooldown": 1000,
+        "actions": [{"type": "bogus", "value": "x"},
+                    {"action": "effect", "action_value": "flash"}],
+    }, {"on": "", "actions": [{"type": "mask"}]},
+       "not a rule"])
+    assert len(engine.rules) == 1
+    rule = engine.rules[0]
+    assert rule["target"] == "thumb_up"
+    assert rule["min"] == 1.0
+    assert rule["hold"] == 0.0
+    assert rule["cooldown"] == 60.0
+    assert rule["actions"] == [{"type": "effect", "value": "flash"}]
+
+
+def test_default_scenarios_are_valid_and_fire_on_synthetic_signals():
+    text = fm.default_scenarios_json()
+    rules = json.loads(text)
+    assert len(rules) >= 5
+    engine = fm.ScenarioEngine.from_json(text)
+    assert engine.error == ""
+    assert len(engine.rules) == len(rules)
+    report = fm.scenario_self_test(text)
+    assert "Ошибка" not in report
+    assert "НЕ сработал" not in report
+    assert "неизвестная эмоция" not in report
+
+
+def test_describe_action_is_human_readable():
+    assert fm.describe_action({"type": "mask", "value": "next"}) == "следующая маска"
+    assert fm.describe_action({"type": "effect", "value": "flash"}) == "вспышка"
+    assert "звук" in fm.describe_action({"type": "sound", "value": "off"})
+    assert "пауза" in fm.describe_action({"type": "record", "value": "togglePause"})
+
+
+def test_scenario_pages_and_save_validation(plugin, monkeypatch):
+    monkeypatch.setattr(plugin, "_root", lambda: "")
+    infos = []
+    dialogs = []
+    monkeypatch.setattr(plugin, "_info", lambda text: infos.append(text))
+    monkeypatch.setattr(plugin, "_dialog", lambda title, text: dialogs.append((title, text)))
+
+    tracking = plugin._page_tracking()
+    scenarios = plugin._page_scenarios()
+    assert any(getattr(item, "text", "") == "Трекинг эмоций и жестов" for item in tracking)
+    assert any("Сценарии трекинга" in getattr(item, "text", "") for item in scenarios)
+
+    plugin._save_scenarios("{broken")
+    assert dialogs and "JSON" in dialogs[0][1]
+    valid = '[{"on":"emotion:smile","hold":0,"actions":[{"type":"effect"}]}]'
+    plugin._save_scenarios(valid)
+    assert plugin.get_setting("scenarios_json") == valid
+    assert infos and "1" in infos[-1]
+
+
+def test_scenario_mask_action_switches_and_hot_reloads(plugin):
+    calls = []
+    plugin.set_setting("mask_idx", 0)
+    plugin._call_preview_config = lambda cfg: calls.append(("preview", cfg))
+    plugin._call_overlay_config = lambda cfg: calls.append(("overlay", cfg))
+    plugin._scenario_mask("next")
+    assert plugin.get_setting("mask_idx") == 1
+    assert [k for k, _cfg in calls] == ["preview", "overlay"]
+    plugin._scenario_mask("prev")
+    assert plugin.get_setting("mask_idx") == 0
+    plugin._scenario_mask("1")
+    assert plugin.get_setting("mask_idx") == 0
+
+
+def test_gesture_model_install_accepts_a_task_archive(plugin, tmp_path, monkeypatch):
+    source = tmp_path / "gesture_recognizer.task"
+    payload = b"PK" + b"\0" * (120 * 1024)
+    source.write_bytes(payload)
+    target = tmp_path / "installed.task"
+    infos = []
+    monkeypatch.setattr(plugin, "_gesture_model_path", lambda: str(target))
+    monkeypatch.setattr(plugin, "_info", lambda text: infos.append(text))
+    plugin._install_gesture_model(str(source))
+    assert target.read_bytes() == payload
+    assert infos == ["Модель жестов установлена"]
+
+
+def test_gesture_model_install_rejects_a_tiny_file(plugin, tmp_path, monkeypatch):
+    source = tmp_path / "bad.task"
+    source.write_bytes(b"PK")
+    dialogs = []
+    monkeypatch.setattr(plugin, "_gesture_model_path", lambda: str(tmp_path / "x"))
+    monkeypatch.setattr(plugin, "_dialog", lambda title, text: dialogs.append(text))
+    plugin._install_gesture_model(str(source))
+    assert dialogs and "слишком мал" in dialogs[0]

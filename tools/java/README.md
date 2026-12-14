@@ -1,20 +1,25 @@
 # Java helpers for the embedded dex
 
 `LivePreview.java`, `EncoderMaskOverlay.java`, `MaskPose.java`,
-`MaskGate.java`, `LandmarkTrace.java`, `AudioSync.java`, `Diag.java` and
-`SettingsPreview.java` are the helper classes that are not present in the
-original decompiled dex (or replace patched core classes). Their compiled smali
-lives in `tools/dex-extra/wq/facemask/` and is merged by
-`tools/rebuild_dex.py`.
+`MaskGate.java`, `LandmarkTrace.java`, `TrackSignals.java`, `GestureTracker.java`,
+`AudioSync.java`, `Diag.java` and `SettingsPreview.java` are the helper classes
+that are not present in the original decompiled dex (or replace patched core
+classes). Their compiled smali lives in `tools/dex-extra/wq/facemask/` and is
+merged by `tools/rebuild_dex.py`.
 
 There is one neural path: `MpDetector` runs the MediaPipe `FaceLandmarker` on
 CPU and returns all 478 landmarks; the old hybrid `FaceDetector` stage and
 `MpFastBackend` no longer exist. `LivePreview` samples Telegram's existing
 camera `TextureView` (no second camera session), publishes poses through
-`MaskPose`, and draws the optional landmark trace. `EncoderMaskOverlay` never
-detects a face itself: it renders the mask at the published preview poses and
-warps it on every encoded frame. `SettingsPreview` opens a small Camera1
-preview for the settings dialog and feeds it to the same `LivePreview`.
+`MaskPose`, and draws the optional landmark trace. It also forwards the
+FaceLandmarker blendshape scores to `TrackSignals`, and (when enabled) runs the
+MediaPipe `GestureRecognizer` on the raw square sample every ~90 ms.
+`EncoderMaskOverlay` never detects a face itself: it renders the mask at the
+published preview poses and warps it on every encoded frame; it also paints the
+scenario flash shader. Python owns the emotion thresholds, gesture rules and
+scenario actions and polls `TrackSignals.snapshot()`. `SettingsPreview` opens a
+small Camera1 preview for the settings dialog and feeds it to the same
+`LivePreview`.
 `MaskGate` receives the camera windows ("1.25-2.75;4.0-5.1", seconds from the
 first frame) from the Python timeline and zeroes `Config.opacity` for the
 forbidden frames inside `VideoPipeline.process`; the allowed segments are

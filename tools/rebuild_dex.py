@@ -39,9 +39,9 @@ BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
 OLD_VERSION = "1.11.3"
-NEW_VERSION = "1.11.3"
+NEW_VERSION = "1.12.0"
 OLD_DEX_VERSION = "2.16"
-NEW_DEX_VERSION = "2.16"
+NEW_DEX_VERSION = "2.17"
 
 
 def fail(msg):
@@ -211,6 +211,26 @@ def patch_entry(path):
 
 def patch_mp_detector(path):
     text = path.read_text(encoding="utf-8")
+
+    # Emotion tracking needs the blendshape scores that FaceLandmarker already
+    # computes.  Forward the whole result object to the Java bridge right after
+    # detectForVideo() returns; TrackSignals keeps only the compact scores.
+    if "TrackSignals;->publishFaceResult" not in text:
+        pattern = re.compile(
+            r"(    move-result-object v1\n\n)"
+            r"(    \.line \d+\n"
+            r"    iget-object v2, v0, Lwq/facemask/MpDetector;->faceLandmarks"
+            r":Ljava/lang/reflect/Method;)"
+        )
+        replacement = (
+            r"\1"
+            "    invoke-static {v1}, Lwq/facemask/TrackSignals;->publishFaceResult"
+            "(Ljava/lang/Object;)V\n\n"
+            r"\2"
+        )
+        text, count = pattern.subn(replacement, text, count=1)
+        if count != 1:
+            fail("MpDetector TrackSignals injection point not found")
 
     # The debug trace needs the raw 478 landmark points, not the derived pose.
     # Insert one static call after the inner list cast in runOnBitmap.  The

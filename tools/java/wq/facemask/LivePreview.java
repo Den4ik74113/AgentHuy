@@ -15,6 +15,7 @@ import android.view.TextureView;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -34,8 +35,14 @@ import java.util.concurrent.TimeUnit;
 public final class LivePreview implements Runnable {
 
     private static final String TAG = "facemask-preview";
-    private static final int DEFAULT_SIZE = 192;
-    private static final int DEFAULT_INTERVAL_MS = 50;
+    /**
+     * The preview resolution feeds the mask pose and the landmarker sample,
+     * so it is the main realtime-quality knob.  320 px at 30 fps is close to
+     * the post-processing quality while still fitting the CPU budget of a
+     * mid-range phone; users can pick 384 in the settings.
+     */
+    private static final int DEFAULT_SIZE = 320;
+    private static final int DEFAULT_INTERVAL_MS = 33;
     private static final int MIN_SIZE = 160;
     private static final int MAX_SIZE = 384;
     private static final int MIN_INTERVAL_MS = 28;
@@ -60,9 +67,13 @@ public final class LivePreview implements Runnable {
     private final TextureView texture;
     private final ViewGroup parent;
     private final ImageView view;
+    private final TextView hud;
+    private final android.view.View flash;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ArrayBlockingQueue<Frame> queue = new ArrayBlockingQueue<Frame>(1);
-    private final String config;
+    /** Live mask config; can be replaced while the camera keeps running. */
+    private volatile String config;
+    private volatile int configVersion;
     private final int size;
     private final int intervalMs;
     private final Thread worker;
@@ -107,6 +118,7 @@ public final class LivePreview implements Runnable {
                         int sampleSize, int sampleIntervalMs) {
         texture = textureView;
         config = cfg;
+        configVersion = 1;
         size = sampleSize;
         intervalMs = sampleIntervalMs;
         MaskPose.configure(size, cfg);
@@ -127,6 +139,30 @@ public final class LivePreview implements Runnable {
         parent.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.bringToFront();
+        // The tracking test mode paints a compact HUD and scenario flashes
+        // directly over the camera preview.  They are plain views, so they do
+        // not disturb the mask bitmap that is recycled every frame.
+        flash = new android.view.View(parent.getContext());
+        flash.setBackgroundColor(0xFFFFFFFF);
+        flash.setAlpha(0f);
+        flash.setClickable(false);
+        flash.setFocusable(false);
+        parent.addView(flash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        hud = new TextView(parent.getContext());
+        hud.setTextSize(12f);
+        hud.setTextColor(0xFFFFFFFF);
+        hud.setShadowLayer(3f, 0f, 1f, 0xFF000000);
+        hud.setBackgroundColor(0x73000000);
+        int pad = (int) (parent.getResources().getDisplayMetrics().density * 5f + 0.5f);
+        hud.setPadding(pad, pad, pad, pad);
+        hud.setClickable(false);
+        hud.setFocusable(false);
+        hud.setVisibility(android.view.View.GONE);
+        parent.addView(hud, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START));
+        hud.bringToFront();
         // The final round video is a square center crop.  The camera parent is
         // usually square too, but some exteraGram layouts give it a smaller
         // height (or the settings dialog is constrained by the screen).  A
@@ -240,12 +276,38 @@ public final class LivePreview implements Runnable {
         LandmarkTrace.setEnabled(enabled);
     }
 
+    /**
+     * Replaces the live mask configuration without restarting the camera.
+     *
+     * <p>Scenario actions (next mask, colour effect, ...) call this from the
+     * Python thread while the preview keeps sampling.  The worker recreates
+     * only its {@link MaskEngine}; the TextureView, the overlay view and the
+     * MediaPipe session stay alive, so the mask changes on the next frame.</p>
+     */
+    public static void setConfig(String cfg) {
+        if (cfg == null || cfg.length() == 0) {
+            return;
+        }
+        LivePreview preview = current;
+        if (preview == null || !preview.running) {
+            return;
+        }
+        if (cfg.equals(preview.config)) {
+            return;
+        }
+        preview.config = cfg;
+        preview.configVersion++;
+        Diag.log("preview: config updated");
+    }
+
     private void applyGate() {
         if (cameraAllowed) {
             view.setVisibility(android.view.View.VISIBLE);
         } else {
             view.setImageBitmap(null);
             view.setVisibility(android.view.View.INVISIBLE);
+            hud.setVisibility(android.view.View.GONE);
+            flash.setAlpha(0f);
         }
     }
 
@@ -290,6 +352,8 @@ public final class LivePreview implements Runnable {
         parent.removeOnLayoutChangeListener(layoutListener);
         view.setImageBitmap(null);
         parent.removeView(view);
+        parent.removeView(hud);
+        parent.removeView(flash);
         if (fullBuffer != null) {
             fullBuffer.recycle();
             fullBuffer = null;
@@ -493,6 +557,11 @@ public final class LivePreview implements Runnable {
             MaskEngine local = null;
             int[] pixels = new int[size * size];
             long startMs = SystemClock.uptimeMillis();
+            int engineVersion = 0;
+            GestureTracker gestures = null;
+            Bitmap gestureBitmap = null;
+            long nextGestureAt = 0;
+            long gestureRetryAt = 0;
             try {
                 Entry.ensureLoader();
                 Config cfg = Config.parse(config);
@@ -505,6 +574,7 @@ public final class LivePreview implements Runnable {
                     throw new IllegalStateException(local.lastError);
                 }
                 engine = local;
+                engineVersion = configVersion;
                 while (running) {
                     Frame item;
                     try {
@@ -518,24 +588,96 @@ public final class LivePreview implements Runnable {
                     if (!running) {
                         break;
                     }
+                    // A scenario (or the settings) may replace the mask while
+                    // the camera keeps running.  Recreate only the engine, so
+                    // the camera surface and pose history stay intact.
+                    if (configVersion != engineVersion) {
+                        int version = configVersion;
+                        engineVersion = version;
+                        try {
+                            Config nextCfg = Config.parse(config);
+                            nextCfg.detector = "mediapipe";
+                            MaskEngine nextEngine = new MaskEngine(nextCfg);
+                            if (nextEngine.lastError != null && !nextEngine.lastError.isEmpty()) {
+                                throw new IllegalStateException(nextEngine.lastError);
+                            }
+                            MaskEngine previous = local;
+                            local = nextEngine;
+                            engine = nextEngine;
+                            if (previous != null) {
+                                try {
+                                    previous.close();
+                                } catch (Throwable ignored) {
+                                }
+                            }
+                            Diag.log("preview: mask config applied");
+                        } catch (Throwable t) {
+                            Log.e(TAG, "config", t);
+                            Diag.log("preview: config failed " + t);
+                        }
+                    }
                     if (!cameraAllowed) {
                         // A disabled camera must not show the mask, and its
                         // poses must not leak into the encoder overlay.
                         busy = false;
                         MaskPose.clear();
+                        TrackSignals.clearGesture();
+                        TrackSignals.setHudText("");
                         ui.post(new Show(null));
                         continue;
                     }
+                    long nowGesture = SystemClock.uptimeMillis();
+                    if (!TrackSignals.gesturesEnabled()) {
+                        if (gestures != null) {
+                            gestures.close();
+                            gestures = null;
+                            gestureBitmap = null;
+                        }
+                        TrackSignals.clearGesture();
+                    } else if (gestures == null && nowGesture >= gestureRetryAt) {
+                        String modelPath = TrackSignals.gestureModelPath();
+                        if (modelPath.length() == 0) {
+                            TrackSignals.setGestureError("модель жестов не установлена");
+                            gestureRetryAt = nowGesture + 5000;
+                        } else {
+                            try {
+                                gestures = new GestureTracker(parent.getContext(), modelPath);
+                                gestureBitmap = Bitmap.createBitmap(size, size,
+                                        Bitmap.Config.ARGB_8888);
+                                Diag.log("preview: gesture recognizer ready");
+                            } catch (Throwable t) {
+                                TrackSignals.setGestureError(String.valueOf(t));
+                                Diag.log("preview: gesture " + t);
+                                gestureRetryAt = nowGesture + 5000;
+                            }
+                        }
+                    }
                     Bitmap frame = item.bitmap;
                     long began = SystemClock.uptimeMillis();
+                    boolean gestureFrame = false;
                     try {
                         frame.getPixels(pixels, 0, size, 0, 0, size, size);
+                        if (gestures != null && gestureBitmap != null
+                                && nowGesture >= nextGestureAt) {
+                            // The recognizer needs the raw camera frame; the
+                            // engine overwrites `pixels` with the masked frame.
+                            gestureBitmap.setPixels(pixels, 0, size, 0, 0, size, size);
+                            gestureFrame = true;
+                            nextGestureAt = nowGesture + GestureTracker.GESTURE_INTERVAL_MS;
+                        }
                         // The engine needs monotonically increasing real
                         // elapsed time; the predicted camera time is only
                         // for the encoder overlay.
                         float timestamp = (item.sampleMs - startMs) / 1000f;
                         FaceTracker.Pose pose = local.process(pixels, size, size, timestamp);
                         frame.setPixels(pixels, 0, size, 0, 0, size, size);
+                        if (gestureFrame) {
+                            try {
+                                gestures.detect(gestureBitmap, item.stampMs);
+                            } catch (Throwable t) {
+                                Log.w(TAG, "gesture", t);
+                            }
+                        }
                         if (LandmarkTrace.enabled()) {
                             drawTrace(frame);
                         }
@@ -575,6 +717,12 @@ public final class LivePreview implements Runnable {
                 ui.post(detachRunnable);
             } finally {
                 engine = null;
+                if (gestures != null) {
+                    try {
+                        gestures.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
                 if (local != null) {
                     try {
                         local.close();
@@ -609,11 +757,40 @@ public final class LivePreview implements Runnable {
             if (!running) {
                 return;
             }
+            updateOverlays();
             if (!cameraAllowed || frame == null || frame.isRecycled()) {
                 view.setImageBitmap(null);
                 return;
             }
             view.setImageBitmap(frame);
+        }
+
+        /**
+         * The HUD text is produced by the Python scenario engine, the flash
+         * alpha by {@link TrackSignals}.  Reading them here keeps both in sync
+         * with the preview without another timer.
+         */
+        private void updateOverlays() {
+            String text = TrackSignals.hudEnabled() ? TrackSignals.hudText() : "";
+            if (text == null) {
+                text = "";
+            }
+            if (text.length() == 0) {
+                if (hud.getVisibility() != android.view.View.GONE) {
+                    hud.setVisibility(android.view.View.GONE);
+                }
+            } else {
+                if (!text.equals(hud.getText().toString())) {
+                    hud.setText(text);
+                }
+                if (hud.getVisibility() != android.view.View.VISIBLE) {
+                    hud.setVisibility(android.view.View.VISIBLE);
+                }
+            }
+            float alpha = TrackSignals.flashAlpha();
+            if (Math.abs(flash.getAlpha() - alpha) > 0.01f) {
+                flash.setAlpha(alpha);
+            }
         }
     }
 }

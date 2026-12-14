@@ -27,13 +27,9 @@
     sput-object v0, Lwq/facemask/MaskGate;->EMPTY:[F
 
     .line 24
-    sget-object v0, Lwq/facemask/MaskGate;->EMPTY:[F
-
     sput-object v0, Lwq/facemask/MaskGate;->starts:[F
 
     .line 25
-    sget-object v0, Lwq/facemask/MaskGate;->EMPTY:[F
-
     sput-object v0, Lwq/facemask/MaskGate;->ends:[F
 
     .line 28
@@ -61,18 +57,21 @@
     sget v0, Lwq/facemask/MaskGate;->count:I
 
     .line 99
-    if-eqz p0, :cond_36
+    if-eqz p0, :cond_37
 
-    if-eqz v0, :cond_36
+    if-nez v0, :cond_7
+
+    goto :goto_37
 
     .line 102
+    :cond_7
     sget v1, Lwq/facemask/MaskGate;->baseOpacity:F
 
     invoke-static {v1}, Ljava/lang/Float;->isNaN(F)Z
 
     move-result v1
 
-    if-eqz v1, :cond_12
+    if-eqz v1, :cond_13
 
     .line 103
     iget v1, p0, Lwq/facemask/Config;->opacity:F
@@ -80,7 +79,7 @@
     sput v1, Lwq/facemask/MaskGate;->baseOpacity:F
 
     .line 105
-    :cond_12
+    :cond_13
     sget-object v1, Lwq/facemask/MaskGate;->starts:[F
 
     .line 106
@@ -94,21 +93,24 @@
 
     const/4 v4, 0x0
 
-    :goto_19
-    if-ge v4, v0, :cond_2d
+    :goto_1a
+    if-lt v4, v0, :cond_1d
+
+    goto :goto_2b
 
     .line 109
+    :cond_1d
     aget v5, v1, v4
 
     cmpl-float v5, p1, v5
 
-    if-ltz v5, :cond_2a
+    if-ltz v5, :cond_34
 
     aget v5, v2, v4
 
     cmpg-float v5, p1, v5
 
-    if-gez v5, :cond_2a
+    if-gez v5, :cond_34
 
     .line 110
     nop
@@ -116,34 +118,32 @@
     .line 111
     const/4 v3, 0x1
 
-    goto :goto_2d
-
-    .line 108
-    :cond_2a
-    add-int/lit8 v4, v4, 0x1
-
-    goto :goto_19
-
     .line 114
-    :cond_2d
-    :goto_2d
-    if-eqz v3, :cond_31
+    :goto_2b
+    if-eqz v3, :cond_2f
 
     const/4 p1, 0x0
 
-    goto :goto_33
+    goto :goto_31
 
-    :cond_31
+    :cond_2f
     sget p1, Lwq/facemask/MaskGate;->baseOpacity:F
 
-    :goto_33
+    :goto_31
     iput p1, p0, Lwq/facemask/Config;->opacity:F
 
     .line 115
     return-void
 
+    .line 108
+    :cond_34
+    add-int/lit8 v4, v4, 0x1
+
+    goto :goto_1a
+
     .line 100
-    :cond_36
+    :cond_37
+    :goto_37
     return-void
 .end method
 
@@ -163,6 +163,8 @@
 
     .line 120
     sget-object v3, Lwq/facemask/MaskGate;->ends:[F
+    :try_end_9
+    .catchall {:try_start_3 .. :try_end_9} :catchall_21
 
     .line 121
     const/4 v4, 0x0
@@ -170,22 +172,29 @@
     const/4 v5, 0x0
 
     :goto_b
-    if-ge v5, v1, :cond_1f
+    if-lt v5, v1, :cond_f
+
+    .line 126
+    monitor-exit v0
+
+    return v4
 
     .line 122
+    :cond_f
+    :try_start_f
     aget v6, v2, v5
 
     cmpl-float v6, p0, v6
 
-    if-ltz v6, :cond_1c
+    if-ltz v6, :cond_1e
 
     aget v6, v3, v5
-    :try_end_15
-    .catchall {:try_start_3 .. :try_end_15} :catchall_23
+    :try_end_17
+    .catchall {:try_start_f .. :try_end_17} :catchall_21
 
     cmpg-float v6, p0, v6
 
-    if-gez v6, :cond_1c
+    if-gez v6, :cond_1e
 
     .line 123
     monitor-exit v0
@@ -195,30 +204,18 @@
     return p0
 
     .line 121
-    :cond_1c
+    :cond_1e
     add-int/lit8 v5, v5, 0x1
 
     goto :goto_b
 
-    .line 126
-    :cond_1f
-    monitor-exit v0
-
-    return v4
-
     .line 117
-    :goto_21
-    :try_start_21
-    monitor-exit v0
-    :try_end_22
-    .catchall {:try_start_21 .. :try_end_22} :catchall_23
-
-    throw p0
-
-    :catchall_23
+    :catchall_21
     move-exception p0
 
-    goto :goto_21
+    monitor-exit v0
+
+    throw p0
 .end method
 
 .method public static declared-synchronized clear()V
@@ -240,16 +237,14 @@
     sput-object v1, Lwq/facemask/MaskGate;->starts:[F
 
     .line 89
-    sget-object v1, Lwq/facemask/MaskGate;->EMPTY:[F
-
     sput-object v1, Lwq/facemask/MaskGate;->ends:[F
 
     .line 90
     const/4 v1, 0x0
 
     sput v1, Lwq/facemask/MaskGate;->count:I
-    :try_end_12
-    .catchall {:try_start_5 .. :try_end_12} :catchall_16
+    :try_end_10
+    .catchall {:try_start_5 .. :try_end_10} :catchall_12
 
     .line 91
     monitor-exit v0
@@ -257,18 +252,12 @@
     return-void
 
     .line 86
-    :goto_14
-    :try_start_14
-    monitor-exit v0
-    :try_end_15
-    .catchall {:try_start_14 .. :try_end_15} :catchall_16
-
-    throw v1
-
-    :catchall_16
+    :catchall_12
     move-exception v1
 
-    goto :goto_14
+    monitor-exit v0
+
+    throw v1
 .end method
 
 .method public static declared-synchronized configure(Ljava/lang/String;)V
@@ -290,8 +279,6 @@
     sput-object v1, Lwq/facemask/MaskGate;->starts:[F
 
     .line 37
-    sget-object v1, Lwq/facemask/MaskGate;->EMPTY:[F
-
     sput-object v1, Lwq/facemask/MaskGate;->ends:[F
 
     .line 38
@@ -300,7 +287,7 @@
     sput v1, Lwq/facemask/MaskGate;->count:I
 
     .line 39
-    if-eqz p0, :cond_a3
+    if-eqz p0, :cond_a5
 
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
@@ -310,9 +297,12 @@
 
     move-result v2
 
-    if-eqz v2, :cond_a3
+    if-nez v2, :cond_1e
+
+    goto/16 :goto_a5
 
     .line 42
+    :cond_1e
     invoke-virtual {p0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object p0
@@ -321,8 +311,10 @@
 
     invoke-virtual {p0, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
-    .line 43
     move-result-object p0
+
+    .line 43
+    nop
 
     .line 44
     array-length v2, p0
@@ -336,16 +328,108 @@
 
     .line 46
     array-length v4, p0
+    :try_end_30
+    .catchall {:try_start_5 .. :try_end_30} :catchall_a7
 
     const/4 v5, 0x0
 
     const/4 v6, 0x0
 
-    :goto_31
+    :goto_32
     const/4 v7, 0x1
 
-    if-ge v5, v4, :cond_70
+    if-lt v5, v4, :cond_68
 
+    .line 63
+    if-nez v6, :cond_39
+
+    .line 64
+    monitor-exit v0
+
+    return-void
+
+    .line 68
+    :cond_39
+    nop
+
+    :goto_3a
+    if-lt v7, v6, :cond_44
+
+    .line 80
+    :try_start_3c
+    sput-object v2, Lwq/facemask/MaskGate;->starts:[F
+
+    .line 81
+    sput-object v3, Lwq/facemask/MaskGate;->ends:[F
+
+    .line 83
+    sput v6, Lwq/facemask/MaskGate;->count:I
+    :try_end_42
+    .catchall {:try_start_3c .. :try_end_42} :catchall_a7
+
+    .line 84
+    monitor-exit v0
+
+    return-void
+
+    .line 69
+    :cond_44
+    :try_start_44
+    aget p0, v2, v7
+
+    .line 70
+    aget v1, v3, v7
+
+    .line 71
+    add-int/lit8 v4, v7, -0x1
+
+    .line 72
+    nop
+
+    :goto_4b
+    if-ltz v4, :cond_5f
+
+    aget v5, v2, v4
+
+    cmpl-float v8, v5, p0
+
+    if-gtz v8, :cond_54
+
+    goto :goto_5f
+
+    .line 73
+    :cond_54
+    add-int/lit8 v8, v4, 0x1
+
+    aput v5, v2, v8
+
+    .line 74
+    aget v5, v3, v4
+
+    aput v5, v3, v8
+
+    .line 75
+    add-int/lit8 v4, v4, -0x1
+
+    goto :goto_4b
+
+    .line 77
+    :cond_5f
+    :goto_5f
+    add-int/lit8 v4, v4, 0x1
+
+    aput p0, v2, v4
+
+    .line 78
+    aput v1, v3, v4
+
+    .line 68
+    add-int/lit8 v7, v7, 0x1
+
+    goto :goto_3a
+
+    .line 46
+    :cond_68
     aget-object v8, p0, v5
 
     .line 47
@@ -356,24 +440,24 @@
     move-result v9
 
     .line 48
-    if-lez v9, :cond_6d
+    if-lez v9, :cond_a2
 
     invoke-virtual {v8}, Ljava/lang/String;->length()I
 
     move-result v10
-    :try_end_42
-    .catchall {:try_start_5 .. :try_end_42} :catchall_a7
+    :try_end_76
+    .catchall {:try_start_44 .. :try_end_76} :catchall_a7
 
     sub-int/2addr v10, v7
 
-    if-lt v9, v10, :cond_46
+    if-lt v9, v10, :cond_7a
 
     .line 49
-    goto :goto_6d
+    goto :goto_a2
 
     .line 52
-    :cond_46
-    :try_start_46
+    :cond_7a
+    :try_start_7a
     invoke-virtual {v8, v1, v9}, Ljava/lang/String;->substring(II)Ljava/lang/String;
 
     move-result-object v7
@@ -404,140 +488,53 @@
     .line 54
     cmpg-float v9, v8, v7
 
-    if-gtz v9, :cond_65
+    if-gtz v9, :cond_99
 
     .line 55
-    goto :goto_6d
+    goto :goto_a2
 
     .line 57
-    :cond_65
+    :cond_99
     aput v7, v2, v6
 
     .line 58
     aput v8, v3, v6
-    :try_end_69
-    .catchall {:try_start_46 .. :try_end_69} :catchall_6c
+    :try_end_9d
+    .catchall {:try_start_7a .. :try_end_9d} :catchall_a0
 
     .line 59
     add-int/lit8 v6, v6, 0x1
 
-    .line 61
-    goto :goto_6d
-
     .line 60
-    :catchall_6c
+    :goto_9f
+    goto :goto_a2
+
+    :catchall_a0
     move-exception v7
 
+    goto :goto_9f
+
     .line 46
-    :cond_6d
-    :goto_6d
+    :cond_a2
+    :goto_a2
     add-int/lit8 v5, v5, 0x1
 
-    goto :goto_31
-
-    .line 63
-    :cond_70
-    if-nez v6, :cond_74
-
-    .line 64
-    monitor-exit v0
-
-    return-void
-
-    .line 68
-    :cond_74
-    nop
-
-    :goto_75
-    if-ge v7, v6, :cond_9b
-
-    .line 69
-    :try_start_77
-    aget p0, v2, v7
-
-    .line 70
-    aget v1, v3, v7
-
-    .line 71
-    add-int/lit8 v4, v7, -0x1
-
-    .line 72
-    :goto_7d
-    if-ltz v4, :cond_92
-
-    aget v5, v2, v4
-
-    cmpl-float v5, v5, p0
-
-    if-lez v5, :cond_92
-
-    .line 73
-    add-int/lit8 v5, v4, 0x1
-
-    aget v8, v2, v4
-
-    aput v8, v2, v5
-
-    .line 74
-    aget v8, v3, v4
-
-    aput v8, v3, v5
-
-    .line 75
-    add-int/lit8 v4, v4, -0x1
-
-    goto :goto_7d
-
-    .line 77
-    :cond_92
-    add-int/lit8 v4, v4, 0x1
-
-    aput p0, v2, v4
-
-    .line 78
-    aput v1, v3, v4
-
-    .line 68
-    add-int/lit8 v7, v7, 0x1
-
-    goto :goto_75
-
-    .line 80
-    :cond_9b
-    sput-object v2, Lwq/facemask/MaskGate;->starts:[F
-
-    .line 81
-    sput-object v3, Lwq/facemask/MaskGate;->ends:[F
-
-    .line 83
-    sput v6, Lwq/facemask/MaskGate;->count:I
-    :try_end_a1
-    .catchall {:try_start_77 .. :try_end_a1} :catchall_a7
-
-    .line 84
-    monitor-exit v0
-
-    return-void
+    goto :goto_32
 
     .line 40
-    :cond_a3
+    :cond_a5
+    :goto_a5
     monitor-exit v0
 
     return-void
 
     .line 34
-    :goto_a5
-    :try_start_a5
-    monitor-exit v0
-    :try_end_a6
-    .catchall {:try_start_a5 .. :try_end_a6} :catchall_a7
-
-    throw p0
-
     :catchall_a7
     move-exception p0
 
-    goto :goto_a5
+    monitor-exit v0
+
+    throw p0
 .end method
 
 .method public static windows()I

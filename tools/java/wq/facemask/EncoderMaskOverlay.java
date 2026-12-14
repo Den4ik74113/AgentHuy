@@ -60,6 +60,14 @@ public final class EncoderMaskOverlay {
             "  gl_FragColor = vec4(c.rgb, c.a * uAlpha);\n" +
             "}\n";
 
+    /** Fullscreen white quad used by the {@code effect:flash} scenario. */
+    private static final String FLASH_FRAGMENT =
+            "precision mediump float;\n" +
+            "uniform float uAlpha;\n" +
+            "void main() {\n" +
+            "  gl_FragColor = vec4(1.0, 1.0, 1.0, uAlpha);\n" +
+            "}\n";
+
     private static volatile boolean enabled;
     /**
      * False while the camera selected in exteraGram is disabled in the plugin
@@ -79,7 +87,12 @@ public final class EncoderMaskOverlay {
     private static int uAlpha;
     private static int uWarp;
     private static int texture;
+    private static int flashProgram;
+    private static int flashPos;
+    private static int flashAlpha;
     private static boolean texAllocated;
+    /** Config currently used by the worker; setConfig only restarts on change. */
+    private static volatile String activeConfig = "";
     private static int uploadedVersion = -1;
     private static float uploadedAlpha;
     private static boolean uploadedVisible;
@@ -157,13 +170,13 @@ public final class EncoderMaskOverlay {
         }
         int requestedTex = cfgInt(cfg, "ovTex", 0);
         if (requestedTex >= 192) {
-            texSize = Math.min(Math.min(requestedTex, 448), (Math.min(width, height) / 8) * 8);
+            texSize = Math.min(Math.min(requestedTex, 512), (Math.min(width, height) / 8) * 8);
         } else {
             // The mask is drawn over the full encoder frame.  256 px was
             // visibly soft on 720-1000 px surfaces; half the surface,
-            // rounded to a multiple of 8 and capped at 448, keeps it sharp
+            // rounded to a multiple of 8 and capped at 512, keeps it sharp
             // without making the alpha-recovery pass too expensive.
-            texSize = Math.min(448, Math.max(256, (Math.min(width, height) / 2 / 8) * 8));
+            texSize = Math.min(512, Math.max(320, (Math.min(width, height) / 2 / 8) * 8));
         }
         texSize = Math.max(128, (texSize / 8) * 8);
         int renderIntervalMs = Math.max(0, Math.min(100, cfgInt(cfg, "ovRefresh", 0)));
@@ -180,6 +193,7 @@ public final class EncoderMaskOverlay {
             return;
         }
         enabled = true;
+        activeConfig = cfg;
         int gen = ++generation;
         // The worker only renders the mask at poses measured by the preview;
         // it never detects a face.  "skin" makes MaskEngine skip the detector
@@ -204,7 +218,21 @@ public final class EncoderMaskOverlay {
         // The worker renders the mask texture at this capture time; onFrame()
         // below samples the same time for the warp, so both use one clock.
         latestFrameMs = stamp != 0 ? stamp : now;
-        if (!enabled || texture == 0 || !cameraAllowed) {
+        if (!cameraAllowed) {
+            return;
+        }
+        // Scenario flash is independent of the mask: it must be visible even
+        // when no face is found (or the mask texture is still empty).
+        float flash = TrackSignals.flashAlpha();
+        if (flash > 0.003f && flashProgram != 0) {
+            try {
+                drawFlash(flash);
+            } catch (Throwable t) {
+                flashProgram = 0;
+                Diag.log("overlay: flash " + t);
+            }
+        }
+        if (!enabled || texture == 0) {
             return;
         }
 
@@ -352,6 +380,7 @@ public final class EncoderMaskOverlay {
         enabled = false;
         cameraAllowed = true;
         previewSeen = false;
+        activeConfig = "";
         generation++;
         Worker w = worker;
         if (w != null) {
@@ -372,6 +401,37 @@ public final class EncoderMaskOverlay {
         uploadedVisible = false;
         Arrays.fill(uploadedPose, 0f);
         Arrays.fill(readyPose, 0f);
+    }
+
+    /**
+     * Replaces the mask configuration while the encoder keeps running.
+     *
+     * <p>Scenario actions (next mask, ...) call this from the Python thread.
+     * GL resources stay on the encoder thread: only the worker that renders
+     * the mask texture is restarted with the new config, and its generation
+     * gate prevents a late frame from the old worker from being uploaded.</p>
+     */
+    public static void setConfig(String cfg) {
+        if (cfg == null || cfg.length() == 0 || !enabled) {
+            return;
+        }
+        if (cfg.equals(activeConfig)) {
+            return;
+        }
+        activeConfig = cfg;
+        int gen = ++generation;
+        Worker old = worker;
+        if (old != null) {
+            old.running = false;
+            old.interrupt();
+        }
+        Worker next = new Worker(cfg + ";detector=skin", texSize, gen,
+                old != null ? old.refreshMs : 0);
+        next.setName("facemask-overlay");
+        next.setDaemon(true);
+        worker = next;
+        next.start();
+        Diag.log("overlay: config updated");
     }
 
     /**
@@ -424,6 +484,7 @@ public final class EncoderMaskOverlay {
         enabled = false;
         cameraAllowed = true;
         previewSeen = false;
+        activeConfig = "";
         generation++;
         Worker w = worker;
         worker = null;
@@ -455,10 +516,16 @@ public final class EncoderMaskOverlay {
             if (program != 0) {
                 GLES20.glDeleteProgram(program);
             }
+            if (flashProgram != 0) {
+                GLES20.glDeleteProgram(flashProgram);
+            }
         } catch (Throwable ignored) {
         }
         texture = 0;
         program = 0;
+        flashProgram = 0;
+        flashPos = 0;
+        flashAlpha = 0;
         texAllocated = false;
         quad = null;
         latestFrameMs = 0;
@@ -569,6 +636,27 @@ public final class EncoderMaskOverlay {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
 
         quad = floatBuffer(new float[]{-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f});
+
+        // Optional flash program (scenario effect).  A failed compile only
+        // disables the effect: the mask overlay keeps working.
+        int fvs = compile(GLES20.GL_VERTEX_SHADER, VERTEX);
+        int ffs = compile(GLES20.GL_FRAGMENT_SHADER, FLASH_FRAGMENT);
+        if (fvs != 0 && ffs != 0) {
+            flashProgram = GLES20.glCreateProgram();
+            GLES20.glAttachShader(flashProgram, fvs);
+            GLES20.glAttachShader(flashProgram, ffs);
+            GLES20.glLinkProgram(flashProgram);
+            GLES20.glGetProgramiv(flashProgram, GLES20.GL_LINK_STATUS, status, 0);
+            GLES20.glDeleteShader(fvs);
+            GLES20.glDeleteShader(ffs);
+            if (status[0] == 0) {
+                GLES20.glDeleteProgram(flashProgram);
+                flashProgram = 0;
+            } else {
+                flashPos = GLES20.glGetAttribLocation(flashProgram, "aPos");
+                flashAlpha = GLES20.glGetUniformLocation(flashProgram, "uAlpha");
+            }
+        }
     }
 
     private static FloatBuffer floatBuffer(float[] data) {
@@ -709,6 +797,53 @@ public final class EncoderMaskOverlay {
             GLES20.glUseProgram(saved[0]);
             GLES20.glBlendFuncSeparate(saved[3], saved[4], saved[5], saved[6]);
             setEnabled(GLES20.GL_BLEND, blend);
+            setEnabled(GLES20.GL_DEPTH_TEST, depth);
+            setEnabled(GLES20.GL_SCISSOR_TEST, scissor);
+            setEnabled(GLES20.GL_CULL_FACE, cull);
+            setEnabled(GLES20.GL_STENCIL_TEST, stencil);
+        }
+    }
+
+    /**
+     * Paints a fullscreen white flash over the encoded frame.  State is saved
+     * and restored exactly like {@link #draw(float, float[], float[])} so the
+     * stock renderer keeps its own GL setup.
+     */
+    private static void drawFlash(float alpha) {
+        int[] saved = new int[3];
+        int[] blend = new int[4];
+        GLES20.glGetIntegerv(GLES20.GL_CURRENT_PROGRAM, saved, 0);
+        GLES20.glGetIntegerv(GLES20.GL_ARRAY_BUFFER_BINDING, saved, 1);
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_SRC_RGB, blend, 0);
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_DST_RGB, blend, 1);
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_SRC_ALPHA, blend, 2);
+        GLES20.glGetIntegerv(GLES20.GL_BLEND_DST_ALPHA, blend, 3);
+        boolean wasBlend = GLES20.glIsEnabled(GLES20.GL_BLEND);
+        boolean depth = GLES20.glIsEnabled(GLES20.GL_DEPTH_TEST);
+        boolean scissor = GLES20.glIsEnabled(GLES20.GL_SCISSOR_TEST);
+        boolean cull = GLES20.glIsEnabled(GLES20.GL_CULL_FACE);
+        boolean stencil = GLES20.glIsEnabled(GLES20.GL_STENCIL_TEST);
+        try {
+            GLES20.glUseProgram(flashProgram);
+            GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+            GLES20.glDisable(GLES20.GL_CULL_FACE);
+            GLES20.glDisable(GLES20.GL_STENCIL_TEST);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFuncSeparate(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+                    GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glUniform1f(flashAlpha, alpha);
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+            quad.position(0);
+            GLES20.glVertexAttribPointer(flashPos, 2, GLES20.GL_FLOAT, false, 0, quad);
+            GLES20.glEnableVertexAttribArray(flashPos);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            GLES20.glDisableVertexAttribArray(flashPos);
+        } finally {
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, saved[1]);
+            GLES20.glUseProgram(saved[0]);
+            GLES20.glBlendFuncSeparate(blend[0], blend[1], blend[2], blend[3]);
+            setEnabled(GLES20.GL_BLEND, wasBlend);
             setEnabled(GLES20.GL_DEPTH_TEST, depth);
             setEnabled(GLES20.GL_SCISSOR_TEST, scissor);
             setEnabled(GLES20.GL_CULL_FACE, cull);
