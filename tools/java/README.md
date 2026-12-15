@@ -22,12 +22,12 @@ sampling playback frames and clear the stale pose on resume; the worker and
 Camera2 session stay alive because `RoundVideoSession.resumeRecording()` does
 not call `showCamera()`.
 
-`EncoderMaskOverlay` never detects a face itself: it renders the mask at the
-published preview poses and warps it on every encoded frame; it also paints the
-scenario flash shader. Python owns the emotion thresholds, gesture rules and
-scenario actions and polls `TrackSignals.snapshot()`. `SettingsPreview` opens a
-small Camera1 preview for the settings dialog and feeds it to the same
-`LivePreview`.
+`EncoderMaskOverlay` is not attached to the encoder: the mask is drawn only by
+the live preview, so the recorded file stays clean and the mask is rendered
+again by post-processing on send. Python owns the emotion thresholds, gesture
+rules and scenario actions and polls `TrackSignals.snapshot()`.
+`SettingsPreview` opens a small Camera1 preview for the settings dialog and
+feeds it to the same `LivePreview`.
 
 `GestureTracker` also returns the 21 normalized hand points. `LivePreview`
 paints them as dots and a skeleton while the tracking HUD is enabled, and
@@ -37,9 +37,7 @@ the reused `gestureBitmap`: `MPImage.close()` would recycle that bitmap through
 `BitmapImageContainer`, and the next preview frame would fail in
 `setPixels()`. The wrapper has no native resources to release. When the neural classifier
 returns `None`, `GestureTracker` derives the same category names from finger
-geometry, so scenarios can still fire from the points. The encoder overlay is
-never re-rendered at send time: if the live overlay was active during a circle,
-Python skips `processVideo` entirely and sends the already masked file.
+geometry, so scenarios can still fire from the points.
 `MaskGate` receives the camera windows ("1.25-2.75;4.0-5.1", seconds from the
 first frame) from the Python timeline and zeroes `Config.opacity` for the
 forbidden frames inside `VideoPipeline.process`; the allowed segments are
