@@ -10,12 +10,20 @@ import facemask as fm
 def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
-    assert len(raw) == 174852
-    assert hashlib.sha256(raw).hexdigest() == "382827f444630c45f0e0f6c20c0859912f89a6b3e45b8a52c767abf331c4420c"
+    assert len(raw) == 176192
+    assert hashlib.sha256(raw).hexdigest() == "da3aea265726261b70a0c2f9819373d7dcdc1d28928f9631d247c6c85cc71a52"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
     assert (zlib.adler32(raw[12:]) & 0xffffffff) == struct.unpack_from("<I", raw, 8)[0]
+
+
+def test_dex_contains_mask_timeline_and_hot_swap():
+    raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
+    # One final config collapsed a multi-mask circle to its last mask; the
+    # timeline swaps only the mask, keeping the MediaPipe session alive.
+    assert b"MaskTimeline" in raw
+    assert b"applyConfig" in raw
 
 
 def test_core_so_blob_intact():
@@ -32,5 +40,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.13.0"
-    assert fm.DEX_VERSION == "2.20"  # dex: single MediaPipe Landmarker + post-processing mask
+    assert fm.__version__ == "1.13.1"
+    assert fm.DEX_VERSION == "2.21"  # dex: single MediaPipe Landmarker + post-processing mask

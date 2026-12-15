@@ -51,6 +51,87 @@ def test_gate_spec_is_empty_without_timeline(plugin):
     assert plugin._recording_gate_spec(9.0) == ""
 
 
+def test_mask_timeline_records_each_switch_inside_the_circle(plugin, monkeypatch):
+    plugin._recording = True
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+    plugin._mask_timeline = []
+    plugin._mask_timeline_total = 0.0
+
+    stamps = iter([100.0, 102.5, 104.25])
+    monkeypatch.setattr(fm.time, "monotonic", lambda: next(stamps))
+    configs = iter(["mask=a", "mask=b", "mask=c"])
+    monkeypatch.setattr(plugin, "_cfg", lambda video=False: next(configs))
+
+    plugin._remember_mask_timeline()
+    plugin._remember_mask_timeline()
+    plugin._remember_mask_timeline()
+
+    assert plugin._mask_timeline == [
+        (0.0, "mask=a"), (2.5, "mask=b"), (4.25, "mask=c")]
+    plugin._mask_timeline_total = 4.25
+    assert plugin._recording_mask_timeline(4.25) == (
+        "0.000=mask=a\n2.500=mask=b\n4.250=mask=c")
+
+
+def test_mask_timeline_uses_video_time_without_pauses(plugin, monkeypatch):
+    plugin._recording = True
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+
+    stamps = iter([101.0, 106.0, 108.0])
+    monkeypatch.setattr(fm.time, "monotonic", lambda: next(stamps))
+    plugin._mark_recording_pause(True)
+    plugin._mark_recording_pause(False)
+
+    # Five seconds on pause do not shift the mask change inside the file.
+    assert plugin._recording_elapsed() == 3.0
+
+
+def test_prepare_video_applies_the_recorded_mask_timeline(plugin, tmp_path,
+                                                         monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+    param = _Param([_Info(), str(path)])
+
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+    plugin._recording_t0 = 100.0
+    plugin._camera_windows = []
+    plugin._blocked_since = None
+    plugin._camera_blocked = False
+    plugin._allowed_recorded = True
+    plugin._entry = None
+    plugin._mask_timeline = [(0.0, "mask=a"), (2.0, "mask=b")]
+    plugin._mask_timeline_total = 5.0
+
+    calls = {}
+
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_mp4_duration", lambda target: 5.0)
+    monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_resend", lambda method, saved: None)
+    monkeypatch.setattr(plugin, "_bg", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+    monkeypatch.setattr(plugin, "_error", lambda msg: None)
+
+    def process(src, dst, progress_cb=None, gate="", mask_timeline=""):
+        calls["timeline"] = mask_timeline
+        open(dst, "wb").write(b"1" * 2000)
+        return ""
+
+    monkeypatch.setattr(plugin, "_process_video", process)
+    plugin._on_prepare_video(param)
+
+    assert calls["timeline"] == "0.000=mask=a\n2.000=mask=b"
+    assert param.result is None
+
+
 def test_switch_restarts_dead_preview_on_the_same_view(plugin, monkeypatch):
     view = object()
     plugin._recording = True
@@ -154,8 +235,9 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     monkeypatch.setattr(plugin, "_info", lambda msg: None)
     monkeypatch.setattr(plugin, "_error", lambda msg: None)
 
-    def process(src, dst, progress_cb=None, gate=""):
+    def process(src, dst, progress_cb=None, gate="", mask_timeline=""):
         calls["gate"] = gate
+        calls["mask_timeline"] = mask_timeline
         open(dst, "wb").write(b"1" * 2000)
         return ""
 
@@ -167,6 +249,7 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     # Now only the forbidden interval is protected and the allowed part is
     # still masked.
     assert calls["gate"] == "0.820-2.180"
+    assert calls["mask_timeline"] == ""
     assert param.result is None
 
 

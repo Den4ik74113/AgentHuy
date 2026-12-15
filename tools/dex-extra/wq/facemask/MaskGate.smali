@@ -6,6 +6,8 @@
 # static fields
 .field private static final EMPTY:[F
 
+.field private static volatile baseCfg:Lwq/facemask/Config;
+
 .field private static volatile baseOpacity:F
 
 .field private static volatile count:I
@@ -65,15 +67,12 @@
 
     .line 102
     :cond_7
-    sget v1, Lwq/facemask/MaskGate;->baseOpacity:F
+    sget-object v1, Lwq/facemask/MaskGate;->baseCfg:Lwq/facemask/Config;
 
-    invoke-static {v1}, Ljava/lang/Float;->isNaN(F)Z
+    if-eq v1, p0, :cond_13
 
-    move-result v1
+    sput-object p0, Lwq/facemask/MaskGate;->baseCfg:Lwq/facemask/Config;
 
-    if-eqz v1, :cond_13
-
-    .line 103
     iget v1, p0, Lwq/facemask/Config;->opacity:F
 
     sput v1, Lwq/facemask/MaskGate;->baseOpacity:F
@@ -232,6 +231,10 @@
     sput v1, Lwq/facemask/MaskGate;->baseOpacity:F
 
     .line 88
+    const/4 v1, 0x0
+
+    sput-object v1, Lwq/facemask/MaskGate;->baseCfg:Lwq/facemask/Config;
+
     sget-object v1, Lwq/facemask/MaskGate;->EMPTY:[F
 
     sput-object v1, Lwq/facemask/MaskGate;->starts:[F
@@ -274,6 +277,10 @@
     sput v1, Lwq/facemask/MaskGate;->baseOpacity:F
 
     .line 36
+    const/4 v1, 0x0
+
+    sput-object v1, Lwq/facemask/MaskGate;->baseCfg:Lwq/facemask/Config;
+
     sget-object v1, Lwq/facemask/MaskGate;->EMPTY:[F
 
     sput-object v1, Lwq/facemask/MaskGate;->starts:[F

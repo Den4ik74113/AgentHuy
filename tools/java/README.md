@@ -1,8 +1,9 @@
 # Java helpers for the embedded dex
 
 `LivePreview.java`, `EncoderMaskOverlay.java`, `MaskPose.java`,
-`MaskGate.java`, `LandmarkTrace.java`, `TrackSignals.java`, `GestureTracker.java`,
-`AudioSync.java`, `Diag.java` and `SettingsPreview.java` are the helper classes
+`MaskGate.java`, `MaskTimeline.java`, `LandmarkTrace.java`, `TrackSignals.java`,
+`GestureTracker.java`, `AudioSync.java`, `Diag.java` and `SettingsPreview.java`
+are the helper classes
 that are not present in the original decompiled dex (or replace patched core
 classes). Their compiled smali lives in `tools/dex-extra/wq/facemask/` and is
 merged by `tools/rebuild_dex.py`.
@@ -43,6 +44,15 @@ Python skips `processVideo` entirely and sends the already masked file.
 first frame) from the Python timeline and zeroes `Config.opacity` for the
 forbidden frames inside `VideoPipeline.process`; the allowed segments are
 still masked by post-processing.
+
+`MaskTimeline` receives the mask changes of one circle ("0.000=...", seconds
+from the first frame, one config per line) and swaps the mask inside the
+existing `MaskEngine` when decoding reaches each timestamp. `MaskEngine` is a
+prebuilt core class, so `tools/rebuild_dex.py` adds its `applyConfig(Config)`
+method and makes `cfg` writable; `applyConfig` replaces only the mask meshes
+and keeps the `FaceTracker`/MediaPipe session. The same setter is called by
+`LivePreview` on a scenario switch, so a gesture cannot lose its recognizer
+when the mask changes several times in a row.
 
 The stubs under `stubs/` match the public signatures of the real dex classes;
 they exist only to let `ecj` compile the helpers outside Android. In

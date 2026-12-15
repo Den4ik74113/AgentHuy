@@ -6,6 +6,15 @@ public class MaskEngine {
     public MaskEngine(Config cfg) {
     }
 
+    /**
+     * Hot-swaps only the mask settings while keeping the face tracker and the
+     * MediaPipe session alive.  Returns false (and keeps the previous mask)
+     * when the new mask cannot be loaded.
+     */
+    public boolean applyConfig(Config cfg) {
+        return true;
+    }
+
     public FaceTracker.Pose process(int[] rgba, int width, int height, float opacity) {
         return null;
     }

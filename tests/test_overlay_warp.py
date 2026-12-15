@@ -189,9 +189,47 @@ def test_mask_gate_is_installed_in_the_rebuild():
     gate = (JAVA / "MaskGate.java").read_text(encoding="utf-8")
     assert "public static synchronized void configure(String spec)" in gate
     assert "public static void apply(Config cfg, float seconds)" in gate
+    assert "baseCfg" in gate
     rebuild = REBUILD.read_text(encoding="utf-8")
     assert "Lwq/facemask/MaskGate;->apply(Lwq/facemask/Config;F)V" in rebuild
     assert (ROOT / "tools" / "dex-extra" / "wq" / "facemask" / "MaskGate.smali").exists()
+    smali = (ROOT / "tools" / "dex-extra" / "wq" / "facemask"
+             / "MaskGate.smali").read_text(encoding="utf-8")
+    assert "baseCfg:Lwq/facemask/Config;" in smali
+    assert "sget-object v1, Lwq/facemask/MaskGate;->baseCfg" in smali
+
+
+def test_mask_switch_keeps_the_mediapipe_session_alive():
+    src = preview_source()
+    config_block = src[src.index("if (configVersion != engineVersion)"):
+                       src.index("if (!cameraAllowed)")]
+    # Switching a mask must not create a second FaceLandmarker.  The old
+    # replacement engine closed the backend and starved the gesture sampler
+    # after a few scenario switches.
+    assert "local.applyConfig(nextCfg)" in config_block
+    assert "new MaskEngine(nextCfg)" not in config_block
+    assert "previous.close()" not in config_block
+    stub = (ROOT / "tools" / "java" / "stubs" / "wq" / "facemask"
+            / "MaskEngine.java").read_text(encoding="utf-8")
+    assert "public boolean applyConfig(Config cfg)" in stub
+
+
+def test_mask_timeline_swaps_only_the_mask_during_postprocessing():
+    timeline = (JAVA / "MaskTimeline.java").read_text(encoding="utf-8")
+    assert "public final class MaskTimeline" in timeline
+    assert "public static synchronized void configure(String spec)" in timeline
+    assert "public static void apply(MaskEngine engine, float seconds)" in timeline
+    assert "engine.applyConfig(cfg)" in timeline
+    rebuild = REBUILD.read_text(encoding="utf-8")
+    assert "Lwq/facemask/MaskTimeline;->apply" in rebuild
+    assert ".method public applyConfig" in rebuild
+    assert ".field public final cfg:Lwq/facemask/Config;" in rebuild
+    # The assembler receives both the setter and the timeline class.
+    smali = (ROOT / "tools" / "dex-extra" / "wq" / "facemask"
+             / "MaskTimeline.smali")
+    assert smali.exists()
+    text = smali.read_text(encoding="utf-8")
+    assert "MaskEngine;->applyConfig(Lwq/facemask/Config;)Z" in text
 
 
 def test_trace_class_exposes_snapshot():

@@ -352,9 +352,10 @@ public final class LivePreview implements Runnable {
      * Replaces the live mask configuration without restarting the camera.
      *
      * <p>Scenario actions (next mask, colour effect, ...) call this from the
-     * Python thread while the preview keeps sampling.  The worker recreates
-     * only its {@link MaskEngine}; the TextureView, the overlay view and the
-     * MediaPipe session stay alive, so the mask changes on the next frame.</p>
+     * Python thread while the preview keeps sampling.  The worker swaps only
+     * the mask inside the existing {@link MaskEngine}; the TextureView, the
+     * overlay view, the face tracker and the MediaPipe session stay alive, so
+     * the mask changes on the next frame without starving gesture sampling.</p>
      */
     public static void setConfig(String cfg) {
         if (cfg == null || cfg.length() == 0) {
@@ -771,28 +772,26 @@ public final class LivePreview implements Runnable {
                         break;
                     }
                     // A scenario (or the settings) may replace the mask while
-                    // the camera keeps running.  Recreate only the engine, so
-                    // the camera surface and pose history stay intact.
+                    // the camera keeps running.  Swap only the mask inside the
+                    // current engine, so the camera surface, the pose history
+                    // and the MediaPipe tracker stay intact.
                     if (configVersion != engineVersion) {
                         int version = configVersion;
                         engineVersion = version;
                         try {
                             Config nextCfg = Config.parse(config);
                             nextCfg.detector = "mediapipe";
-                            MaskEngine nextEngine = new MaskEngine(nextCfg);
-                            if (nextEngine.lastError != null && !nextEngine.lastError.isEmpty()) {
-                                throw new IllegalStateException(nextEngine.lastError);
+                            // Swap only the mask.  Creating a second
+                            // MaskEngine per gesture re-created the
+                            // FaceLandmarker and starved the gesture sampler
+                            // after a few switches; the tracker and the
+                            // MediaPipe session now stay alive.
+                            if (local.applyConfig(nextCfg)) {
+                                Diag.log("preview: mask config applied");
+                            } else {
+                                Diag.log("preview: config rejected "
+                                        + (local.lastError == null ? "" : local.lastError));
                             }
-                            MaskEngine previous = local;
-                            local = nextEngine;
-                            engine = nextEngine;
-                            if (previous != null) {
-                                try {
-                                    previous.close();
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                            Diag.log("preview: mask config applied");
                         } catch (Throwable t) {
                             Log.e(TAG, "config", t);
                             Diag.log("preview: config failed " + t);

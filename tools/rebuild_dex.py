@@ -38,13 +38,13 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# Maintenance rebuild of 1.13.0 / dex 2.20.  The version bump was applied in
-# the previous rebuild; only the dex blob and guards are refreshed after the
-# stale LivePreview$Show class was dropped.
-OLD_VERSION = "1.13.0"
-NEW_VERSION = "1.13.0"
-OLD_DEX_VERSION = "2.20"
-NEW_DEX_VERSION = "2.20"
+# Maintenance rebuild of 1.13.1 / dex 2.21.  The release bump was applied in
+# the previous rebuild; keep these equal for a maintenance rebuild after the
+# mask timeline and hot-swap changes.
+OLD_VERSION = "1.13.1"
+NEW_VERSION = "1.13.1"
+OLD_DEX_VERSION = "2.21"
+NEW_DEX_VERSION = "2.21"
 
 
 def fail(msg):
@@ -413,10 +413,52 @@ def patch_config(path):
 def patch_mask_engine(path):
     text = path.read_text(encoding="utf-8")
 
+    # The mask settings are hot-swapped while the MediaPipe tracker keeps
+    # running.  The field must be writable outside the constructor.
+    text = text.replace(
+        ".field public final cfg:Lwq/facemask/Config;",
+        ".field public cfg:Lwq/facemask/Config;",
+        1,
+    )
+
+    # MaskEngine is part of the prebuilt core dex, so the setter cannot come
+    # from tools/dex-extra: add it to the smali that is assembled below.
+    if ".method public applyConfig" not in text:
+        method = (
+            ".method public applyConfig(Lwq/facemask/Config;)Z\n"
+            "    .registers 5\n\n"
+            "    if-eqz p1, :cond_fail\n\n"
+            "    iget-object v0, p0, Lwq/facemask/MaskEngine;->cfg:Lwq/facemask/Config;\n\n"
+            "    iget-object v1, p0, Lwq/facemask/MaskEngine;->parts:[Lwq/facemask/Mesh;\n\n"
+            "    iput-object p1, p0, Lwq/facemask/MaskEngine;->cfg:Lwq/facemask/Config;\n\n"
+            "    invoke-direct {p0}, Lwq/facemask/MaskEngine;->loadMask()V\n\n"
+            "    iget-object v2, p0, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;\n\n"
+            "    if-eqz v2, :cond_ok\n\n"
+            "    invoke-virtual {v2}, Ljava/lang/String;->isEmpty()Z\n\n"
+            "    move-result v2\n\n"
+            "    if-nez v2, :cond_ok\n\n"
+            "    iput-object v0, p0, Lwq/facemask/MaskEngine;->cfg:Lwq/facemask/Config;\n\n"
+            "    iput-object v1, p0, Lwq/facemask/MaskEngine;->parts:[Lwq/facemask/Mesh;\n\n"
+            "    const/4 v0, 0x0\n\n"
+            "    return v0\n\n"
+            "    :cond_ok\n"
+            "    invoke-direct {p0}, Lwq/facemask/MaskEngine;->uploadMeshes()V\n\n"
+            "    const/4 v0, 0x1\n\n"
+            "    return v0\n\n"
+            "    :cond_fail\n"
+            "    const/4 v0, 0x0\n\n"
+            "    return v0\n"
+            ".end method\n\n"
+            ".method public close()V\n"
+        )
+        text = replace_once(text, ".method public close()V\n", method,
+                            "MaskEngine applyConfig")
+
     # "auto" used to map to GPU-first MediaPipe.  On real devices the LiteRT
     # GPU delegate starts ~8 s and is slower per frame than CPU, so auto now
     # picks the CPU delegate; GPU is no longer selectable at all.
     if 'const-string v0, "mediapipe_cpu"' in text:
+        path.write_text(text, encoding="utf-8")
         return
     old = (
         '    if-eqz v1, :cond_37\n\n'
@@ -475,6 +517,26 @@ def patch_video_pipeline(path):
             "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n"
         )
         text = replace_once(text, old, new, "VideoPipeline mask gate")
+
+    # A circle can switch masks several times; post-processing swaps the
+    # engine's mask config when the decoded frame reaches each timestamp.
+    if "Lwq/facemask/MaskTimeline;->apply" not in text:
+        old = (
+            "    div-float/2addr v5, v6\n\n"
+            "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n\n"
+            "    iget-object v6, v6, Lwq/facemask/MaskEngine;->cfg:Lwq/facemask/Config;\n\n"
+            "    invoke-static {v6, v5}, Lwq/facemask/MaskGate;->apply(Lwq/facemask/Config;F)V\n\n"
+        )
+        new = (
+            "    div-float/2addr v5, v6\n\n"
+            "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n\n"
+            "    invoke-static {v6, v5}, Lwq/facemask/MaskTimeline;->apply"
+            "(Lwq/facemask/MaskEngine;F)V\n\n"
+            "    iget-object v6, v1, Lwq/facemask/VideoPipeline;->engine:Lwq/facemask/MaskEngine;\n\n"
+            "    iget-object v6, v6, Lwq/facemask/MaskEngine;->cfg:Lwq/facemask/Config;\n\n"
+            "    invoke-static {v6, v5}, Lwq/facemask/MaskGate;->apply(Lwq/facemask/Config;F)V\n\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline mask timeline")
     path.write_text(text, encoding="utf-8")
 
 

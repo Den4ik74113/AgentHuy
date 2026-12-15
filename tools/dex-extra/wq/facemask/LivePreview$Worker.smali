@@ -323,106 +323,69 @@
     iput-object v3, v0, Lwq/facemask/Config;->detector:Ljava/lang/String;
 
     .line 782
-    new-instance v12, Lwq/facemask/MaskEngine;
+    invoke-virtual {v6, v0}, Lwq/facemask/MaskEngine;->applyConfig(Lwq/facemask/Config;)Z
 
-    invoke-direct {v12, v0}, Lwq/facemask/MaskEngine;-><init>(Lwq/facemask/Config;)V
-
-    .line 783
-    iget-object v0, v12, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;
-
-    if-eqz v0, :cond_d1
-
-    iget-object v0, v12, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;
-
-    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
-
-    move-result v0
-
-    if-eqz v0, :cond_c9
-
-    goto :goto_d1
-
-    .line 784
-    :cond_c9
-    new-instance v0, Ljava/lang/IllegalStateException;
-
-    iget-object v12, v12, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;
-
-    invoke-direct {v0, v12}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
-
-    throw v0
+    move-result v12
     :try_end_d1
     .catchall {:try_start_ab .. :try_end_d1} :catchall_ec
 
+    if-eqz v12, :cond_reject
+
     .line 786
-    :cond_d1
-    :goto_d1
-    nop
-
-    .line 787
-    nop
-
-    .line 788
-    :try_start_d3
-    iget-object v0, v1, Lwq/facemask/LivePreview$Worker;->this$0:Lwq/facemask/LivePreview;
-
-    invoke-static {v0, v12}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Lwq/facemask/MaskEngine;)V
-    :try_end_d8
-    .catchall {:try_start_d3 .. :try_end_d8} :catchall_e9
-
-    .line 789
-    if-eqz v6, :cond_e0
-
-    .line 791
-    :try_start_da
-    invoke-virtual {v6}, Lwq/facemask/MaskEngine;->close()V
-    :try_end_dd
-    .catchall {:try_start_da .. :try_end_dd} :catchall_de
-
-    .line 792
-    :goto_dd
-    goto :goto_e0
-
-    :catchall_de
-    move-exception v0
-
-    goto :goto_dd
-
-    .line 795
-    :cond_e0
-    :goto_e0
     :try_start_e0
     const-string v0, "preview: mask config applied"
 
     invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
     :try_end_e5
-    .catchall {:try_start_e0 .. :try_end_e5} :catchall_e9
+    .catchall {:try_start_e0 .. :try_end_e5} :catchall_ec
 
-    .line 796
+    goto :goto_applied
+
+    .line 789
+    :cond_reject
+    :try_start_ed
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v12, "preview: config rejected "
+
+    invoke-direct {v0, v12}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    iget-object v12, v6, Lwq/facemask/MaskEngine;->lastError:Ljava/lang/String;
+
+    if-nez v12, :cond_nonull
+
+    const-string v12, ""
+
+    :cond_nonull
+    invoke-virtual {v0, v12}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
+    :try_end_104
+    .catchall {:try_start_ed .. :try_end_104} :catchall_108
+
+    .line 794
+    :goto_applied
     move/from16 v22, v11
 
-    move-object v13, v12
+    move-object v13, v6
 
     goto :goto_111
-
-    :catchall_e9
-    move-exception v0
-
-    move-object v6, v12
-
-    goto :goto_ed
 
     :catchall_ec
     move-exception v0
 
     .line 797
-    :goto_ed
-    :try_start_ed
+    :try_start_fail
     const-string v12, "config"
 
     invoke-static {v5, v12, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    .line 798
     new-instance v12, Ljava/lang/StringBuilder;
 
     const-string v13, "preview: config failed "
@@ -438,8 +401,8 @@
     move-result-object v0
 
     invoke-static {v0}, Lwq/facemask/Diag;->log(Ljava/lang/String;)V
-    :try_end_104
-    .catchall {:try_start_ed .. :try_end_104} :catchall_108
+    :try_end_fail
+    .catchall {:try_start_fail .. :try_end_fail} :catchall_108
 
     move-object v13, v6
 

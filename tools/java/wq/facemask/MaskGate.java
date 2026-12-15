@@ -24,8 +24,10 @@ public final class MaskGate {
     private static volatile float[] starts = EMPTY;
     private static volatile float[] ends = EMPTY;
     private static volatile int count;
-    /** Original config opacity captured on the first gated frame. */
+    /** Original opacity of the config currently used by the pipeline. */
     private static volatile float baseOpacity = Float.NaN;
+    /** Config whose opacity is stored in {@link #baseOpacity}. */
+    private static volatile Config baseCfg;
 
     private MaskGate() {
     }
@@ -33,6 +35,7 @@ public final class MaskGate {
     /** Parses a new window list.  Called once per video, before processing. */
     public static synchronized void configure(String spec) {
         baseOpacity = Float.NaN;
+        baseCfg = null;
         starts = EMPTY;
         ends = EMPTY;
         count = 0;
@@ -85,6 +88,7 @@ public final class MaskGate {
 
     public static synchronized void clear() {
         baseOpacity = Float.NaN;
+        baseCfg = null;
         starts = EMPTY;
         ends = EMPTY;
         count = 0;
@@ -99,7 +103,10 @@ public final class MaskGate {
         if (cfg == null || n == 0) {
             return;
         }
-        if (Float.isNaN(baseOpacity)) {
+        // A post-processing mask switch installs a new Config object.  The
+        // restored opacity must come from that mask, not from the first one.
+        if (cfg != baseCfg) {
+            baseCfg = cfg;
             baseOpacity = cfg.opacity;
         }
         float[] a = starts;
