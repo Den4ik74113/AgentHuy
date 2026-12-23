@@ -55,6 +55,12 @@ public final class GestureTracker {
     private final Method landmarkY;
     private final Method closeMethod;
     private String lastDiag = "";
+    /** Sticky: a broken native recognizer must be recreated, not reused. */
+    private volatile boolean failed;
+
+    public boolean isFailed() {
+        return failed;
+    }
 
     public GestureTracker(Context context, String modelPath) throws Exception {
         if (context == null) {
@@ -249,6 +255,7 @@ public final class GestureTracker {
             }
             return bestName;
         } catch (Throwable t) {
+            failed = true;
             Log.w(TAG, "recognize", t);
             TrackSignals.setGestureError("gesture " + t);
             Diag.log("gesture: " + t);

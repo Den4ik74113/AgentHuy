@@ -124,16 +124,24 @@ public final class LivePreview implements Runnable {
                 return;
             }
             updateOverlays();
-            if (!cameraAllowed || frame == null || frame.isRecycled()) {
+            if (!showLayer || !cameraAllowed || frame == null || frame.isRecycled()) {
                 view.setImageBitmap(null);
                 return;
             }
             view.setImageBitmap(frame);
         }
     };
+    private final Runnable gateRunnable = new Runnable() {
+        @Override
+        public void run() {
+            applyGate();
+        }
+    };
     private boolean detached;
 
     private volatile MaskEngine engine;
+    /** Paint the processed frame (with the live mask) over the camera. */
+    private volatile boolean showLayer = true;
     private volatile boolean running = true;
     /**
      * True while the host plays the recorded preview file in the same
@@ -158,10 +166,11 @@ public final class LivePreview implements Runnable {
     private long surfaceLostAt;
 
     private LivePreview(TextureView textureView, ViewGroup fallback, String cfg,
-                        int sampleSize, int sampleIntervalMs) {
+                        int sampleSize, int sampleIntervalMs, boolean showLayer) {
         texture = textureView;
         config = cfg;
         configVersion = 1;
+        this.showLayer = showLayer;
         size = sampleSize;
         intervalMs = sampleIntervalMs;
         ViewGroup actual = null;
@@ -177,7 +186,8 @@ public final class LivePreview implements Runnable {
         view.setClickable(false);
         view.setFocusable(false);
         view.setAdjustViewBounds(false);
-        view.setVisibility(cameraAllowed ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
+        view.setVisibility(showLayer && cameraAllowed
+                ? android.view.View.VISIBLE : android.view.View.INVISIBLE);
         parent.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.bringToFront();
@@ -243,24 +253,20 @@ public final class LivePreview implements Runnable {
     /**
      * Returns an empty string on success, otherwise a short error description.
      *
-     * <p>The quality string is "size,interval": the sample resolution and the
-     * sampling interval in milliseconds.  Both are plain Strings so Chaquopy
-     * never has to pass a primitive through a reflected call.</p>
+     * <p>The quality string is "size,interval,showLayer": the sample
+     * resolution, the sampling interval in milliseconds and whether the
+     * painted layer is shown (1) or only tracked invisibly (0).  All are plain
+     * Strings so Chaquopy never has to pass a primitive through a reflected
+     * call.</p>
      */
     public static synchronized String start(TextureView textureView, ViewGroup container,
                                             String cfg, String quality) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             return "preview must be started on the UI thread";
         }
-        if (current != null && current.running && current.texture == textureView) {
-            return "";
-        }
-        stopLocked();
-        if (textureView == null || container == null) {
-            return "camera texture is not ready";
-        }
         int size = DEFAULT_SIZE;
         int interval = DEFAULT_INTERVAL_MS;
+        boolean showLayer = true;
         try {
             if (quality != null) {
                 String[] parts = quality.split(",");
@@ -270,19 +276,38 @@ public final class LivePreview implements Runnable {
                 if (parts.length > 1) {
                     interval = Integer.parseInt(parts[1].trim());
                 }
-                // A third field from older builds (heavy-landmark cadence) is
-                // intentionally ignored: the single FaceLandmarker path runs
-                // on every processed frame.
+                if (parts.length > 2) {
+                    showLayer = Integer.parseInt(parts[2].trim()) != 0;
+                }
             }
         } catch (Throwable t) {
             Log.w(TAG, "bad preview quality '" + quality + "', using defaults", t);
             size = DEFAULT_SIZE;
             interval = DEFAULT_INTERVAL_MS;
+            showLayer = true;
         }
         size = Math.max(MIN_SIZE, Math.min(MAX_SIZE, size));
         interval = Math.max(MIN_INTERVAL_MS, Math.min(MAX_INTERVAL_MS, interval));
+        if (current != null && current.running && current.texture == textureView) {
+            // Same camera view: update the running preview in place so a
+            // tracking-only session can become visible (or the mask can change)
+            // without restarting the camera or dropping the tracker.
+            final LivePreview preview = current;
+            preview.showLayer = showLayer;
+            if (cfg != null && cfg.length() > 0 && !cfg.equals(preview.config)) {
+                preview.config = cfg;
+                preview.configVersion++;
+            }
+            preview.ui.post(preview.gateRunnable);
+            return "";
+        }
+        stopLocked();
+        if (textureView == null || container == null) {
+            return "camera texture is not ready";
+        }
         try {
-            LivePreview preview = new LivePreview(textureView, container, cfg, size, interval);
+            LivePreview preview = new LivePreview(textureView, container, cfg, size, interval,
+                    showLayer);
             current = preview;
             preview.ui.post(preview);
             return "";
@@ -305,12 +330,7 @@ public final class LivePreview implements Runnable {
         if (!allowed) {
             MaskPose.clear();
         }
-        preview.ui.post(new Runnable() {
-            @Override
-            public void run() {
-                preview.applyGate();
-            }
-        });
+        preview.ui.post(preview.gateRunnable);
     }
 
     /**
@@ -335,12 +355,7 @@ public final class LivePreview implements Runnable {
             // before the pause; the next camera frame publishes a fresh one.
             MaskPose.clear();
         }
-        preview.ui.post(new Runnable() {
-            @Override
-            public void run() {
-                preview.applyGate();
-            }
-        });
+        preview.ui.post(preview.gateRunnable);
     }
 
     /** Debug tracing of MediaPipe face landmarks. */
@@ -374,13 +389,20 @@ public final class LivePreview implements Runnable {
     }
 
     private void applyGate() {
-        if (cameraAllowed && !suspended) {
+        if (showLayer && cameraAllowed && !suspended) {
             view.setVisibility(android.view.View.VISIBLE);
         } else {
             view.setImageBitmap(null);
             view.setVisibility(android.view.View.INVISIBLE);
+        }
+        if (suspended) {
             hud.setVisibility(android.view.View.GONE);
             flash.setAlpha(0f);
+        } else {
+            // HUD/flash are independent overlays: keep them updated while
+            // the mask itself is hidden (tracking-only preview or camera
+            // disabled in settings).
+            updateOverlays();
         }
     }
 
@@ -734,6 +756,29 @@ public final class LivePreview implements Runnable {
     }
 
     private final class Worker implements Runnable {
+        private GestureTracker gestures;
+        private Bitmap gestureBitmap;
+
+        /** Closes the recognizer and frees the frame bitmap it was reading. */
+        private void releaseGestures() {
+            if (gestures != null) {
+                try {
+                    gestures.close();
+                } catch (Throwable ignored) {
+                }
+                gestures = null;
+            }
+            if (gestureBitmap != null) {
+                try {
+                    if (!gestureBitmap.isRecycled()) {
+                        gestureBitmap.recycle();
+                    }
+                } catch (Throwable ignored) {
+                }
+                gestureBitmap = null;
+            }
+        }
+
         @Override
         public void run() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
@@ -741,12 +786,16 @@ public final class LivePreview implements Runnable {
             int[] pixels = new int[size * size];
             long startMs = SystemClock.uptimeMillis();
             int engineVersion = 0;
-            GestureTracker gestures = null;
-            Bitmap gestureBitmap = null;
             long nextGestureAt = 0;
             long gestureRetryAt = 0;
             try {
                 Entry.ensureLoader();
+                // Pin the version before reading the config it belongs to.
+                // setConfig() replaces the string first and bumps the version
+                // afterwards, so an old version can only cause one harmless
+                // extra rebuild while a new version can never stick with an
+                // old config.
+                int initialVersion = configVersion;
                 Config cfg = Config.parse(config);
                 // One detector path: the MediaPipe FaceLandmarker on CPU.
                 // The live preview is only a viewfinder; recording stays
@@ -757,7 +806,7 @@ public final class LivePreview implements Runnable {
                     throw new IllegalStateException(local.lastError);
                 }
                 engine = local;
-                engineVersion = configVersion;
+                engineVersion = initialVersion;
                 while (running) {
                     Frame item;
                     try {
@@ -777,9 +826,10 @@ public final class LivePreview implements Runnable {
                     // and the MediaPipe tracker stay intact.
                     if (configVersion != engineVersion) {
                         int version = configVersion;
+                        String nextText = config;
                         engineVersion = version;
                         try {
-                            Config nextCfg = Config.parse(config);
+                            Config nextCfg = Config.parse(nextText);
                             nextCfg.detector = "mediapipe";
                             // Swap only the mask.  Creating a second
                             // MaskEngine per gesture re-created the
@@ -797,31 +847,27 @@ public final class LivePreview implements Runnable {
                             Diag.log("preview: config failed " + t);
                         }
                     }
-                    if (!cameraAllowed) {
-                        // A disabled camera must not show the mask or leak
-                        // its poses into the shared tracking state.
-                        busy = false;
-                        MaskPose.clear();
-                        TrackSignals.clearGesture();
-                        TrackSignals.clearHand();
-                        TrackSignals.setHudText("");
-                        postShow(null);
-                        continue;
-                    }
+                    // A disabled camera no longer stops sampling: the raw
+                    // camera TextureView is what the user sees, while the
+                    // worker keeps publishing face/gesture tracking.  The
+                    // display gate in applyGate()/showRunnable() keeps the
+                    // processed layer hidden.
                     long nowGesture = SystemClock.uptimeMillis();
                     if (!TrackSignals.gesturesEnabled()) {
-                        if (gestures != null) {
-                            gestures.close();
-                            gestures = null;
-                            gestureBitmap = null;
-                        }
+                        releaseGestures();
                         TrackSignals.clearGesture();
                         TrackSignals.clearHand();
+                    } else if (gestures != null && gestures.isFailed()) {
+                        releaseGestures();
+                        TrackSignals.clearGesture();
+                        TrackSignals.clearHand();
+                        gestureRetryAt = nowGesture + 2000L;
+                        Diag.log("preview: gesture failed, retry in 2s");
                     } else if (gestures == null && nowGesture >= gestureRetryAt) {
                         String modelPath = TrackSignals.gestureModelPath();
                         if (modelPath.length() == 0) {
                             TrackSignals.setGestureError("модель жестов не установлена");
-                            gestureRetryAt = nowGesture + 5000;
+                            gestureRetryAt = nowGesture + 5000L;
                         } else {
                             try {
                                 gestures = new GestureTracker(parent.getContext(), modelPath);
@@ -829,9 +875,10 @@ public final class LivePreview implements Runnable {
                                         Bitmap.Config.ARGB_8888);
                                 Diag.log("preview: gesture recognizer ready");
                             } catch (Throwable t) {
+                                releaseGestures();
                                 TrackSignals.setGestureError(String.valueOf(t));
                                 Diag.log("preview: gesture " + t);
-                                gestureRetryAt = nowGesture + 5000;
+                                gestureRetryAt = nowGesture + 5000L;
                             }
                         }
                     }
@@ -861,15 +908,25 @@ public final class LivePreview implements Runnable {
                                 gestures.detect(gestureBitmap, item.stampMs);
                             } catch (Throwable t) {
                                 Log.w(TAG, "gesture", t);
+                                TrackSignals.setGestureError("gesture " + t);
                                 TrackSignals.clearHand();
                             }
+                            if (gestures.isFailed()) {
+                                releaseGestures();
+                                TrackSignals.clearGesture();
+                                TrackSignals.clearHand();
+                                gestureRetryAt = SystemClock.uptimeMillis() + 2000L;
+                                Diag.log("preview: gesture failed, retry in 2s");
+                            }
                         }
-                        if (LandmarkTrace.enabled()) {
-                            drawTrace(frame);
+                        if (showLayer) {
+                            if (LandmarkTrace.enabled()) {
+                                drawTrace(frame);
+                            }
+                            // Hand points stay visible even on frames where the
+                            // gesture model runs and returns "None".
+                            drawHandDots(frame);
                         }
-                        // Hand points stay visible even on frames where the
-                        // gesture model runs and returns "None".
-                        drawHandDots(frame);
                         // The display post can wait behind other UI work.  Do
                         // not let that stall camera sampling: the worker is
                         // free as soon as the processed bitmap is handed off.
@@ -900,12 +957,7 @@ public final class LivePreview implements Runnable {
             } finally {
                 engine = null;
                 TrackSignals.clearHand();
-                if (gestures != null) {
-                    try {
-                        gestures.close();
-                    } catch (Throwable ignored) {
-                    }
-                }
+                releaseGestures();
                 if (local != null) {
                     try {
                         local.close();

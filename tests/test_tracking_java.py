@@ -89,11 +89,19 @@ def test_live_preview_samples_gestures_after_the_raw_frame_copy():
     assert "TrackSignals.handLandmarks()" in src
     assert "TrackSignals.hudEnabled()" in src
     assert "HAND_EDGES" in src
-    # A disabled camera must not leave stale gestures, hands or HUD text.
-    gate = src[src.index("if (!cameraAllowed)"):src.index("long nowGesture")]
-    assert "TrackSignals.clearGesture();" in gate
-    assert "TrackSignals.clearHand();" in gate
-    assert 'TrackSignals.setHudText("");' in gate
+    # A disabled camera only hides the processed layer; it must not stop
+    # gesture/hand sampling while the recording is running.
+    worker = src[src.index("public void run() {\n            Process.setThreadPriority"):
+                src.index("} catch (Throwable t) {\n                Log.e(TAG, \"init\"")]
+    assert "if (!cameraAllowed)" not in worker
+    assert "if (!TrackSignals.gesturesEnabled())" in worker
+    assert "releaseGestures();" in worker
+    assert "gestures.isFailed()" in worker
+    assert "TrackSignals.clearGesture();" in worker
+    assert "TrackSignals.clearHand();" in worker
+    show = src[src.index("private final Runnable showRunnable"):src.index("private final Runnable gateRunnable")]
+    assert "!showLayer || !cameraAllowed" in show
+    assert "updateOverlays();" in show
 
 
 def test_live_preview_can_hide_while_recorded_file_plays():
@@ -107,11 +115,13 @@ def test_live_preview_can_hide_while_recorded_file_plays():
     # while suspending keeps the live pose for the last frames still in flight.
     assert "if (!suspended) {" in set_suspended
     assert "MaskPose.clear();" in set_suspended
-    assert "preview.applyGate();" in set_suspended
+    assert "preview.ui.post(preview.gateRunnable);" in set_suspended
     gate = src[src.index("private void applyGate()"):
                src.index("public static synchronized void stop()")]
-    assert "cameraAllowed && !suspended" in gate
+    assert "showLayer && cameraAllowed && !suspended" in gate
     assert "view.setVisibility(android.view.View.INVISIBLE);" in gate
+    # HUD/flash stay alive while only the mask layer is hidden.
+    assert "updateOverlays();" in gate
     # The sampler skips ExoPlayer frames and the display runnable cannot repaint.
     run = src[src.index("public void run() {\n        if (!running)"):
               src.index("private static final Paint FILTER_PAINT")]

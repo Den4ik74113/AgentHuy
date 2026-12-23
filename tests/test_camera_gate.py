@@ -493,6 +493,81 @@ def test_camera_hooks_include_video_playback(plugin):
     assert "_set_preview_suspended(False)" in start
 
 
+def test_background_preview_tracks_with_hidden_mask(plugin, monkeypatch):
+    plugin.set_setting("live_preview", False)
+    plugin.set_setting("track_gestures", True)
+    plugin._entry = object()
+    plugin._recording = False
+    plugin._busy = False
+    plugin._String = None
+    calls = []
+
+    class _Invoker:
+        def invoke(self, obj, tv, container, cfg, quality):
+            calls.append((cfg, quality))
+            return ""
+
+    class _PreviewCls:
+        def getMethod(self, *types):
+            return _Invoker()
+
+    class _View:
+        def getTextureView(self):
+            return object()
+
+        def getCameraContainer(self):
+            return object()
+
+    monkeypatch.setattr(fm, "jclass", lambda name: object)
+    monkeypatch.setattr(plugin, "_preview_class", lambda: _PreviewCls())
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: True)
+    monkeypatch.setattr(plugin, "_configure_tracking", lambda **kw: None)
+    monkeypatch.setattr(plugin, "_preview_call", lambda *a: None)
+    monkeypatch.setattr(plugin, "_preview_quality_parts",
+                        lambda: ("test", 192, 50))
+    monkeypatch.setattr(plugin, "_cfg",
+                        lambda extra="", video=False: "cfg;" + extra)
+    monkeypatch.setattr(plugin, "_start_tracking_poller", lambda: None)
+    monkeypatch.setattr(plugin, "_drain_diag", lambda: None)
+
+    plugin._start_live_preview(_View())
+    assert calls == [("cfg;opacity=0", "192,50,0")]
+
+    plugin.set_setting("live_preview", True)
+    calls.clear()
+    plugin._start_live_preview(_View())
+    assert calls == [("cfg;", "192,50,1")]
+
+
+def test_stop_live_preview_keeps_poller_while_recording(plugin, monkeypatch):
+    stopped = []
+    preview_stops = []
+
+    class _Method:
+        def invoke(self, obj):
+            preview_stops.append(True)
+
+    class _PreviewCls:
+        def getMethod(self, name):
+            assert name == "stop"
+            return _Method()
+
+    plugin._preview_cls = _PreviewCls()
+    plugin._recording = True
+    plugin.set_setting("track_gestures", True)
+    monkeypatch.setattr(plugin, "_stop_pause_probe", lambda wait=False: None)
+    monkeypatch.setattr(plugin, "_stop_tracking_poller",
+                        lambda: stopped.append(True))
+    monkeypatch.setattr(plugin, "_drain_diag", lambda: None)
+
+    plugin._stop_live_preview()
+    assert stopped == [] and preview_stops == [True]
+
+    plugin._recording = False
+    plugin._stop_live_preview()
+    assert stopped == [True] and preview_stops == [True, True]
+
+
 def test_prepare_video_has_no_live_overlay_skip_branch():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "facemask.py").read_text(

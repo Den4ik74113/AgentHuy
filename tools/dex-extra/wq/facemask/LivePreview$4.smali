@@ -7,8 +7,8 @@
 
 
 # annotations
-.annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lwq/facemask/LivePreview;->setCameraAllowed(Z)V
+.annotation system Ldalvik/annotation/EnclosingClass;
+    value = Lwq/facemask/LivePreview;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -18,15 +18,15 @@
 
 
 # instance fields
-.field private final synthetic val$preview:Lwq/facemask/LivePreview;
+.field final synthetic this$0:Lwq/facemask/LivePreview;
 
 
 # direct methods
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 307
-    iput-object p1, p0, Lwq/facemask/LivePreview$4;->val$preview:Lwq/facemask/LivePreview;
+    .line 134
+    iput-object p1, p0, Lwq/facemask/LivePreview$4;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -38,12 +38,12 @@
 .method public run()V
     .registers 2
 
-    .line 310
-    iget-object v0, p0, Lwq/facemask/LivePreview$4;->val$preview:Lwq/facemask/LivePreview;
+    .line 137
+    iget-object v0, p0, Lwq/facemask/LivePreview$4;->this$0:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->applyGate()V
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$29(Lwq/facemask/LivePreview;)V
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;)V
 
-    .line 311
+    .line 138
     return-void
 .end method

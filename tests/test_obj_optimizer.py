@@ -94,3 +94,36 @@ def test_quantization_short_numbers():
     obj = "v 0.123456789 1.000000001 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
     new, _ = fm.obj_optimize(obj)
     assert "v 0.12346 1 0" in new
+
+
+def test_anchors_preserved_and_ignored_by_faces():
+    obj = (
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
+        "v 9 9 9\n"                                   # обычная неиспользуемая — вон
+        "v -1 -1 -1 # anchor\nv 1 1 1 # anchor\n"
+        "f 1 2 3\n"
+    )
+    new, st = fm.obj_optimize(obj)
+    assert st["anchors"] == 2
+    assert st["v_in"] == 6 and st["v_out"] == 5       # 3 геом. + 2 якоря
+    assert "9 9 9" not in new
+    anchors = [ln for ln in new.splitlines() if ln.endswith("# anchor")]
+    assert anchors == ["v -1 -1 -1 # anchor", "v 1 1 1 # anchor"]
+    assert "f 1 2 3" in new
+    # Повторная оптимизация идемпотентна и не теряет якоря.
+    again, st2 = fm.obj_optimize(new)
+    assert st2["anchors"] == 2 and st2["v_out"] == 5
+    assert again.count("# anchor") == 2 and "f 1 2 3" in again
+
+
+def test_negative_indices_count_anchors():
+    # Всего 5 v-строк; -5..-3 указывают на первые три геометрические вершины.
+    obj = (
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
+        "v -1 -1 -1 # anchor\nv 1 1 1 # anchor\n"
+        "f -5 -4 -3\n"
+    )
+    new, st = fm.obj_optimize(obj)
+    assert st["tris_out"] == 1 and "f 1 2 3" in new
+    assert new.count("# anchor") == 2
+    assert st["anchors"] == 2

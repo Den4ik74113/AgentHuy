@@ -74,7 +74,7 @@
     .line 118
     monitor-exit v0
     :try_end_1a
-    .catchall {:try_start_7 .. :try_end_1a} :catchall_54
+    .catchall {:try_start_7 .. :try_end_1a} :catchall_5c
 
     .line 123
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
@@ -84,7 +84,7 @@
 
     move-result v0
 
-    if-eqz v0, :cond_53
+    if-eqz v0, :cond_5b
 
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
@@ -95,7 +95,7 @@
 
     if-eqz v0, :cond_2b
 
-    goto :goto_53
+    goto :goto_5b
 
     .line 126
     :cond_2b
@@ -105,29 +105,38 @@
     invoke-static {v0}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;)V
 
     .line 127
-    # getter for: Lwq/facemask/LivePreview;->cameraAllowed:Z
-    invoke-static {}, Lwq/facemask/LivePreview;->access$9()Z
+    iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
+
+    # getter for: Lwq/facemask/LivePreview;->showLayer:Z
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$9(Lwq/facemask/LivePreview;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_49
+    if-eqz v0, :cond_51
 
-    if-eqz v1, :cond_49
+    # getter for: Lwq/facemask/LivePreview;->cameraAllowed:Z
+    invoke-static {}, Lwq/facemask/LivePreview;->access$10()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_51
+
+    if-eqz v1, :cond_51
 
     invoke-virtual {v1}, Landroid/graphics/Bitmap;->isRecycled()Z
 
     move-result v0
 
-    if-eqz v0, :cond_3f
+    if-eqz v0, :cond_47
 
-    goto :goto_49
+    goto :goto_51
 
     .line 131
-    :cond_3f
+    :cond_47
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$10(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
 
     move-result-object v0
 
@@ -137,12 +146,12 @@
     return-void
 
     .line 128
-    :cond_49
-    :goto_49
+    :cond_51
+    :goto_51
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$10(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$11(Lwq/facemask/LivePreview;)Landroid/widget/ImageView;
 
     move-result-object v0
 
@@ -152,18 +161,18 @@
     return-void
 
     .line 124
-    :cond_53
-    :goto_53
+    :cond_5b
+    :goto_5b
     return-void
 
     .line 118
-    :catchall_54
+    :catchall_5c
     move-exception v1
 
-    :try_start_55
+    :try_start_5d
     monitor-exit v0
-    :try_end_56
-    .catchall {:try_start_55 .. :try_end_56} :catchall_54
+    :try_end_5e
+    .catchall {:try_start_5d .. :try_end_5e} :catchall_5c
 
     throw v1
 .end method

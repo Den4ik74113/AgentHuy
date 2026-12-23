@@ -38,13 +38,13 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# Maintenance rebuild of 1.13.1 / dex 2.21.  The release bump was applied in
+# Maintenance rebuild of 1.14.0 / dex 2.22.  The release bump was applied by
 # the previous rebuild; keep these equal for a maintenance rebuild after the
-# mask timeline and hot-swap changes.
-OLD_VERSION = "1.13.1"
-NEW_VERSION = "1.13.1"
-OLD_DEX_VERSION = "2.21"
-NEW_DEX_VERSION = "2.21"
+# helper smali changes.
+OLD_VERSION = "1.14.0"
+NEW_VERSION = "1.14.0"
+OLD_DEX_VERSION = "2.22"
+NEW_DEX_VERSION = "2.22"
 
 
 def fail(msg):
@@ -607,7 +607,8 @@ def main():
     # dead versions of the old hybrid backend and capture overlay alive.
     for pattern in ("AsyncBackend*.smali", "LivePreview$Detach.smali",
                     "LivePreview$Worker$2.smali", "LivePreview$Show.smali",
-                    "MpFastBackend*.smali", "EncoderMaskOverlay$Capture.smali"):
+                    "LivePreview$5.smali", "MpFastBackend*.smali",
+                    "EncoderMaskOverlay$Capture.smali"):
         for stale in (smali_dir / "wq" / "facemask").glob(pattern):
             stale.unlink()
 

@@ -202,7 +202,7 @@ def test_mask_gate_is_installed_in_the_rebuild():
 def test_mask_switch_keeps_the_mediapipe_session_alive():
     src = preview_source()
     config_block = src[src.index("if (configVersion != engineVersion)"):
-                       src.index("if (!cameraAllowed)")]
+                       src.index("long nowGesture = SystemClock.uptimeMillis();")]
     # Switching a mask must not create a second FaceLandmarker.  The old
     # replacement engine closed the backend and starved the gesture sampler
     # after a few scenario switches.
