@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 120
+    .line 126
     iput-object p1, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,7 +38,7 @@
 .method public run()V
     .registers 6
 
-    .line 124
+    .line 130
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->showLock:Ljava/lang/Object;
@@ -48,7 +48,7 @@
 
     monitor-enter v0
 
-    .line 125
+    .line 131
     :try_start_7
     iget-object v1, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
@@ -57,26 +57,26 @@
 
     move-result-object v1
 
-    .line 126
+    .line 132
     iget-object v2, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v3, 0x0
 
     invoke-static {v2, v3}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
 
-    .line 127
+    .line 133
     iget-object v2, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v4, 0x0
 
     invoke-static {v2, v4}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;Z)V
 
-    .line 124
+    .line 130
     monitor-exit v0
     :try_end_1a
-    .catchall {:try_start_7 .. :try_end_1a} :catchall_5c
+    .catchall {:try_start_7 .. :try_end_1a} :catchall_66
 
-    .line 129
+    .line 135
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
@@ -84,7 +84,7 @@
 
     move-result v0
 
-    if-eqz v0, :cond_5b
+    if-eqz v0, :cond_65
 
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
@@ -95,16 +95,16 @@
 
     if-eqz v0, :cond_2b
 
-    goto :goto_5b
+    goto :goto_65
 
-    .line 132
+    .line 138
     :cond_2b
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->updateOverlays()V
     invoke-static {v0}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;)V
 
-    .line 133
+    .line 139
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->showLayer:Z
@@ -112,16 +112,16 @@
 
     move-result v0
 
-    if-eqz v0, :cond_51
+    if-eqz v0, :cond_56
 
     # getter for: Lwq/facemask/LivePreview;->cameraAllowed:Z
     invoke-static {}, Lwq/facemask/LivePreview;->access$10()Z
 
     move-result v0
 
-    if-eqz v0, :cond_51
+    if-eqz v0, :cond_56
 
-    if-eqz v1, :cond_51
+    if-eqz v1, :cond_56
 
     invoke-virtual {v1}, Landroid/graphics/Bitmap;->isRecycled()Z
 
@@ -129,9 +129,9 @@
 
     if-eqz v0, :cond_47
 
-    goto :goto_51
+    goto :goto_56
 
-    .line 137
+    .line 144
     :cond_47
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
@@ -142,12 +142,17 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 138
+    .line 145
+    iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
+
+    invoke-static {v0, v1}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+
+    .line 146
     return-void
 
-    .line 134
-    :cond_51
-    :goto_51
+    .line 140
+    :cond_56
+    :goto_56
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->view:Landroid/widget/ImageView;
@@ -157,22 +162,27 @@
 
     invoke-virtual {v0, v3}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 135
+    .line 141
+    iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
+
+    invoke-static {v0, v3}, Lwq/facemask/LivePreview;->access$12(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
+
+    .line 142
+    return-void
+
+    .line 136
+    :cond_65
+    :goto_65
     return-void
 
     .line 130
-    :cond_5b
-    :goto_5b
-    return-void
-
-    .line 124
-    :catchall_5c
+    :catchall_66
     move-exception v1
 
-    :try_start_5d
+    :try_start_67
     monitor-exit v0
-    :try_end_5e
-    .catchall {:try_start_5d .. :try_end_5e} :catchall_5c
+    :try_end_68
+    .catchall {:try_start_67 .. :try_end_68} :catchall_66
 
     throw v1
 .end method

@@ -568,6 +568,259 @@ def test_stop_live_preview_keeps_poller_while_recording(plugin, monkeypatch):
     assert stopped == [True] and preview_stops == [True, True]
 
 
+def test_camera_menu_hook_and_mask_entries_are_wired(plugin):
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "facemask.py").read_text(
+        encoding="utf-8")
+    misc = src[src.index("def _hook_misc(self):"):src.index("def _remember_camera(")]
+    assert 'Class.forName("org.telegram.ui.Components.ChatActivityEnterView")' in misc
+    assert 'str(m.getName()) == "onAudioLongClick"' in misc
+    assert "_AudioLongClickHook(self)" in misc
+    menu = src[src.index("def _on_audio_long_click(self, param):"):
+               src.index("def _mark_recording_camera(self, allowed):")]
+    assert "ItemOptions.makeOptions(fragment, button)" in menu
+    assert '"Фронталка с маской"' in menu
+    assert '"Основная с маской"' in menu
+    # The stock method is skipped only after our menu is shown, otherwise a
+    # missing extera API leaves the user with the stock camera choice.
+    assert menu.index("options.show()") < menu.index("param.setResult(None)")
+    assert 'self._resource_id(view, "drawable", "msg_openprofile")' in menu
+    assert 'self._resource_id(view, "drawable", "msg_rear_camera")' in menu
+
+
+def test_mask_force_cam_allows_only_the_chosen_camera(plugin, monkeypatch):
+    plugin.set_setting("use_front", False)
+    plugin.set_setting("use_back", False)
+    plugin._mask_force_cam = True
+    assert plugin._camera_allowed(True) is True
+    assert plugin._camera_allowed(False) is False
+
+    # The forced mask mode belongs to the camera chosen in the menu.  A
+    # camera switch away from it drops the override and restores the normal
+    # use_front/use_back gate.
+    gates = []
+    plugin._recording = True
+    plugin._camera_blocked = False
+    plugin._front = True
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: True)
+    monkeypatch.setattr(plugin, "_set_preview_camera",
+                        lambda allowed: gates.append(allowed))
+    plugin._on_camera_switch(object(), front=True)
+    assert plugin._mask_force_cam is True
+    assert gates == [True]
+
+    plugin._front = False
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: False)
+    plugin._on_camera_switch(object(), front=False)
+    assert plugin._mask_force_cam is None
+    assert gates == [True, False]
+    assert plugin._camera_blocked is True
+
+
+def test_mask_force_cam_clears_when_recording_ends(plugin, monkeypatch):
+    stopped = []
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+    monkeypatch.setattr(plugin, "_configure_tracking", lambda **kw: None)
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: stopped.append(wait))
+    monkeypatch.setattr(plugin, "_finish_mask_timeline", lambda: None)
+    monkeypatch.setattr(plugin, "_drain_diag", lambda: None)
+
+    plugin._mask_force_cam = True
+    fm._CamStopHook(plugin).before_hooked_method(object())
+    assert plugin._mask_force_cam is None
+
+    plugin._mask_force_cam = False
+    plugin._on_encoder_destroy()
+    assert plugin._mask_force_cam is None
+
+
+def test_open_camera_from_menu_sets_and_clears_the_override(plugin, monkeypatch):
+    calls = []
+    ok = True
+
+    def fake_open(view, front):
+        calls.append((view, front))
+        if not ok:
+            raise RuntimeError("boom")
+        return True
+
+    monkeypatch.setattr(plugin, "_invoke_open_camera", fake_open)
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+
+    assert plugin._open_camera_from_menu("view", True, True) is True
+    assert plugin._mask_force_cam is True
+    assert calls == [("view", True)]
+
+    # A normal menu entry must drop a previous forced camera choice.
+    assert plugin._open_camera_from_menu("view", False, False) is True
+    assert plugin._mask_force_cam is None
+    assert calls[-1] == ("view", False)
+
+    plugin._mask_force_cam = True
+    ok = False
+    assert plugin._open_camera_from_menu("view", False, True) is False
+    assert plugin._mask_force_cam is None
+
+
+def test_audio_long_click_shows_four_entries_and_falls_back(plugin, monkeypatch):
+    events = []
+    clicked = []
+
+    class _FakeField:
+        def __init__(self):
+            self.value = None
+
+        def set(self, obj, value):
+            self.value = value
+
+    field = _FakeField()
+    state = {
+        "parentActivity": object(),
+        "parentFragment": object(),
+        "audioVideoSendButton": object(),
+    }
+
+    class _Options:
+        def add(self, icon, text, runnable):
+            events.append(("add", icon, text))
+            clicked.append(runnable)
+            return self
+
+        def setMinWidth(self, value):
+            events.append(("minWidth", value))
+            return self
+
+        def setDimAlpha(self, value):
+            events.append(("dimAlpha", value))
+            return self
+
+        def forceTop(self, value):
+            events.append(("forceTop", value))
+            return self
+
+        def setDismissOnMoveOutside(self, value):
+            events.append(("dismissOutside", value))
+            return self
+
+        def setOnDismiss(self, runnable):
+            events.append(("onDismiss", runnable))
+            return self
+
+        def show(self):
+            events.append(("show", None))
+            return self
+
+    class _ItemOptions:
+        @staticmethod
+        def makeOptions(fragment, button):
+            events.append(("makeOptions", fragment, button))
+            return _Options()
+
+    class _View:
+        def getResources(self):
+            class _Metrics:
+                density = 3.0
+
+            class _Res:
+                def getDisplayMetrics(self):
+                    return _Metrics()
+
+            return _Res()
+
+    fake_param = type("_Param", (), {})()
+    fake_param.thisObject = _View()
+    fake_param.result = "not-called"
+
+    def _set_result(value):
+        events.append(("setResult", value))
+        fake_param.result = value
+
+    fake_param.setResult = _set_result
+
+    monkeypatch.setattr(plugin, "_get_field_value",
+                        lambda obj, name: state.get(name))
+    monkeypatch.setattr(plugin, "_find_field", lambda obj, name: field)
+    monkeypatch.setattr(plugin, "_resource_id", lambda view, kind, name: 7)
+    monkeypatch.setattr(plugin, "_resource_string",
+                        lambda view, name, default: default)
+    monkeypatch.setattr(plugin, "_open_camera_from_menu",
+                        lambda view, front, with_mask: clicked_calls.append(
+                            (front, with_mask)) or True)
+    clicked_calls = []
+    monkeypatch.setattr(fm, "jclass", lambda name: _ItemOptions)
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+
+    plugin._on_audio_long_click(fake_param)
+
+    texts = [e[2] for e in events if e[0] == "add"]
+    assert len(texts) == 4
+    assert texts[2:] == ["Фронталка с маской", "Основная с маской"]
+    assert ("minWidth", 588) in events
+    assert fake_param.result is None
+    assert field.value is not None
+    assert events.index(("show", None)) < events.index(("setResult", None))
+    # Clicking a "with mask" entry opens the matching camera with the mask
+    # forced; the ordinary entries open it without an override.
+    for runnable in clicked:
+        runnable.run()
+    assert clicked_calls == [(True, False), (False, False), (True, True), (False, True)]
+
+
+def test_mask_only_scenario_actions_skip_the_ui_thread(plugin, monkeypatch):
+    dispatched = []
+    ui_calls = []
+
+    class _Stop:
+        def __init__(self):
+            self.waited = False
+
+        def is_set(self):
+            return self.waited
+
+        def wait(self, timeout):
+            self.waited = True
+            return True
+
+    class _Engine:
+        def __init__(self, actions):
+            self.actions = actions
+
+        def update(self, now, face, gesture, score):
+            return [({"name": "test"}, self.actions)]
+
+    monkeypatch.setattr(plugin, "_track_call", lambda *a, **kw: None)
+    monkeypatch.setattr(plugin, "_update_track_hud", lambda data: None)
+    monkeypatch.setattr(plugin, "_dispatch_actions",
+                        lambda actions: dispatched.append(actions))
+    monkeypatch.setattr(fm, "run_on_ui_thread",
+                        lambda fn: ui_calls.append(fn))
+
+    plugin._entry = object()
+    plugin._track_test = False
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._track_poll_stop = _Stop()
+    monkeypatch.setattr(plugin, "_scenario_engine",
+                        lambda: _Engine([{"type": "mask", "value": "next"}]))
+    plugin._track_poll_loop()
+    assert dispatched == [[{"type": "mask", "value": "next"}]]
+    assert ui_calls == []
+
+    # Mixed actions still need the UI thread (record/sound hooks).
+    dispatched.clear()
+    ui_calls.clear()
+    plugin._track_poll_stop = _Stop()
+    mixed = [{"type": "mask", "value": "next"},
+             {"type": "effect", "value": "flash"}]
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: _Engine(mixed))
+    monkeypatch.setattr(fm, "run_on_ui_thread",
+                        lambda fn: (ui_calls.append(fn), fn()))
+    plugin._track_poll_loop()
+    assert len(ui_calls) == 1
+    assert dispatched == [mixed]
+
+
 def test_prepare_video_has_no_live_overlay_skip_branch():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "facemask.py").read_text(

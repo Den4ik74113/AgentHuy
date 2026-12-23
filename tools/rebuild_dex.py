@@ -38,12 +38,13 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.1 / dex 2.23: gesture recognition moved to its own worker and the
-# gesture TTL tolerates a missed frame without resetting scenario holds.
-OLD_VERSION = "1.14.0"
-NEW_VERSION = "1.14.1"
-OLD_DEX_VERSION = "2.22"
-NEW_DEX_VERSION = "2.23"
+# 1.14.2 / dex 2.24: live mask swaps apply before sampling and retry on
+# rejection, mask switches run off the UI thread, the camera menu can force
+# the mask on the chosen camera, and post-processing retries failed swaps.
+OLD_VERSION = "1.14.1"
+NEW_VERSION = "1.14.2"
+OLD_DEX_VERSION = "2.23"
+NEW_DEX_VERSION = "2.24"
 
 
 def fail(msg):
@@ -575,6 +576,10 @@ def java(tools, main, args):
     jars = sorted(str(p) for p in Path(tools).glob("*.jar"))
     if not jars:
         fail("no smali jars in %s" % tools)
+    # baksmali and smali bundle different dexlib2 copies and shadow each
+    # other on one classpath, so put the requested tool's jar first.
+    want = main.split(".")[2].lower()
+    jars.sort(key=lambda p: not Path(p).name.lower().startswith(want))
     cp = os.pathsep.join(jars)
     subprocess.run(["java", "-cp", cp, main] + args, check=True)
 

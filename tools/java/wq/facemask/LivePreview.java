@@ -56,7 +56,7 @@ public final class LivePreview implements Runnable {
      */
     private static final long SURFACE_GRACE_MS = 6000;
 
-    private static LivePreview current;
+    private static volatile LivePreview current;
     /**
      * The camera currently shown by Telegram may be disabled in the plugin
      * settings.  The helper keeps sampling the camera but must not paint a
@@ -74,6 +74,10 @@ public final class LivePreview implements Runnable {
     /** Live mask config; can be replaced while the camera keeps running. */
     private volatile String config;
     private volatile int configVersion;
+    /** Serializes config/configVersion updates and the worker's snapshots. */
+    private final Object configLock = new Object();
+    /** True while the newest config was rejected by the engine (guarded by configLock). */
+    private boolean configFailed;
     private final int size;
     private final int intervalMs;
     private final Thread worker;
@@ -93,6 +97,8 @@ public final class LivePreview implements Runnable {
      */
     private final Object showLock = new Object();
     private Bitmap pendingFrame;
+    /** Bitmap currently set on the ImageView; UI thread only. */
+    private Bitmap displayedFrame;
     private boolean showPosted;
 
     private final android.view.View.OnLayoutChangeListener layoutListener =
@@ -132,9 +138,11 @@ public final class LivePreview implements Runnable {
             updateOverlays();
             if (!showLayer || !cameraAllowed || frame == null || frame.isRecycled()) {
                 view.setImageBitmap(null);
+                displayedFrame = null;
                 return;
             }
             view.setImageBitmap(frame);
+            displayedFrame = frame;
         }
     };
     private final Runnable gateRunnable = new Runnable() {
@@ -304,9 +312,8 @@ public final class LivePreview implements Runnable {
             // without restarting the camera or dropping the tracker.
             final LivePreview preview = current;
             preview.showLayer = showLayer;
-            if (cfg != null && cfg.length() > 0 && !cfg.equals(preview.config)) {
-                preview.config = cfg;
-                preview.configVersion++;
+            if (cfg != null && cfg.length() > 0) {
+                preview.updateConfig(cfg);
             }
             preview.ui.post(preview.gateRunnable);
             return "";
@@ -382,20 +389,46 @@ public final class LivePreview implements Runnable {
      * overlay view, the face tracker and the MediaPipe session stay alive, so
      * the mask changes on the next frame without starving gesture sampling.</p>
      */
-    public static void setConfig(String cfg) {
+    public static synchronized boolean setConfig(String cfg) {
         if (cfg == null || cfg.length() == 0) {
-            return;
+            return false;
         }
         LivePreview preview = current;
         if (preview == null || !preview.running) {
-            return;
+            return false;
         }
-        if (cfg.equals(preview.config)) {
-            return;
+        if (preview.updateConfig(cfg)) {
+            Diag.log("preview: config updated");
         }
-        preview.config = cfg;
-        preview.configVersion++;
-        Diag.log("preview: config updated");
+        return true;
+    }
+
+    /**
+     * Stores a new config and bumps its version as one atomic update.  An
+     * equal config is only re-queued when the previous swap failed, so an
+     * explicit setConfig can retry it without restarting the camera.
+     */
+    private boolean updateConfig(String cfg) {
+        if (cfg == null || cfg.length() == 0) {
+            return false;
+        }
+        synchronized (configLock) {
+            if (cfg.equals(config) && !configFailed) {
+                return false;
+            }
+            config = cfg;
+            configVersion++;
+            configFailed = false;
+        }
+        wakeWorker();
+        return true;
+    }
+
+    /** Interrupts the worker's 200 ms queue wait so a config applies promptly. */
+    private void wakeWorker() {
+        if (worker != null) {
+            worker.interrupt();
+        }
     }
 
     private void applyGate() {
@@ -460,6 +493,7 @@ public final class LivePreview implements Runnable {
         detached = true;
         parent.removeOnLayoutChangeListener(layoutListener);
         view.setImageBitmap(null);
+        displayedFrame = null;
         parent.removeView(view);
         parent.removeView(hud);
         parent.removeView(flash);
@@ -514,6 +548,29 @@ public final class LivePreview implements Runnable {
             showPosted = true;
         }
         ui.post(showRunnable);
+    }
+
+    /**
+     * Picks a sample buffer that is neither on screen nor waiting in a show
+     * post.  Writing into a bitmap still owned by the UI tore the visible
+     * frame; skipping one tick is cheaper than a third buffer.  UI thread only.
+     */
+    private Bitmap acquireBuffer() {
+        for (int i = 0; i < buffers.length; i++) {
+            int idx = (bufferIndex + i) % buffers.length;
+            Bitmap candidate = buffers[idx];
+            if (candidate == null || candidate.isRecycled() || candidate == displayedFrame) {
+                continue;
+            }
+            synchronized (showLock) {
+                if (candidate == pendingFrame) {
+                    continue;
+                }
+            }
+            bufferIndex = (idx + 1) % buffers.length;
+            return candidate;
+        }
+        return null;
     }
 
     /**
@@ -593,8 +650,10 @@ public final class LivePreview implements Runnable {
             Diag.log(line);
         }
         if (!busy && engine != null) {
-            Bitmap target = buffers[bufferIndex];
-            bufferIndex ^= 1;
+            Bitmap target = acquireBuffer();
+            // Both sample buffers may still be on screen / waiting for the
+            // UI; sampling over them would tear the visible mask.
+            if (target != null) {
             boolean ok = false;
             // The camera preview surface runs one or two frames behind the
             // encoder.  The pose must be stamped with the time the captured
@@ -644,6 +703,7 @@ public final class LivePreview implements Runnable {
                 if (queue.offer(new Frame(target, frameMs, nowMs))) {
                     busy = true;
                 }
+            }
             }
         }
         ui.postDelayed(this, intervalMs);
@@ -807,17 +867,22 @@ public final class LivePreview implements Runnable {
             MaskEngine local = null;
             int[] pixels = new int[size * size];
             long startMs = SystemClock.uptimeMillis();
-            int engineVersion = 0;
+            int engineVersion;
             long nextGestureAt = 0;
+            long configRetryAt = 0;
+            int failedConfigVersion = -1;
             try {
                 Entry.ensureLoader();
-                // Pin the version before reading the config it belongs to.
-                // setConfig() replaces the string first and bumps the version
-                // afterwards, so an old version can only cause one harmless
-                // extra rebuild while a new version can never stick with an
-                // old config.
-                int initialVersion = configVersion;
-                Config cfg = Config.parse(config);
+                // Snapshot config + version atomically: otherwise the engine
+                // could be stamped with the new version while parsing old text
+                // and the newer config would never be applied.
+                int initialVersion;
+                String initialConfig;
+                synchronized (configLock) {
+                    initialVersion = configVersion;
+                    initialConfig = config;
+                }
+                Config cfg = Config.parse(initialConfig);
                 // One detector path: the MediaPipe FaceLandmarker on CPU.
                 // The live preview is only a viewfinder; recording stays
                 // unmasked and post-processing uses the same settings.
@@ -829,44 +894,77 @@ public final class LivePreview implements Runnable {
                 engine = local;
                 engineVersion = initialVersion;
                 while (running) {
+                    // A scenario (or the settings) may replace the mask while
+                    // the camera keeps running.  Swap only the mask inside the
+                    // current engine, so the camera surface, the pose history
+                    // and the MediaPipe tracker stay intact.
+                    int wantedVersion;
+                    String wantedConfig;
+                    synchronized (configLock) {
+                        wantedVersion = configVersion;
+                        wantedConfig = config;
+                    }
+                    if (wantedVersion != engineVersion) {
+                        long nowConfig = SystemClock.uptimeMillis();
+                        if (wantedVersion != failedConfigVersion
+                                || nowConfig >= configRetryAt) {
+                            boolean applied = false;
+                            String failure = "";
+                            try {
+                                Config nextCfg = Config.parse(wantedConfig);
+                                nextCfg.detector = "mediapipe";
+                                // Swap only the mask.  Creating a second
+                                // MaskEngine per gesture re-created the
+                                // FaceLandmarker and starved the gesture sampler
+                                // after a few switches; the tracker and the
+                                // MediaPipe session now stay alive.
+                                applied = local.applyConfig(nextCfg);
+                                if (!applied) {
+                                    failure = local.lastError == null ? "" : local.lastError;
+                                }
+                            } catch (Throwable t) {
+                                Log.e(TAG, "config", t);
+                                failure = String.valueOf(t);
+                            }
+                            if (applied) {
+                                engineVersion = wantedVersion;
+                                failedConfigVersion = -1;
+                                synchronized (configLock) {
+                                    if (configVersion == wantedVersion) {
+                                        configFailed = false;
+                                    }
+                                }
+                                Diag.log("preview: mask config applied");
+                            } else {
+                                // Keep the old version on failure so the next
+                                // iteration retries instead of treating the
+                                // rejected config as active.
+                                failedConfigVersion = wantedVersion;
+                                configRetryAt = nowConfig + 1000L;
+                                synchronized (configLock) {
+                                    if (configVersion == wantedVersion) {
+                                        configFailed = true;
+                                    }
+                                }
+                                Diag.log("preview: config rejected " + failure);
+                            }
+                        }
+                    }
                     Frame item;
                     try {
                         item = queue.poll(200, TimeUnit.MILLISECONDS);
                     } catch (InterruptedException e) {
-                        break;
+                        // setConfig() interrupts the wait to apply promptly.
+                        if (!running) {
+                            break;
+                        }
+                        continue;
                     }
                     if (item == null) {
                         continue;
                     }
                     if (!running) {
                         break;
-                    }
-                    // A scenario (or the settings) may replace the mask while
-                    // the camera keeps running.  Swap only the mask inside the
-                    // current engine, so the camera surface, the pose history
-                    // and the MediaPipe tracker stay intact.
-                    if (configVersion != engineVersion) {
-                        int version = configVersion;
-                        String nextText = config;
-                        engineVersion = version;
-                        try {
-                            Config nextCfg = Config.parse(nextText);
-                            nextCfg.detector = "mediapipe";
-                            // Swap only the mask.  Creating a second
-                            // MaskEngine per gesture re-created the
-                            // FaceLandmarker and starved the gesture sampler
-                            // after a few switches; the tracker and the
-                            // MediaPipe session now stay alive.
-                            if (local.applyConfig(nextCfg)) {
-                                Diag.log("preview: mask config applied");
-                            } else {
-                                Diag.log("preview: config rejected "
-                                        + (local.lastError == null ? "" : local.lastError));
-                            }
-                        } catch (Throwable t) {
-                            Log.e(TAG, "config", t);
-                            Diag.log("preview: config failed " + t);
-                        }
                     }
                     // A disabled camera no longer stops sampling: the raw
                     // camera TextureView is what the user sees, while the
@@ -906,8 +1004,10 @@ public final class LivePreview implements Runnable {
                         // The display post can wait behind other UI work.  Do
                         // not let that stall camera sampling: the worker is
                         // free as soon as the processed bitmap is handed off.
-                        busy = false;
+                        // Publish the frame before clearing busy so the next
+                        // sample cannot pick a buffer still waiting for UI.
                         postShow(frame);
+                        busy = false;
                         processed++;
                         long now = SystemClock.uptimeMillis();
                         if (now - lastStatsMs >= 2000) {
@@ -919,10 +1019,10 @@ public final class LivePreview implements Runnable {
                             Diag.log(line);
                         }
                     } catch (Throwable t) {
-                        busy = false;
                         Log.e(TAG, "process", t);
                         Diag.log("preview: process " + t);
                         postShow(null);
+                        busy = false;
                     }
                 }
             } catch (Throwable t) {

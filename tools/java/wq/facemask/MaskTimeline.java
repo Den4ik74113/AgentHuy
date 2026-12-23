@@ -22,6 +22,9 @@ public final class MaskTimeline {
 
     /** Current entry; the pipeline starts with entry zero already applied. */
     private static int index;
+    /** Throttles retries and diagnostics when the next config is rejected. */
+    private static boolean retryPending;
+    private static long lastFailAt;
 
     private MaskTimeline() {
     }
@@ -32,6 +35,8 @@ public final class MaskTimeline {
         configs = new String[0];
         count = 0;
         index = 0;
+        retryPending = false;
+        lastFailAt = 0L;
         if (spec == null || spec.trim().length() == 0) {
             return;
         }
@@ -97,15 +102,29 @@ public final class MaskTimeline {
         if (next == current) {
             return;
         }
-        index = next;
+        long now = System.nanoTime();
+        if (retryPending && now - lastFailAt < 1000000000L) {
+            return;
+        }
+        boolean applied = false;
+        Throwable error = null;
         try {
             Config cfg = Config.parse(configs[next]);
-            if (cfg == null || !engine.applyConfig(cfg)) {
-                Diag.log("mask timeline: apply failed at " + at[next]);
-            }
+            applied = cfg != null && engine.applyConfig(cfg);
         } catch (Throwable t) {
-            Diag.log("mask timeline: " + t);
+            error = t;
         }
+        if (applied) {
+            index = next;
+            retryPending = false;
+            return;
+        }
+        // Keep the previous entry active so the next frame retries the same
+        // switch instead of treating it as applied and freezing the old mask.
+        retryPending = true;
+        lastFailAt = now;
+        Diag.log(error != null ? "mask timeline: " + error
+                : "mask timeline: apply failed at " + at[next]);
     }
 
     /** Drops the timeline after a video run. */
@@ -114,5 +133,7 @@ public final class MaskTimeline {
         configs = new String[0];
         count = 0;
         index = 0;
+        retryPending = false;
+        lastFailAt = 0L;
     }
 }

@@ -74,8 +74,15 @@ def test_gesture_tracker_uses_the_image_mode_api():
 
 def test_live_preview_samples_gestures_on_a_dedicated_worker():
     src = _read(JAVA / "LivePreview.java")
-    assert "public static void setConfig(String cfg)" in src
+    assert "public static synchronized boolean setConfig(String cfg)" in src
     assert "configVersion" in src
+    assert "private final Object configLock = new Object();" in src
+    assert "private void wakeWorker()" in src
+    assert "worker.interrupt();" in src
+    assert "private Bitmap acquireBuffer()" in src
+    assert "private Bitmap displayedFrame;" in src
+    assert "private volatile boolean busy;" in src
+    assert "postShow(frame);\n                        busy = false;" in src
     assert "new GestureTracker(parent.getContext(), modelPath)" in src
     assert "TrackSignals.setGestureError" in src
     # The raw frame must be offered to the gesture worker before the mask

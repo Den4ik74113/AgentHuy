@@ -226,6 +226,53 @@ def test_scenario_mask_action_switches_and_hot_reloads(plugin):
     assert plugin.get_setting("mask_idx") == 0
 
 
+def test_scenario_mask_reuses_one_cfg_for_preview_and_timeline(plugin, monkeypatch):
+    plugin.set_setting("mask_idx", 0)
+    cfg = plugin._cfg(video=True)
+    cfg_calls = []
+    previews = []
+    timelines = []
+
+    def fake_cfg(*args, **kwargs):
+        cfg_calls.append(kwargs)
+        return cfg
+
+    monkeypatch.setattr(plugin, "_cfg", fake_cfg)
+    monkeypatch.setattr(plugin, "_call_preview_config",
+                        lambda value: previews.append(value))
+    monkeypatch.setattr(plugin, "_remember_mask_timeline",
+                        lambda value=None: timelines.append(value))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+
+    plugin._scenario_mask("next")
+
+    assert len(cfg_calls) == 1
+    assert previews == [cfg]
+    assert timelines == [cfg]
+
+
+def test_preview_config_logs_rejected_config(plugin, monkeypatch):
+    logs = []
+    monkeypatch.setattr(plugin, "_preview_class", lambda: object())
+    monkeypatch.setattr(plugin, "_log", lambda msg: logs.append(str(msg)))
+
+    class _FakeMethod:
+        def __init__(self, result):
+            self.result = result
+
+        def invoke(self, *args):
+            return self.result
+
+    plugin._preview_config = _FakeMethod(False)
+    plugin._call_preview_config("mask=cat")
+    assert any("отклонено" in line for line in logs)
+
+    logs.clear()
+    plugin._preview_config = _FakeMethod(None)
+    plugin._call_preview_config("mask=cat")
+    assert logs == []
+
+
 def test_scenario_rule_switch_updates_json_by_index(plugin):
     rules = json.loads(fm.default_scenarios_json())
     plugin.set_setting("scenarios_json", json.dumps(rules))

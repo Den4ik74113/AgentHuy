@@ -201,14 +201,20 @@ def test_mask_gate_is_installed_in_the_rebuild():
 
 def test_mask_switch_keeps_the_mediapipe_session_alive():
     src = preview_source()
-    config_block = src[src.index("if (configVersion != engineVersion)"):
-                       src.index("long nowGesture = SystemClock.uptimeMillis();")]
+    config_block = src[src.index("if (wantedVersion != engineVersion)"):
+                       src.index("Frame item;")]
     # Switching a mask must not create a second FaceLandmarker.  The old
     # replacement engine closed the backend and starved the gesture sampler
     # after a few scenario switches.
     assert "local.applyConfig(nextCfg)" in config_block
     assert "new MaskEngine(nextCfg)" not in config_block
     assert "previous.close()" not in config_block
+    # A rejected config keeps the old version and retries at most once a
+    # second instead of treating the rejected mask as active.
+    assert "applied = local.applyConfig(nextCfg);" in config_block
+    assert "failedConfigVersion = wantedVersion;" in config_block
+    assert "configRetryAt = nowConfig + 1000L;" in config_block
+    assert "configFailed = true;" in config_block
     stub = (ROOT / "tools" / "java" / "stubs" / "wq" / "facemask"
             / "MaskEngine.java").read_text(encoding="utf-8")
     assert "public boolean applyConfig(Config cfg)" in stub
@@ -224,6 +230,13 @@ def test_mask_timeline_swaps_only_the_mask_during_postprocessing():
     assert "Lwq/facemask/MaskTimeline;->apply" in rebuild
     assert ".method public applyConfig" in rebuild
     assert ".field public final cfg:Lwq/facemask/Config;" in rebuild
+    # A rejected swap keeps the previous timeline entry and retries at most
+    # once a second instead of freezing the old mask.
+    assert "retryPending = true;" in timeline
+    assert "retryPending = false;" in timeline
+    assert "now - lastFailAt < 1000000000L" in timeline
+    assert "local.applyConfig" not in timeline
+    assert "applyConfig(cfg)" in timeline
     # The assembler receives both the setter and the timeline class.
     smali = (ROOT / "tools" / "dex-extra" / "wq" / "facemask"
              / "MaskTimeline.smali")
