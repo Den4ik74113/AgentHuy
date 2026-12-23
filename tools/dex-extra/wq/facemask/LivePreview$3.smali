@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 114
+    .line 120
     iput-object p1, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,7 +38,7 @@
 .method public run()V
     .registers 6
 
-    .line 118
+    .line 124
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->showLock:Ljava/lang/Object;
@@ -48,7 +48,7 @@
 
     monitor-enter v0
 
-    .line 119
+    .line 125
     :try_start_7
     iget-object v1, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
@@ -57,26 +57,26 @@
 
     move-result-object v1
 
-    .line 120
+    .line 126
     iget-object v2, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v3, 0x0
 
     invoke-static {v2, v3}, Lwq/facemask/LivePreview;->access$4(Lwq/facemask/LivePreview;Landroid/graphics/Bitmap;)V
 
-    .line 121
+    .line 127
     iget-object v2, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     const/4 v4, 0x0
 
     invoke-static {v2, v4}, Lwq/facemask/LivePreview;->access$5(Lwq/facemask/LivePreview;Z)V
 
-    .line 118
+    .line 124
     monitor-exit v0
     :try_end_1a
     .catchall {:try_start_7 .. :try_end_1a} :catchall_5c
 
-    .line 123
+    .line 129
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->running:Z
@@ -97,14 +97,14 @@
 
     goto :goto_5b
 
-    .line 126
+    .line 132
     :cond_2b
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->updateOverlays()V
     invoke-static {v0}, Lwq/facemask/LivePreview;->access$8(Lwq/facemask/LivePreview;)V
 
-    .line 127
+    .line 133
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
     # getter for: Lwq/facemask/LivePreview;->showLayer:Z
@@ -131,7 +131,7 @@
 
     goto :goto_51
 
-    .line 131
+    .line 137
     :cond_47
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
 
@@ -142,10 +142,10 @@
 
     invoke-virtual {v0, v1}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 132
+    .line 138
     return-void
 
-    .line 128
+    .line 134
     :cond_51
     :goto_51
     iget-object v0, p0, Lwq/facemask/LivePreview$3;->this$0:Lwq/facemask/LivePreview;
@@ -157,15 +157,15 @@
 
     invoke-virtual {v0, v3}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
-    .line 129
+    .line 135
     return-void
 
-    .line 124
+    .line 130
     :cond_5b
     :goto_5b
     return-void
 
-    .line 118
+    .line 124
     :catchall_5c
     move-exception v1
 

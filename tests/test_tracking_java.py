@@ -72,16 +72,44 @@ def test_gesture_tracker_uses_the_image_mode_api():
     assert "isCustomGesture(fallback)" in src
 
 
-def test_live_preview_samples_gestures_after_the_raw_frame_copy():
+def test_live_preview_samples_gestures_on_a_dedicated_worker():
     src = _read(JAVA / "LivePreview.java")
     assert "public static void setConfig(String cfg)" in src
     assert "configVersion" in src
     assert "new GestureTracker(parent.getContext(), modelPath)" in src
     assert "TrackSignals.setGestureError" in src
-    copy_at = src.index("gestureBitmap.setPixels(pixels")
+    # The raw frame must be offered to the gesture worker before the mask
+    # engine overwrites `pixels` with the masked image.
+    copy_at = src.index("offerGestureFrame(pixels, item.stampMs)")
     process_at = src.index("local.process(pixels", copy_at)
-    detect_at = src.index("gestures.detect(gestureBitmap", process_at)
-    assert copy_at < process_at < detect_at
+    assert copy_at < process_at
+    # Gesture recognition lives on its own thread so the face landmarker and
+    # the gesture model no longer serialize on one worker (~3 FPS before).
+    assert "gestureWorker = new Thread(new GestureWorker());" in src
+    assert 'gestureWorker.setName("facemask-gesture");' in src
+    start_gesture = src.index("gestureWorker.start();")
+    start_worker = src.index("worker.start();")
+    assert start_gesture < start_worker
+    assert "private boolean offerGestureFrame(int[] pixels, long stampMs)" in src
+    assert "gestureLock.wait(100)" in src
+    worker = src[src.index("public void run() {\n            Process.setThreadPriority"):
+                src.index("} catch (Throwable t) {\n                Log.e(TAG, \"init\"")]
+    assert "if (!cameraAllowed)" not in worker
+    assert "gestures.detect(" not in worker
+    assert "new GestureTracker(" not in worker
+    assert "offerGestureFrame(" in worker
+    gesture = src[src.index("private final class GestureWorker implements Runnable"):
+                  src.index("} catch (Throwable t) {\n                Log.e(TAG, \"gesture init\"")]
+    assert "gestureBitmap.setPixels(frame" in gesture
+    # The int[] buffer is returned before the expensive detect() call.
+    return_at = gesture.index("returnFrame(frame);")
+    detect_at = gesture.index("gestures.detect(gestureBitmap", return_at)
+    assert return_at < detect_at
+    assert "if (!TrackSignals.gesturesEnabled())" in gesture
+    assert "releaseGestures();" in gesture
+    assert "gestures.isFailed()" in gesture
+    assert "TrackSignals.clearGesture();" in gesture
+    assert "TrackSignals.clearHand();" in gesture
     # Hands are painted from the same normalized points that produced the
     # gesture, so a missing dot means a missing hand, not a missing gesture.
     assert "drawHandDots(frame);" in src
@@ -89,19 +117,31 @@ def test_live_preview_samples_gestures_after_the_raw_frame_copy():
     assert "TrackSignals.handLandmarks()" in src
     assert "TrackSignals.hudEnabled()" in src
     assert "HAND_EDGES" in src
-    # A disabled camera only hides the processed layer; it must not stop
-    # gesture/hand sampling while the recording is running.
-    worker = src[src.index("public void run() {\n            Process.setThreadPriority"):
-                src.index("} catch (Throwable t) {\n                Log.e(TAG, \"init\"")]
-    assert "if (!cameraAllowed)" not in worker
-    assert "if (!TrackSignals.gesturesEnabled())" in worker
-    assert "releaseGestures();" in worker
-    assert "gestures.isFailed()" in worker
-    assert "TrackSignals.clearGesture();" in worker
-    assert "TrackSignals.clearHand();" in worker
     show = src[src.index("private final Runnable showRunnable"):src.index("private final Runnable gateRunnable")]
     assert "!showLayer || !cameraAllowed" in show
     assert "updateOverlays();" in show
+
+
+def test_track_signals_gesture_ttl_survives_missed_frames():
+    src = _read(JAVA / "TrackSignals.java")
+    assert "GESTURE_TTL_MS" in src
+    assert "gestureStampMs" in src
+    assert "gestureStampMs = SystemClock.uptimeMillis();" in src
+    # A missed recognition frame must not clear the gesture immediately; it
+    # expires only after the TTL in snapshot().
+    tracker = _read(JAVA / "GestureTracker.java")
+    detect = tracker[tracker.index("public String detect("):
+                     tracker.index("private float[] readHand(")]
+    # Only the recycled-bitmap guard clears immediately; a frame without a
+    # recognised gesture lets the TTL expire the previous one instead.
+    assert detect.count("TrackSignals.clearGesture();") == 1
+    assert "if (bitmap == null || bitmap.isRecycled())" in detect
+    assert "GESTURE_TTL_MS" in detect
+    snap = src[src.index("public static String snapshot()"):
+               src.index("/**", src.index("public static String snapshot()"))]
+    assert "now - gestureStampMs > GESTURE_TTL_MS" in snap
+    assert 'append("|g=").append(name)' in snap
+    assert 'append("|gs=").append(score)' in snap
 
 
 def test_live_preview_can_hide_while_recorded_file_plays():

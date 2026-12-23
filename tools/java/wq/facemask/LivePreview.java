@@ -77,6 +77,12 @@ public final class LivePreview implements Runnable {
     private final int size;
     private final int intervalMs;
     private final Thread worker;
+    private final Thread gestureWorker;
+    /** Raw camera frames handed from the render worker to the gesture worker. */
+    private final Object gestureLock = new Object();
+    private int[] gestureScratch;
+    private int[] gesturePending;
+    private long gesturePendingStampMs;
     private final Bitmap[] buffers = new Bitmap[2];
     /** Full TextureView frame, reused only for a non-square center crop. */
     private Bitmap fullBuffer;
@@ -223,9 +229,13 @@ public final class LivePreview implements Runnable {
         parent.addOnLayoutChangeListener(layoutListener);
         layoutSquare();
 
+        gestureWorker = new Thread(new GestureWorker());
+        gestureWorker.setName("facemask-gesture");
+        gestureWorker.setDaemon(true);
         worker = new Thread(new Worker());
         worker.setName("facemask-preview");
         worker.setDaemon(true);
+        gestureWorker.start();
         worker.start();
     }
 
@@ -433,6 +443,10 @@ public final class LivePreview implements Runnable {
         ui.removeCallbacks(this);
         queue.clear();
         worker.interrupt();
+        synchronized (gestureLock) {
+            gestureLock.notifyAll();
+        }
+        gestureWorker.interrupt();
         // Never detach synchronously: stop() also runs from
         // InstantCameraView.destroy()/cancel() and from the settings dialog's
         // onDismiss, where removing the mask view used to stall the window.
@@ -457,6 +471,37 @@ public final class LivePreview implements Runnable {
             pendingFrame = null;
             showPosted = false;
         }
+    }
+
+    /**
+     * Offers a raw camera frame to the gesture worker without blocking the
+     * render worker.  Only one frame may wait: if the slot is still busy the
+     * frame is skipped, so gesture recognition can never throttle the live
+     * mask or the face landmarker.
+     */
+    private boolean offerGestureFrame(int[] pixels, long stampMs) {
+        if (pixels == null || pixels.length < size * size) {
+            return false;
+        }
+        int[] target;
+        synchronized (gestureLock) {
+            if (!running || !TrackSignals.gesturesEnabled() || gestureScratch == null
+                    || gesturePending != null) {
+                return false;
+            }
+            target = gestureScratch;
+            gestureScratch = null;
+        }
+        System.arraycopy(pixels, 0, target, 0, size * size);
+        synchronized (gestureLock) {
+            if (!running) {
+                return false;
+            }
+            gesturePending = target;
+            gesturePendingStampMs = stampMs;
+            gestureLock.notifyAll();
+        }
+        return true;
     }
 
     /** Hands the newest frame to the UI thread, coalescing pending posts. */
@@ -756,29 +801,6 @@ public final class LivePreview implements Runnable {
     }
 
     private final class Worker implements Runnable {
-        private GestureTracker gestures;
-        private Bitmap gestureBitmap;
-
-        /** Closes the recognizer and frees the frame bitmap it was reading. */
-        private void releaseGestures() {
-            if (gestures != null) {
-                try {
-                    gestures.close();
-                } catch (Throwable ignored) {
-                }
-                gestures = null;
-            }
-            if (gestureBitmap != null) {
-                try {
-                    if (!gestureBitmap.isRecycled()) {
-                        gestureBitmap.recycle();
-                    }
-                } catch (Throwable ignored) {
-                }
-                gestureBitmap = null;
-            }
-        }
-
         @Override
         public void run() {
             Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
@@ -787,7 +809,6 @@ public final class LivePreview implements Runnable {
             long startMs = SystemClock.uptimeMillis();
             int engineVersion = 0;
             long nextGestureAt = 0;
-            long gestureRetryAt = 0;
             try {
                 Entry.ensureLoader();
                 // Pin the version before reading the config it belongs to.
@@ -853,46 +874,17 @@ public final class LivePreview implements Runnable {
                     // display gate in applyGate()/showRunnable() keeps the
                     // processed layer hidden.
                     long nowGesture = SystemClock.uptimeMillis();
-                    if (!TrackSignals.gesturesEnabled()) {
-                        releaseGestures();
-                        TrackSignals.clearGesture();
-                        TrackSignals.clearHand();
-                    } else if (gestures != null && gestures.isFailed()) {
-                        releaseGestures();
-                        TrackSignals.clearGesture();
-                        TrackSignals.clearHand();
-                        gestureRetryAt = nowGesture + 2000L;
-                        Diag.log("preview: gesture failed, retry in 2s");
-                    } else if (gestures == null && nowGesture >= gestureRetryAt) {
-                        String modelPath = TrackSignals.gestureModelPath();
-                        if (modelPath.length() == 0) {
-                            TrackSignals.setGestureError("модель жестов не установлена");
-                            gestureRetryAt = nowGesture + 5000L;
-                        } else {
-                            try {
-                                gestures = new GestureTracker(parent.getContext(), modelPath);
-                                gestureBitmap = Bitmap.createBitmap(size, size,
-                                        Bitmap.Config.ARGB_8888);
-                                Diag.log("preview: gesture recognizer ready");
-                            } catch (Throwable t) {
-                                releaseGestures();
-                                TrackSignals.setGestureError(String.valueOf(t));
-                                Diag.log("preview: gesture " + t);
-                                gestureRetryAt = nowGesture + 5000L;
-                            }
-                        }
-                    }
                     Bitmap frame = item.bitmap;
                     long began = SystemClock.uptimeMillis();
-                    boolean gestureFrame = false;
                     try {
                         frame.getPixels(pixels, 0, size, 0, 0, size, size);
-                        if (gestures != null && gestureBitmap != null
-                                && nowGesture >= nextGestureAt) {
-                            // The recognizer needs the raw camera frame; the
-                            // engine overwrites `pixels` with the masked frame.
-                            gestureBitmap.setPixels(pixels, 0, size, 0, 0, size, size);
-                            gestureFrame = true;
+                        // The recognizer needs the raw camera frame; the
+                        // engine overwrites `pixels` with the masked frame.
+                        // Gesture recognition runs on its own thread so the
+                        // face landmarker and the gesture model no longer
+                        // serialize on one worker (~3 FPS before).
+                        if (nowGesture >= nextGestureAt
+                                && offerGestureFrame(pixels, item.stampMs)) {
                             nextGestureAt = nowGesture + GestureTracker.GESTURE_INTERVAL_MS;
                         }
                         // The engine needs monotonically increasing real
@@ -903,22 +895,6 @@ public final class LivePreview implements Runnable {
                         // no pose needs to be published for the recording.
                         local.process(pixels, size, size, timestamp);
                         frame.setPixels(pixels, 0, size, 0, 0, size, size);
-                        if (gestureFrame) {
-                            try {
-                                gestures.detect(gestureBitmap, item.stampMs);
-                            } catch (Throwable t) {
-                                Log.w(TAG, "gesture", t);
-                                TrackSignals.setGestureError("gesture " + t);
-                                TrackSignals.clearHand();
-                            }
-                            if (gestures.isFailed()) {
-                                releaseGestures();
-                                TrackSignals.clearGesture();
-                                TrackSignals.clearHand();
-                                gestureRetryAt = SystemClock.uptimeMillis() + 2000L;
-                                Diag.log("preview: gesture failed, retry in 2s");
-                            }
-                        }
                         if (showLayer) {
                             if (LandmarkTrace.enabled()) {
                                 drawTrace(frame);
@@ -957,7 +933,9 @@ public final class LivePreview implements Runnable {
             } finally {
                 engine = null;
                 TrackSignals.clearHand();
-                releaseGestures();
+                synchronized (gestureLock) {
+                    gestureLock.notifyAll();
+                }
                 if (local != null) {
                     try {
                         local.close();
@@ -976,6 +954,154 @@ public final class LivePreview implements Runnable {
                         }
                     }
                 });
+            }
+        }
+    }
+
+    /**
+     * Dedicated gesture thread: owns the MediaPipe GestureRecognizer and the
+     * bitmap it reads, so the expensive recogniser never blocks the render
+     * worker that runs the face landmarker.  Everything that touches the
+     * recognizer (init, detect, failure/retry, close) happens here.
+     */
+    private final class GestureWorker implements Runnable {
+        private GestureTracker gestures;
+        private Bitmap gestureBitmap;
+
+        /** Closes the recognizer and frees the frame bitmap it was reading. */
+        private void releaseGestures() {
+            if (gestures != null) {
+                try {
+                    gestures.close();
+                } catch (Throwable ignored) {
+                }
+                gestures = null;
+            }
+            if (gestureBitmap != null) {
+                try {
+                    if (!gestureBitmap.isRecycled()) {
+                        gestureBitmap.recycle();
+                    }
+                } catch (Throwable ignored) {
+                }
+                gestureBitmap = null;
+            }
+        }
+
+        /** Gives the frame buffer back so the render worker can refill it. */
+        private void returnFrame(int[] frame) {
+            synchronized (gestureLock) {
+                if (running && gestureScratch == null) {
+                    gestureScratch = frame;
+                }
+            }
+        }
+
+        @Override
+        public void run() {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
+            long gestureRetryAt = 0;
+            synchronized (gestureLock) {
+                gestureScratch = new int[size * size];
+            }
+            try {
+                while (running) {
+                    // Wake periodically even without new frames so disabling
+                    // gestures or the retry timer is handled promptly.
+                    synchronized (gestureLock) {
+                        if (running && gesturePending == null) {
+                            try {
+                                gestureLock.wait(100);
+                            } catch (InterruptedException e) {
+                                if (!running) {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (!running) {
+                        break;
+                    }
+                    long now = SystemClock.uptimeMillis();
+                    if (!TrackSignals.gesturesEnabled()) {
+                        releaseGestures();
+                        TrackSignals.clearGesture();
+                        TrackSignals.clearHand();
+                        gestureRetryAt = 0;
+                    } else if (gestures != null && gestures.isFailed()) {
+                        releaseGestures();
+                        TrackSignals.clearGesture();
+                        TrackSignals.clearHand();
+                        gestureRetryAt = now + 2000L;
+                        Diag.log("preview: gesture failed, retry in 2s");
+                    } else if (gestures == null && now >= gestureRetryAt) {
+                        String modelPath = TrackSignals.gestureModelPath();
+                        if (modelPath.length() == 0) {
+                            TrackSignals.setGestureError("модель жестов не установлена");
+                            gestureRetryAt = now + 5000L;
+                        } else {
+                            try {
+                                gestures = new GestureTracker(parent.getContext(), modelPath);
+                                gestureBitmap = Bitmap.createBitmap(size, size,
+                                        Bitmap.Config.ARGB_8888);
+                                Diag.log("preview: gesture recognizer ready");
+                            } catch (Throwable t) {
+                                releaseGestures();
+                                TrackSignals.setGestureError(String.valueOf(t));
+                                Diag.log("preview: gesture " + t);
+                                gestureRetryAt = now + 5000L;
+                            }
+                        }
+                    }
+                    int[] frame;
+                    long stampMs;
+                    synchronized (gestureLock) {
+                        frame = gesturePending;
+                        stampMs = gesturePendingStampMs;
+                        gesturePending = null;
+                    }
+                    if (frame == null) {
+                        continue;
+                    }
+                    if (gestures == null || gestureBitmap == null) {
+                        returnFrame(frame);
+                        continue;
+                    }
+                    try {
+                        gestureBitmap.setPixels(frame, 0, size, 0, 0, size, size);
+                    } catch (Throwable t) {
+                        returnFrame(frame);
+                        Log.w(TAG, "gesture bitmap", t);
+                        continue;
+                    }
+                    // detect() reads the bitmap, not the int[] array, so the
+                    // buffer is recycled before the expensive call and the
+                    // render worker can prepare the next frame meanwhile.
+                    returnFrame(frame);
+                    try {
+                        gestures.detect(gestureBitmap, stampMs);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "gesture", t);
+                        TrackSignals.setGestureError("gesture " + t);
+                        TrackSignals.clearHand();
+                    }
+                    if (gestures.isFailed()) {
+                        releaseGestures();
+                        TrackSignals.clearGesture();
+                        TrackSignals.clearHand();
+                        gestureRetryAt = SystemClock.uptimeMillis() + 2000L;
+                        Diag.log("preview: gesture failed, retry in 2s");
+                    }
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "gesture init", t);
+            } finally {
+                releaseGestures();
+                TrackSignals.clearHand();
+                synchronized (gestureLock) {
+                    gestureScratch = null;
+                    gesturePending = null;
+                }
             }
         }
     }

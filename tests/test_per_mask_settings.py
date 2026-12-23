@@ -37,6 +37,30 @@ def test_builtin_masks_isolated(plugin):
     assert "scale=1.0" in plugin._cfg() and "rotZ=0.0" in plugin._cfg()
 
 
+def test_custom_mask_content_revision_changes_cfg(plugin, tmp_path):
+    masks = tmp_path / "masks"
+    mdir = masks / "alpha"
+    mdir.mkdir()
+    obj = mdir / "model.obj"
+    obj.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\n", encoding="utf-8")
+    plugin.set_setting("mask_idx", 5)
+    cfg1 = plugin._cfg()
+    assert "maskRev=" in cfg1
+    # Перезапись маски с тем же именем обязана менять cfg, иначе живой
+    # предпросмотр и кэш превью остаются на старой версии.
+    obj.write_text("v 0 0 2\nv 2 0 0\nv 0 2 0\nv 0 0 0\n", encoding="utf-8")
+    cfg2 = plugin._cfg()
+    assert cfg2 != cfg1
+    assert "maskRev=" in cfg2
+    assert plugin._cfg() == cfg2
+    # Вложенная текстура тоже участвует в отпечатке.
+    (mdir / "texture.png").write_bytes(b"png-v1")
+    cfg3 = plugin._cfg()
+    assert cfg3 not in (cfg1, cfg2)
+    (mdir / "texture.png").write_bytes(b"png-v2-long")
+    assert plugin._cfg() != cfg3
+
+
 def test_cull_per_mask(plugin):
     plugin.set_setting("mask_idx", 0)
     plugin.set_setting(plugin._pk("cull"), False)

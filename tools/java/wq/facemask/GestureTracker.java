@@ -240,7 +240,9 @@ public final class GestureTracker {
                 }
                 TrackSignals.publishGesture(bestName, bestScore);
             } else if (bestName.length() == 0) {
-                TrackSignals.clearGesture();
+                // Do not clear immediately: one missed frame during the
+                // scenario hold would reset its timer.  TrackSignals expires
+                // the gesture after GESTURE_TTL_MS of silence instead.
             } else {
                 TrackSignals.publishGesture(bestName, bestScore);
             }

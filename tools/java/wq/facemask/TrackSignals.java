@@ -24,6 +24,13 @@ import java.util.Map;
 public final class TrackSignals {
 
     private static final Object LOCK = new Object();
+    /**
+     * A published gesture stays visible for this long after its last
+     * detection.  The recogniser runs at 150 ms cadence and a single missed
+     * frame must not reset the scenario hold timer, so the Python scenario
+     * engine sees a gap shorter than this as the same gesture.
+     */
+    public static final long GESTURE_TTL_MS = 550L;
 
     private static final String[] KEYS = {
             "smileL", "smileR", "frownL", "frownR",
@@ -69,6 +76,8 @@ public final class TrackSignals {
     private static volatile String faceScores = "";
     private static volatile String gestureName = "";
     private static volatile float gestureScore;
+    /** uptimeMillis() of the last publishGesture call, 0 when cleared. */
+    private static volatile long gestureStampMs;
     /** Best category from MediaPipe, including "None"; diagnostics only. */
     private static volatile String gestureRawName = "";
     private static volatile float gestureRawScore;
@@ -102,6 +111,7 @@ public final class TrackSignals {
         if (!gestures) {
             gestureName = "";
             gestureScore = 0f;
+            gestureStampMs = 0L;
             gestureRawName = "";
             gestureRawScore = 0f;
             gestureError = "";
@@ -141,6 +151,7 @@ public final class TrackSignals {
     public static void clearGesture() {
         gestureName = "";
         gestureScore = 0f;
+        gestureStampMs = 0L;
         gestureRawName = "";
         gestureRawScore = 0f;
     }
@@ -296,6 +307,7 @@ public final class TrackSignals {
             score = 1f;
         }
         gestureScore = score;
+        gestureStampMs = SystemClock.uptimeMillis();
     }
 
     public static void setGestureReady(boolean ready) {
@@ -309,6 +321,7 @@ public final class TrackSignals {
         gestureModelReady = false;
         gestureName = "";
         gestureScore = 0f;
+        gestureStampMs = 0L;
         gestureRawName = "";
         gestureRawScore = 0f;
         handLandmarks = new float[0];
@@ -353,10 +366,17 @@ public final class TrackSignals {
      * {@code face=key:permille,...|g=Name|gs=0.93|gr=1|ge=error}.
      */
     public static String snapshot() {
+        // Let the last gesture survive a short recognition gap (flicker or a
+        // dropped frame) and expire it after GESTURE_TTL_MS of silence.
+        long now = SystemClock.uptimeMillis();
+        boolean expired = gestureName.length() > 0
+                && (gestureStampMs == 0L || now - gestureStampMs > GESTURE_TTL_MS);
+        String name = expired ? "" : gestureName;
+        float score = expired ? 0f : gestureScore;
         StringBuilder out = new StringBuilder(256);
         out.append("face=").append(faceScores)
-                .append("|g=").append(gestureName)
-                .append("|gs=").append(gestureScore)
+                .append("|g=").append(name)
+                .append("|gs=").append(score)
                 .append("|gr=").append(gestureModelReady ? 1 : 0)
                 .append("|ge=").append(gestureError)
                 .append("|gt=").append(gestureRawName)
@@ -375,6 +395,7 @@ public final class TrackSignals {
             faceScores = "";
             gestureName = "";
             gestureScore = 0f;
+            gestureStampMs = 0L;
             gestureRawName = "";
             gestureRawScore = 0f;
             gestureError = "";

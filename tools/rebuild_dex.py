@@ -38,13 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# Maintenance rebuild of 1.14.0 / dex 2.22.  The release bump was applied by
-# the previous rebuild; keep these equal for a maintenance rebuild after the
-# helper smali changes.
+# 1.14.1 / dex 2.23: gesture recognition moved to its own worker and the
+# gesture TTL tolerates a missed frame without resetting scenario holds.
 OLD_VERSION = "1.14.0"
-NEW_VERSION = "1.14.0"
+NEW_VERSION = "1.14.1"
 OLD_DEX_VERSION = "2.22"
-NEW_DEX_VERSION = "2.22"
+NEW_DEX_VERSION = "2.23"
 
 
 def fail(msg):
