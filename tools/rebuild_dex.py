@@ -38,13 +38,13 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.2 / dex 2.24: live mask swaps apply before sampling and retry on
-# rejection, mask switches run off the UI thread, the camera menu can force
-# the mask on the chosen camera, and post-processing retries failed swaps.
-OLD_VERSION = "1.14.1"
-NEW_VERSION = "1.14.2"
-OLD_DEX_VERSION = "2.23"
-NEW_DEX_VERSION = "2.24"
+# 1.14.3 / dex 2.25: Camera2 pause/resume follows RoundVideoSession without
+# restarting the recording, split parts process sequentially off the UI thread,
+# live preview drops its thread priority, and Fruit Ninja reuses hand landmarks.
+OLD_VERSION = "1.14.2"
+NEW_VERSION = "1.14.3"
+OLD_DEX_VERSION = "2.24"
+NEW_DEX_VERSION = "2.25"
 
 
 def fail(msg):

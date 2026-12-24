@@ -22,7 +22,9 @@ def test_track_signals_publishes_face_and_gesture_contract():
     assert "faceBlendshapes" in src
     assert "categoryName" in src and "categoryScore" in src
     # Hand points use a plain float array: no MediaPipe class dependency.
-    assert "float[] handLandmarks" in src
+    assert "public static float[] handLandmarks()" in src or "public static float[] handLandmarks()" in _read(JAVA / "TrackSignals.java")
+    assert "handLandmarks" in src
+    assert "handStampMs" in _read(JAVA / "TrackSignals.java")
     assert 'append("|gt=")' in src or "|gt=" in src
     assert "|gh=" in src
     # The bridge is deliberately independent of MediaPipe classes so it can
@@ -70,6 +72,10 @@ def test_gesture_tracker_uses_the_image_mode_api():
     # geometric result must take precedence for the custom set.
     assert "private static boolean isCustomGesture(String name)" in src
     assert "isCustomGesture(fallback)" in src
+    # Hand points can still feed the live game while gestures are disabled,
+    # but a disabled gesture toggle must not publish scenario gestures.
+    assert "if (!TrackSignals.gesturesEnabled()) {" in src
+    assert "return \"\";" in src
 
 
 def test_live_preview_samples_gestures_on_a_dedicated_worker():
@@ -82,7 +88,8 @@ def test_live_preview_samples_gestures_on_a_dedicated_worker():
     assert "private Bitmap acquireBuffer()" in src
     assert "private Bitmap displayedFrame;" in src
     assert "private volatile boolean busy;" in src
-    assert "postShow(frame);\n                        busy = false;" in src
+    assert "postShow(frame);" in src
+    assert "postShow(null);" in src
     assert "new GestureTracker(parent.getContext(), modelPath)" in src
     assert "TrackSignals.setGestureError" in src
     # The raw frame must be offered to the gesture worker before the mask
@@ -105,6 +112,8 @@ def test_live_preview_samples_gestures_on_a_dedicated_worker():
     assert "gestures.detect(" not in worker
     assert "new GestureTracker(" not in worker
     assert "offerGestureFrame(" in worker
+    assert "Process.THREAD_PRIORITY_DEFAULT" in worker
+    assert "suspended" in worker
     gesture = src[src.index("private final class GestureWorker implements Runnable"):
                   src.index("} catch (Throwable t) {\n                Log.e(TAG, \"gesture init\"")]
     assert "gestureBitmap.setPixels(frame" in gesture
@@ -112,11 +121,32 @@ def test_live_preview_samples_gestures_on_a_dedicated_worker():
     return_at = gesture.index("returnFrame(frame);")
     detect_at = gesture.index("gestures.detect(gestureBitmap", return_at)
     assert return_at < detect_at
-    assert "if (!TrackSignals.gesturesEnabled())" in gesture
+    assert "if (!TrackSignals.gesturesEnabled() && !fruitNinjaWanted())" in gesture
+    assert "Process.THREAD_PRIORITY_DEFAULT" in gesture
+    assert "if (suspended) {" in gesture
     assert "releaseGestures();" in gesture
     assert "gestures.isFailed()" in gesture
     assert "TrackSignals.clearGesture();" in gesture
     assert "TrackSignals.clearHand();" in gesture
+    # Fruit Ninja reuses the sampled frames and hand landmarks without a
+    # second camera or recording hook.
+    assert "public static synchronized void setFruitNinja(boolean enabled)" in src
+    assert "fruitNinja = new FruitNinjaView(parent.getContext());" in src
+    assert "fruitNinja.setActive(game);" in src
+    assert "parent.removeView(fruitNinja);" in src
+    assert "private boolean fruitNinjaWanted()" in src
+    assert "TrackSignals.gesturesEnabled() || fruitNinjaWanted()" in src
+    ninja = _read(JAVA / "FruitNinjaView.java")
+    assert "public final class FruitNinjaView extends View" in ninja
+    assert "TrackSignals.handLandmarks()" in ninja
+    assert "TrackSignals.handStampMs()" in ninja
+    assert "TrackSignals.gestureError()" in ninja
+    assert "public static String gestureError()" in _read(JAVA / "TrackSignals.java")
+    assert "FINGERTIPS = {4, 8, 12, 16, 20}" in ninja
+    assert "segmentHitsCircle(" in ninja
+    assert "public void setActive(boolean on)" in ninja
+    assert "removeCallbacks(tickRunnable);" in ninja
+    assert 'score++;' in ninja
     # Hands are painted from the same normalized points that produced the
     # gesture, so a missing dot means a missing hand, not a missing gesture.
     assert "drawHandDots(frame);" in src
@@ -265,7 +295,7 @@ def test_mp_detector_forwards_the_result_to_track_signals():
 
 
 def test_java_helpers_are_present_as_smali():
-    for name in ("TrackSignals.smali", "GestureTracker.smali"):
+    for name in ("TrackSignals.smali", "GestureTracker.smali", "FruitNinjaView.smali"):
         path = DEX_EXTRA / name
         assert path.exists()
         text = _read(path)
@@ -280,6 +310,10 @@ def test_java_helpers_are_present_as_smali():
     assert "imageClose" not in gesture_smali
     preview_smali = _read(DEX_EXTRA / "LivePreview.smali")
     assert ".method public static setSuspended(Z)V" in preview_smali
+    assert ".method public static declared-synchronized setFruitNinja(Z)V" in preview_smali
+    assert "Lwq/facemask/FruitNinjaView;->setActive(Z)V" in preview_smali
+    assert ".method public static handStampMs()J" in _read(
+        DEX_EXTRA / "TrackSignals.smali")
     assert ".method private postShow(Landroid/graphics/Bitmap;)V" in preview_smali
     # The coalesced display runnable replaced the per-frame Show class.
     assert not (DEX_EXTRA / "LivePreview$Show.smali").exists()
@@ -297,3 +331,15 @@ def test_python_settings_and_poller_are_wired():
     assert "_start_tracking_poller()" in src
     assert "ScenarioEngine.from_json" in src
     assert "self._track_test = bool(track_test)" in src
+    # Fruit Ninja is opt-in in the live preview and works even when only the
+    # mask layer is hidden (the background preview still samples frames).
+    assert 'key="fruit_ninja"' in src
+    assert "def _set_preview_fruit_ninja(self, enabled):" in src
+    assert 'self._preview_call("_preview_ninja", "setFruitNinja", enabled)' in src
+    settings_preview = src[src.index("def _act_preview_live"):
+                          src.index("def create_settings")]
+    assert "self._set_preview_fruit_ninja(self.get_setting(\"fruit_ninja\", False))" in settings_preview
+    live = src[src.index("def _start_live_preview"):
+               src.index("def _stop_live_preview")]
+    assert "self._set_preview_fruit_ninja(self.get_setting(\"fruit_ninja\", False))" in live
+    assert 'and not self.get_setting("fruit_ninja", False)' in live

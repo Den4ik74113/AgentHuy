@@ -69,6 +69,8 @@ public final class LivePreview implements Runnable {
     private final ImageView view;
     private final TextView hud;
     private final android.view.View flash;
+    private final FruitNinjaView fruitNinja;
+    private volatile boolean fruitNinjaEnabled;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ArrayBlockingQueue<Frame> queue = new ArrayBlockingQueue<Frame>(1);
     /** Live mask config; can be replaced while the camera keeps running. */
@@ -228,6 +230,10 @@ public final class LivePreview implements Runnable {
         parent.addView(hud, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START));
+        fruitNinja = new FruitNinjaView(parent.getContext());
+        fruitNinja.setVisibility(android.view.View.GONE);
+        parent.addView(fruitNinja, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         hud.bringToFront();
         // The final round video is a square center crop.  The camera parent is
         // usually square too, but some exteraGram layouts give it a smaller
@@ -381,6 +387,20 @@ public final class LivePreview implements Runnable {
     }
 
     /**
+     * Toggles the Fruit Ninja test game over the running preview.  Hand
+     * points come from the same gesture recognizer when it is available;
+     * the game never starts a second camera or touches the recording.
+     */
+    public static synchronized void setFruitNinja(boolean enabled) {
+        final LivePreview preview = current;
+        if (preview == null || !preview.running) {
+            return;
+        }
+        preview.fruitNinjaEnabled = enabled;
+        preview.ui.post(preview.gateRunnable);
+    }
+
+    /**
      * Replaces the live mask configuration without restarting the camera.
      *
      * <p>Scenario actions (next mask, colour effect, ...) call this from the
@@ -431,12 +451,21 @@ public final class LivePreview implements Runnable {
         }
     }
 
+    /** True when the game needs hand landmarks even with gestures disabled. */
+    private boolean fruitNinjaWanted() {
+        return fruitNinjaEnabled && running && !suspended;
+    }
+
     private void applyGate() {
         if (showLayer && cameraAllowed && !suspended) {
             view.setVisibility(android.view.View.VISIBLE);
         } else {
             view.setImageBitmap(null);
             view.setVisibility(android.view.View.INVISIBLE);
+        }
+        boolean game = fruitNinjaEnabled && !suspended;
+        if (fruitNinja != null) {
+            fruitNinja.setActive(game);
         }
         if (suspended) {
             hud.setVisibility(android.view.View.GONE);
@@ -497,6 +526,10 @@ public final class LivePreview implements Runnable {
         parent.removeView(view);
         parent.removeView(hud);
         parent.removeView(flash);
+        if (fruitNinja != null) {
+            fruitNinja.setActive(false);
+            parent.removeView(fruitNinja);
+        }
         if (fullBuffer != null) {
             fullBuffer.recycle();
             fullBuffer = null;
@@ -519,8 +552,9 @@ public final class LivePreview implements Runnable {
         }
         int[] target;
         synchronized (gestureLock) {
-            if (!running || !TrackSignals.gesturesEnabled() || gestureScratch == null
-                    || gesturePending != null) {
+            if (!running || suspended
+                    || !(TrackSignals.gesturesEnabled() || fruitNinjaWanted())
+                    || gestureScratch == null || gesturePending != null) {
                 return false;
             }
             target = gestureScratch;
@@ -863,7 +897,9 @@ public final class LivePreview implements Runnable {
     private final class Worker implements Runnable {
         @Override
         public void run() {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT);
+            // Normal priority: the preview is a CPU MediaPipe client and must
+            // never outrank the camera, encoder or UI threads of a recording.
             MaskEngine local = null;
             int[] pixels = new int[size * size];
             long startMs = SystemClock.uptimeMillis();
@@ -966,6 +1002,13 @@ public final class LivePreview implements Runnable {
                     if (!running) {
                         break;
                     }
+                    if (suspended) {
+                        // Pause preview: the queued frame belongs to the
+                        // camera, drop it instead of running MediaPipe while
+                        // the host plays the recorded file on the UI thread.
+                        busy = false;
+                        continue;
+                    }
                     // A disabled camera no longer stops sampling: the raw
                     // camera TextureView is what the user sees, while the
                     // worker keeps publishing face/gesture tracking.  The
@@ -992,21 +1035,27 @@ public final class LivePreview implements Runnable {
                         // The processed pixels already contain the live mask;
                         // no pose needs to be published for the recording.
                         local.process(pixels, size, size, timestamp);
-                        frame.setPixels(pixels, 0, size, 0, 0, size, size);
                         if (showLayer) {
+                            frame.setPixels(pixels, 0, size, 0, 0, size, size);
                             if (LandmarkTrace.enabled()) {
                                 drawTrace(frame);
                             }
                             // Hand points stay visible even on frames where the
                             // gesture model runs and returns "None".
                             drawHandDots(frame);
+                            // The display post can wait behind other UI work.
+                            // Do not let that stall camera sampling: the worker
+                            // is free as soon as the processed bitmap is handed
+                            // off.  Publish the frame before clearing busy so
+                            // the next sample cannot pick a buffer still waiting
+                            // for UI.
+                            postShow(frame);
+                        } else {
+                            // Tracking-only preview (hidden mask layer): the
+                            // image is invisible, so skip writing the masked
+                            // pixels back and only refresh the HUD/flash.
+                            postShow(null);
                         }
-                        // The display post can wait behind other UI work.  Do
-                        // not let that stall camera sampling: the worker is
-                        // free as soon as the processed bitmap is handed off.
-                        // Publish the frame before clearing busy so the next
-                        // sample cannot pick a buffer still waiting for UI.
-                        postShow(frame);
                         busy = false;
                         processed++;
                         long now = SystemClock.uptimeMillis();
@@ -1099,7 +1148,9 @@ public final class LivePreview implements Runnable {
 
         @Override
         public void run() {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
+            // Below the render worker: gesture recognition is sampled at
+            // ~6 Hz and must not starve the live mask or the recording.
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT);
             long gestureRetryAt = 0;
             synchronized (gestureLock) {
                 gestureScratch = new int[size * size];
@@ -1123,7 +1174,7 @@ public final class LivePreview implements Runnable {
                         break;
                     }
                     long now = SystemClock.uptimeMillis();
-                    if (!TrackSignals.gesturesEnabled()) {
+                    if (!TrackSignals.gesturesEnabled() && !fruitNinjaWanted()) {
                         releaseGestures();
                         TrackSignals.clearGesture();
                         TrackSignals.clearHand();
@@ -1161,6 +1212,10 @@ public final class LivePreview implements Runnable {
                         gesturePending = null;
                     }
                     if (frame == null) {
+                        continue;
+                    }
+                    if (suspended) {
+                        returnFrame(frame);
                         continue;
                     }
                     if (gestures == null || gestureBitmap == null) {

@@ -283,6 +283,7 @@ def test_camera2_session_pause_suspends_and_resume_restores_preview(
         plugin, monkeypatch):
     calls = []
     probes = []
+    restarted = []
     monkeypatch.setattr(plugin, "_set_preview_suspended",
                         lambda value: calls.append(bool(value)))
     monkeypatch.setattr(plugin, "_start_pause_probe",
@@ -290,7 +291,15 @@ def test_camera2_session_pause_suspends_and_resume_restores_preview(
     monkeypatch.setattr(plugin, "_stop_pause_probe",
                         lambda wait=False: probes.append(("stop", wait)))
     monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
+    monkeypatch.setattr(plugin, "_start_live_preview",
+                        lambda view: restarted.append(view))
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    plugin._recording = True
     plugin._rec_paused = False
+    plugin._recording_t0 = None
+    plugin._c2_new_start = False
+    plugin._c2_pause_seq = 0
 
     fm._SessionPauseHook(plugin, False).after_hooked_method(
         _HookParam(result=True))
@@ -301,25 +310,32 @@ def test_camera2_session_pause_suspends_and_resume_restores_preview(
     fm._SessionPauseHook(plugin, True).before_hooked_method(
         _HookParam(result=True))
     assert probes == ["start", ("stop", True)]
-    restart = []
-    monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
-    monkeypatch.setattr(plugin, "_start_live_preview",
-                        lambda view: restart.append(view))
-    view = object()
-    plugin._cam_view = view
+    # resumeRecording() only reopens the camera; the live layer must stay
+    # hidden until handleRecordingStarted reports the resumed segment.
     fm._SessionPauseHook(plugin, True).after_hooked_method(
         _HookParam(result=True))
+    assert plugin._rec_paused is True
+    assert calls == [True]
+    view = object()
+    plugin._preview_view = None
+    plugin._cam_view = view
+    hook = fm._SessionRecordingStartedHook(plugin)
+    hook.before_hooked_method(_HookParam(this=object()))
+    hook.after_hooked_method(_HookParam(this=object()))
     assert calls == [True, False]
     assert plugin._rec_paused is False
-    # If the pause transition stopped the preview, Camera2 has no showCamera
-    # to bring it back; resume restarts it on the remembered camera view.
-    assert restart == [view]
+    # If the pause transition also stopped the preview, Camera2 has no
+    # showCamera to bring it back; the resumed segment restarts it on the
+    # remembered camera view.
+    assert restarted == [view]
     plugin._cam_view = None
 
     # A refused transition (for example resume at the duration limit) must
     # not show/hide the live layer or flip the paused flag.
     calls.clear()
     probes.clear()
+    restarted.clear()
+    plugin._rec_paused = False
     fm._SessionPauseHook(plugin, False).after_hooked_method(
         _HookParam(result=False))
     fm._SessionPauseHook(plugin, True).after_hooked_method(
@@ -327,6 +343,167 @@ def test_camera2_session_pause_suspends_and_resume_restores_preview(
     assert calls == []
     assert probes == []
     assert plugin._rec_paused is False
+
+
+def test_camera2_first_start_initializes_recording_and_nested_pause(
+        plugin, monkeypatch):
+    session = object()
+    monkeypatch.setattr(plugin, "_start_tracking_poller", lambda: None)
+    monkeypatch.setattr(plugin, "_effective_front", lambda: True)
+    monkeypatch.setattr(plugin, "_camera_allowed", lambda front: True)
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_remember_mask_timeline", lambda: None)
+    suspended = []
+    probes = []
+    monkeypatch.setattr(plugin, "_set_preview_suspended",
+                        lambda value: suspended.append(bool(value)))
+    monkeypatch.setattr(plugin, "_start_pause_probe",
+                        lambda: probes.append("start"))
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    plugin._recording = False
+    plugin._rec_paused = False
+    plugin._c2_new_start = False
+    plugin._c2_pause_seq = 0
+    plugin._recording_t0 = None
+    plugin._camera_blocked = False
+    plugin._camera_windows = [(0.0, 1.0)]
+    plugin._allowed_recorded = False
+    plugin._mask_timeline = [(0.0, "old")]
+    plugin._mask_timeline_total = 3.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+
+    fm._SessionStartHook(plugin).after_hooked_method(
+        _HookParam(result=True, this=session))
+    assert plugin._c2_new_start is True
+    assert plugin._c2_session is session
+
+    hook = fm._SessionRecordingStartedHook(plugin)
+    hook.before_hooked_method(_HookParam(this=session))
+    assert plugin._c2_new_start is False      # consumed before the body
+    hook.after_hooked_method(_HookParam(this=session))
+    assert plugin._recording is True
+    assert plugin._recording_t0 is not None
+    assert plugin._mask_timeline == []
+    assert plugin._mask_timeline_total == 0.0
+    assert plugin._camera_windows == []
+    assert plugin._camera_blocked is False
+    assert plugin._allowed_recorded is True
+    assert suspended == []
+
+    # A segment that runs out of time right after start pauses recursively
+    # inside handleRecordingStarted; the timeline must still be marked paused.
+    plugin._recording = False
+    plugin._c2_new_start = True
+    plugin._c2_pause_seq = 0
+    hook = fm._SessionRecordingStartedHook(plugin)
+    hook.before_hooked_method(_HookParam(this=session))
+    plugin._c2_pause_seq = 1                 # pauseRecording() inside the body
+    hook.after_hooked_method(_HookParam(this=session))
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+    assert suspended[-1] is True
+    assert probes == ["start"]
+    assert plugin._recording_paused_at is not None
+
+
+def test_camera2_full_preview_is_not_resumable(plugin, monkeypatch):
+    class _State:
+        def getState(self):
+            return "PREVIEWING"
+
+        def canResumeRecording(self):
+            return False
+
+    class _StateResumable(_State):
+        def canResumeRecording(self):
+            return True
+
+    class _ViewNoFields:
+        pass
+
+    gone = _ViewNoFields()
+    gone.stateInfo = _State()
+    assert plugin._can_resume_recording(gone) is False
+    okay = _ViewNoFields()
+    okay.stateInfo = _StateResumable()
+    assert plugin._can_resume_recording(okay) is True
+
+    probes = []
+    suspended = []
+    monkeypatch.setattr(plugin, "_set_preview_suspended",
+                        lambda value: suspended.append(bool(value)))
+    monkeypatch.setattr(plugin, "_start_pause_probe",
+                        lambda: probes.append("start"))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._cam_view = gone
+
+    fm._SessionPauseHook(plugin, False).after_hooked_method(
+        _HookParam(result=True))
+    assert plugin._rec_paused is True
+    assert suspended == [True]
+    assert probes == []          # full preview: no resume gesture can work
+    plugin._cam_view = None
+
+
+def test_camera2_lifecycle_finishes_timeline(plugin, monkeypatch):
+    finished = []
+    monkeypatch.setattr(plugin, "_finish_mask_timeline",
+                        lambda: finished.append(True))
+    plugin._recording = True
+    plugin._rec_paused = True
+    plugin._mask_force_cam = True
+    plugin._c2_new_start = True
+    plugin._c2_session = object()
+    hook = fm._SessionLifecycleHook(plugin)
+
+    # A refused finish/cancel leaves the recording alive.
+    hook.after_hooked_method(_HookParam(result=False))
+    assert finished == []
+    assert plugin._recording is True
+    assert plugin._c2_session is not None
+
+    hook.after_hooked_method(_HookParam(result=True))
+    assert finished == [True]
+    assert plugin._recording is False
+    assert plugin._rec_paused is False
+    assert plugin._mask_force_cam is None
+    assert plugin._c2_new_start is False
+    assert plugin._c2_session is None
+
+    # release() is void: getResult() returns None, which still finishes.
+    plugin._recording = True
+    hook.after_hooked_method(_HookParam(result=None))
+    assert plugin._recording is False
+
+
+def test_camera2_stale_recording_started_is_ignored(plugin):
+    class _State:
+        def __init__(self, state):
+            self.state = state
+
+        def getState(self):
+            return self.state
+
+    class _View:
+        stateInfo = _State("RELEASED")
+
+    class _Session:
+        pass
+
+    plugin._recording = False
+    plugin._rec_paused = False
+    plugin._c2_new_start = True
+    plugin._cam_view = _View()
+    session = _Session()
+    hook = fm._SessionRecordingStartedHook(plugin)
+    hook.before_hooked_method(_HookParam(this=session))
+    hook.after_hooked_method(_HookParam(this=session))
+    assert plugin._recording is False
+    assert plugin._rec_paused is False
+    plugin._cam_view = None
 
 
 def test_camera_destroy_releases_the_pause_probe(plugin, monkeypatch):
@@ -486,6 +663,10 @@ def test_camera_hooks_include_video_playback(plugin):
     # Camera2 pauses/resumes inside RoundVideoSession without showCamera().
     assert "RoundVideoSession" in misc
     assert "_SessionPauseHook(self" in misc
+    assert "_SessionStartHook(self)" in misc
+    assert "_SessionRecordingStartedHook(self)" in misc
+    assert "_SessionLifecycleHook(self)" in misc
+    assert 'n == "handleRecordingStarted"' in misc
     hook = src[src.index("class _VideoPlayerHook"):src.index("class _CamHook")]
     assert "_stop_live_preview" in src[src.index("def _on_video_player"):]
     assert "self.p._on_video_player()" in hook
@@ -857,3 +1038,124 @@ def test_prepare_video_skips_circle_recorded_only_on_forbidden_cameras(plugin,
 
     assert calls == []
     assert param.result == "not-called"
+
+
+def test_prepare_video_queues_split_parts_and_slices_them(plugin, tmp_path,
+                                                         monkeypatch):
+    parts = tmp_path / "ur_parts"
+    parts.mkdir()
+    p1 = parts / "ur_123_part_001.mp4"
+    p2 = parts / "ur_123_part_002.mp4"
+    p1.write_bytes(b"0" * 2000)
+    p2.write_bytes(b"0" * 2000)
+    durs = {p1.name: 10.0, p2.name: 5.0}
+
+    plugin._allowed_recorded = True
+    plugin._camera_blocked = True
+    plugin._camera_windows = [(4.0, 6.0), (11.0, 12.0)]
+    plugin._blocked_since = None
+    plugin._recording_t0 = 100.0
+    plugin._mask_timeline = [
+        (0.0, "mask=a"), (3.0, "mask=b"), (12.0, "mask=c")]
+    plugin._mask_timeline_total = 15.0
+    plugin._entry = None
+
+    first = _Param([_Info(), str(p1)])
+    second = _Param([_Info(), str(p2)])
+
+    processed = []
+    resent = []
+    bg = []
+
+    def process(src, dst, progress_cb=None, gate="", mask_timeline=""):
+        processed.append((fm.os.path.basename(str(src)), gate, mask_timeline))
+        open(dst, "wb").write(b"1" * 2000)
+        return ""
+
+    def resend(method, saved):
+        resent.append(saved[1])
+
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_mp4_duration",
+                        lambda target: durs.get(fm.os.path.basename(str(target)), 0.0))
+    monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
+    monkeypatch.setattr(plugin, "_process_video", process)
+    monkeypatch.setattr(plugin, "_resend", resend)
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+    monkeypatch.setattr(plugin, "_error", lambda msg: None)
+    monkeypatch.setattr(plugin, "_bg", bg.append)
+
+    plugin._on_prepare_video(first)
+    plugin._on_prepare_video(second)
+    # Both chunks are accepted for sending and held back while a single
+    # background worker processes them one after another.
+    assert len(bg) == 1
+    assert first.result is None
+    assert second.result is None
+    bg[0]()
+
+    assert processed == [
+        (p1.name, "3.820-6.180", "0.000=mask=a\n3.000=mask=b"),
+        (p2.name, "0.820-2.180", "0.000=mask=b\n2.000=mask=c"),
+    ]
+    assert resent == [str(p1), str(p2)]
+    assert first.args[0].estimatedSize == 2000
+    assert first.args[0].notReadyYet is False
+    assert second.args[0].estimatedSize == 2000
+    assert second.args[0].notReadyYet is False
+    assert plugin._busy is False
+    assert plugin._send_jobs == []
+
+
+def test_parts_gate_is_clipped_to_chunk_boundaries(plugin):
+    plugin._recording_t0 = 100.0
+    plugin._blocked_since = None
+    plugin._camera_windows = [(9.0, 11.0)]
+
+    assert plugin._part_gate_spec(0.0, 10.0, 15.0) == "8.820-10.000"
+    assert plugin._part_gate_spec(10.0, 5.0, 15.0) == "0.000-1.180"
+
+
+def test_part_layout_falls_back_to_59s_segments(plugin, tmp_path, monkeypatch):
+    folder = tmp_path / "ur_parts"
+    folder.mkdir()
+    part = folder / "ur_7_part_003.mp4"
+    part.write_bytes(b"0" * 2000)
+    monkeypatch.setattr(plugin, "_mp4_duration",
+                        lambda target: 5.0 if str(target).endswith(part.name) else 0.0)
+    offset, total = plugin._part_layout(str(part))
+    assert offset == 118.0                       # (3 - 1) * 59
+    assert total == 177.0                        # offset + fallback segment
+
+
+def test_resend_passthrough_is_bound_to_its_thread(plugin, monkeypatch):
+    calls = []
+
+    class _Method:
+        def getParameterTypes(self):
+            return []
+
+        def setAccessible(self, flag):
+            pass
+
+        def invoke(self, obj, *args):
+            # Emulate the hook being called synchronously by Java on the same
+            # thread while the resend is running.
+            calls.append(plugin._is_own_resend())
+
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    plugin._passthrough = False
+    plugin._passthrough_tid = None
+    plugin._resend(_Method(), [])
+    assert calls == [True]
+    assert plugin._passthrough is False
+    assert plugin._passthrough_tid is None
+
+    # Another thread (fix.plugin's ur-splitter calling the next chunk) must
+    # not be mistaken for our own resend.
+    plugin._passthrough = True
+    plugin._passthrough_tid = -1
+    assert plugin._is_own_resend() is False
+    plugin._passthrough = False

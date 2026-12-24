@@ -85,6 +85,8 @@ public final class TrackSignals {
     private static volatile String gestureError = "";
     /** 21 normalized hand points (x0,y0,x1,y1,...), empty when no hand. */
     private static volatile float[] handLandmarks = new float[0];
+    /** uptimeMillis() of the last published hand, 0 when cleared. */
+    private static volatile long handStampMs;
     private static volatile String hudText = "";
     private static volatile String status = "";
     private static volatile long flashUntilMs;
@@ -117,6 +119,7 @@ public final class TrackSignals {
             gestureError = "";
             gestureModelReady = false;
             handLandmarks = new float[0];
+            handStampMs = 0L;
         } else if (!wasGestures) {
             // A new preview session starts a new GestureTracker.
             gestureModelReady = false;
@@ -133,6 +136,10 @@ public final class TrackSignals {
 
     public static String gestureModelPath() {
         return gestureModelPath;
+    }
+
+    public static String gestureError() {
+        return gestureError;
     }
 
     public static boolean emotionsEnabled() {
@@ -175,19 +182,26 @@ public final class TrackSignals {
     public static void publishHand(float[] points) {
         if (points == null || points.length < 42) {
             handLandmarks = new float[0];
+            handStampMs = 0L;
             return;
         }
         float[] copy = new float[42];
         System.arraycopy(points, 0, copy, 0, 42);
         handLandmarks = copy;
+        handStampMs = SystemClock.uptimeMillis();
     }
 
     public static void clearHand() {
         handLandmarks = new float[0];
+        handStampMs = 0L;
     }
 
     public static float[] handLandmarks() {
         return handLandmarks;
+    }
+
+    public static long handStampMs() {
+        return handStampMs;
     }
 
     /**
@@ -325,6 +339,7 @@ public final class TrackSignals {
         gestureRawName = "";
         gestureRawScore = 0f;
         handLandmarks = new float[0];
+        handStampMs = 0L;
         gestureError = error == null ? "" : error;
     }
 
@@ -401,6 +416,7 @@ public final class TrackSignals {
             gestureError = "";
             gestureModelReady = false;
             handLandmarks = new float[0];
+            handStampMs = 0L;
             status = "";
             hudText = "";
             flashUntilMs = 0;

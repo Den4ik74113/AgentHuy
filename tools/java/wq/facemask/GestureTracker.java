@@ -220,6 +220,11 @@ public final class GestureTracker {
             } else {
                 TrackSignals.clearHand();
             }
+            // The preview can request hand points without gesture scenarios
+            // (Fruit Ninja); never publish a gesture the user disabled.
+            if (!TrackSignals.gesturesEnabled()) {
+                return "";
+            }
             String fallback = hand == null ? "" : classifyHand(hand);
             // The neural category wins when it is confident.  When it is
             // missing, unsure, or agrees with the points, use the geometric
