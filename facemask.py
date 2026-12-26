@@ -27,7 +27,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.14.3"
+__version__ = "1.14.4"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -4453,11 +4453,13 @@ class ScenarioEngine(object):
         return float(emotion_scores(face).get(rule["target"], 0.0))
 
     def update(self, now, face, gesture="", gesture_score=0.0,
-               only_types=None):
+               only_types=None, only_gesture_types=None):
         """Returns a list of ``(rule, actions)`` fired at ``now`` seconds.
 
         ``only_types`` limits live-preview evaluation to harmless action types
         (the Fruit Ninja toggle) without dropping other rules from the engine.
+        ``only_gesture_types`` skips gesture rules without one of those action
+        types while leaving emotion rules untouched.
         """
         fired = []
         for rule in self.rules:
@@ -4465,6 +4467,10 @@ class ScenarioEngine(object):
                 continue
             if only_types is not None and not any(
                     a.get("type") in only_types for a in rule["actions"]):
+                continue
+            if rule["kind"] == "gesture" and only_gesture_types is not None \
+                    and not any(a.get("type") in only_gesture_types
+                                for a in rule["actions"]):
                 continue
             idx = rule["index"]
             st = self._state.get(idx)
@@ -5248,6 +5254,10 @@ class _SessionLifecycleHook(MethodHook):
                 p._set_preview_fruit_ninja(p._fruit_ninja_wanted())
             except Exception:
                 pass
+        try:
+            p._configure_tracking()
+        except Exception:
+            pass
 
     afterHookedMethod = after_hooked_method
 
@@ -5359,6 +5369,10 @@ class _CamHook(MethodHook):
             # send(4) finishes the circle for good; a probe left over from a
             # paused circle must not keep the camera open.
             self.p._stop_pause_probe(wait=False)
+        except Exception:
+            pass
+        try:
+            self.p._configure_tracking()
         except Exception:
             pass
         try:
@@ -5686,6 +5700,10 @@ class FaceMaskPlugin(BasePlugin):
             if di != int(self.get_setting("detector_idx", 0)):
                 self.set_setting("detector_idx", di)
                 self._log("детектор мигрирован на %s" % DET_KEYS[di])
+        except Exception:
+            pass
+        try:
+            self._migrate_game_scenario()
         except Exception:
             pass
         self._log("плагин загружен, версия " + __version__)
@@ -6355,7 +6373,9 @@ class FaceMaskPlugin(BasePlugin):
                       "жесты — по модели MediaPipe GestureRecognizer. В записи "
                       "они работают даже при выключенном показе маски (живой "
                       "предпросмотр остаётся фоновым), а на паузе жест "
-                      "продолжения ловит отдельная лёгкая проба."),
+                      "продолжения ловит отдельная лёгкая проба. Жест «Рога» "
+                      "включает и выключает Fruit Ninja во время записи, даже "
+                      "если тумблер жестов выключен."),
             Divider(text="Модель жестов: " + model),
             Text(text="Скачать модель жестов автоматически", on_click=lambda v: self._download_gesture_model()),
             Text(text="Выбрать файл gesture_recognizer.task…", on_click=lambda v: self._pick_file("gesture")),
@@ -6651,7 +6671,7 @@ class FaceMaskPlugin(BasePlugin):
             Switch(key="live_preview", text="Показывать маску при записи", default=True,
                    subtext="Живой предпросмотр в окне кружка; на видео не влияет"),
             Switch(key="fruit_ninja", text="Fruit Ninja в живом просмотре", default=False,
-                   subtext="Мини-игра: режьте фрукты пальцами; нужна модель жестов"),
+                   subtext="Мини-игра: режьте фрукты пальцами; жест «Рога» включает и выключает её во время записи; нужна модель жестов"),
             Selector(key="preview_quality", text="Качество предпросмотра", default=PREVIEW_DEFAULT,
                      items=[p[0] for p in PREVIEW_PRESETS]),
             Selector(key="mask_idx", text="Маска", default=0, items=[n for _k, _i, n, _p in self._mask_entries()]),
@@ -9015,6 +9035,27 @@ class FaceMaskPlugin(BasePlugin):
         return bool(getattr(self, "_track_test", False)
                     or self.get_setting("track_hud", False))
 
+    def _gestures_enabled(self):
+        """True, если распознаватель жестов должен публиковать жесты сценариев.
+
+        Во время записи жесты включаются и без тумблера «Трекинг жестов»,
+        чтобы жестом можно было включить/выключить игру; сценарий при этом
+        исполняет только игровые правила.
+        """
+        if self.get_setting("track_gestures", False):
+            return True
+        if not (getattr(self, "_recording", False)
+                or self._fruit_ninja_wanted()):
+            return False
+        engine = self._scenario_engine()
+        for rule in getattr(engine, "rules", []):
+            if not rule.get("enabled", True):
+                continue
+            if any(a.get("type") == "game"
+                   for a in rule.get("actions", [])):
+                return True
+        return False
+
     def _configure_tracking(self, reset=False):
         """Pushes the toggles and the gesture model path into the dex bridge."""
         if self._tracking_class() is None:
@@ -9027,7 +9068,7 @@ class FaceMaskPlugin(BasePlugin):
                              path if size >= 100 * 1024 else "")
             self._track_call("configure",
                              jboolean(bool(self.get_setting("track_emotions", False))),
-                             jboolean(bool(self.get_setting("track_gestures", False))),
+                             jboolean(self._gestures_enabled()),
                              jboolean(self._track_hud_enabled()))
             if not self.get_setting("track_gestures", False):
                 self._stop_pause_probe(wait=False)
@@ -9039,6 +9080,7 @@ class FaceMaskPlugin(BasePlugin):
         return bool(self.get_setting("track_emotions", False)
                     or self.get_setting("track_gestures", False)
                     or getattr(self, "_track_test", False)
+                    or self._gestures_enabled()
                     or self._fruit_ninja_wanted())
 
     def _start_tracking_poller(self):
@@ -9089,6 +9131,7 @@ class FaceMaskPlugin(BasePlugin):
                         and not getattr(self, "_track_test", False)
                         and (self.get_setting("track_emotions", False)
                              or self.get_setting("track_gestures", False)
+                             or self._gestures_enabled()
                              or self._fruit_ninja_wanted())
                         and not getattr(self, "_busy", False)
                         and getattr(self, "_cam_view", None) is not None
@@ -9127,15 +9170,27 @@ class FaceMaskPlugin(BasePlugin):
                 if active:
                     engine = self._scenario_engine()
                     if engine is not None:
+                        # Жесты без тумблера «Трекинг жестов» работают только
+                        # для игры: случайный жест не должен вызывать паузу,
+                        # смену маски, звук и т.п.
+                        game_gestures_only = (
+                            not live_only_game
+                            and not self.get_setting("track_gestures", False)
+                            and not getattr(self, "_track_test", False))
+                        now_ts = time.monotonic()
                         if live_only_game:
                             fired = engine.update(
-                                time.monotonic(), data["face"],
-                                data["gesture"], data["gesture_score"],
-                                only_types=("game",))
+                                now_ts, data["face"], data["gesture"],
+                                data["gesture_score"], only_types=("game",))
+                        elif game_gestures_only:
+                            fired = engine.update(
+                                now_ts, data["face"], data["gesture"],
+                                data["gesture_score"],
+                                only_gesture_types=("game",))
                         else:
                             fired = engine.update(
-                                time.monotonic(), data["face"],
-                                data["gesture"], data["gesture_score"])
+                                now_ts, data["face"], data["gesture"],
+                                data["gesture_score"])
                         for rule, actions in fired:
                             desc = "%s → %s" % (
                                 rule["name"],
@@ -9149,7 +9204,9 @@ class FaceMaskPlugin(BasePlugin):
                                 self._log("[тест] сценарий: " + desc)
                             else:
                                 acts = list(actions)
-                                if live_only_game:
+                                if live_only_game or (
+                                        game_gestures_only
+                                        and rule.get("kind") == "gesture"):
                                     acts = [a for a in acts
                                             if a.get("type") == "game"]
                                     if not acts:
@@ -9233,6 +9290,45 @@ class FaceMaskPlugin(BasePlugin):
                 self._track_call("setHudText", text)
             except Exception:
                 pass
+
+    def _migrate_game_scenario(self):
+        """Один раз добавляет правило жеста Fruit Ninja в сохранённый старый JSON."""
+        marker = "scenarios_game_migrated"
+        if self.get_setting(marker, False):
+            return
+        self.set_setting(marker, True)
+        raw = self.get_setting("scenarios_json", None)
+        if not raw:
+            return
+        try:
+            data = json.loads(str(raw))
+        except Exception:
+            return
+        rules = data.get("rules") if isinstance(data, dict) else data
+        if not isinstance(rules, list):
+            return
+        for rule in rules:
+            if not isinstance(rule, dict):
+                continue
+            for act in rule.get("actions", []) or []:
+                if isinstance(act, dict) and str(
+                        act.get("type", act.get("action", ""))
+                ).strip().lower() == "game":
+                    return
+        template = None
+        for rule in DEFAULT_SCENARIO_RULES:
+            if any(a.get("type") == "game"
+                   for a in rule.get("actions", [])):
+                template = rule
+                break
+        if template is None:
+            return
+        rules.append(json.loads(json.dumps(template)))
+        self.set_setting("scenarios_json", json.dumps(
+            data, ensure_ascii=False, separators=(",", ":")))
+        self._scenario = None
+        self._scenario_key = None
+        self._log("сценарии: добавлено правило жеста Fruit Ninja")
 
     def _scenario_engine(self):
         text = str(self.get_setting("scenarios_json", default_scenarios_json()))
@@ -10007,6 +10103,10 @@ class FaceMaskPlugin(BasePlugin):
                 self._start_fruit_ninja_timeline()
             except Exception:
                 self._log("таймлайн Fruit Ninja: " + traceback.format_exc()[-300:])
+            try:
+                self._configure_tracking()
+            except Exception:
+                pass
         # Tracking starts with the preview; this also covers builds where the
         # preview was already running before the recording began.
         self._start_tracking_poller()
@@ -10041,6 +10141,10 @@ class FaceMaskPlugin(BasePlugin):
                 pass
         try:
             self._stop_pause_probe(wait=False)
+        except Exception:
+            pass
+        try:
+            self._configure_tracking()
         except Exception:
             pass
         self._drain_diag()

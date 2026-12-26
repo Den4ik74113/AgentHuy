@@ -261,6 +261,149 @@ def test_scenario_game_toggles_override_and_poller(plugin, monkeypatch):
     assert plugin._fruit_ninja_wanted() is False
 
 
+def test_game_gesture_runs_during_recording_without_gesture_toggle(
+        plugin, monkeypatch):
+    assert plugin._gestures_enabled() is False
+    assert plugin._tracking_active() is False
+
+    plugin._recording = True
+    assert plugin._gestures_enabled() is True
+    assert plugin._tracking_active() is True
+
+    calls = {}
+
+    def fake_call(name, *args):
+        calls[name] = args
+        return None
+
+    monkeypatch.setattr(plugin, "_tracking_class", lambda: object())
+    monkeypatch.setattr(plugin, "_gesture_model_info",
+                        lambda: ("/m/gesture.task", 200000))
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: None)
+    monkeypatch.setattr(plugin, "_track_call", fake_call)
+
+    plugin._configure_tracking()
+    assert calls["configure"][1].value is True
+
+    plugin._recording = False
+    plugin._configure_tracking()
+    assert calls["configure"][1].value is False
+
+    # The setting alone keeps gestures for the game in the live preview.
+    plugin.set_setting("fruit_ninja", True)
+    assert plugin._gestures_enabled() is True
+    plugin.set_setting("fruit_ninja", False)
+
+    # Without an enabled game rule there is no reason to run gestures.
+    plugin.set_setting("scenarios_json", json.dumps([{
+        "on": "emotion:smile", "hold": 0,
+        "actions": [{"type": "mask", "value": "next"}],
+    }]))
+    plugin._scenario = None
+    plugin._scenario_key = None
+    plugin._recording = True
+    assert plugin._gestures_enabled() is False
+
+
+def test_only_gesture_types_keeps_emotion_rules_and_game():
+    engine = fm.ScenarioEngine([
+        {"name": "game", "on": "gesture:rock", "min": 0.5, "hold": 0.0,
+         "actions": [{"type": "game", "value": "fruit_ninja:on"}]},
+        {"name": "pause", "on": "gesture:palm", "min": 0.5, "hold": 0.0,
+         "actions": [{"type": "record", "value": "togglePause"}]},
+        {"name": "smile", "on": "emotion:smile", "min": 0.5, "hold": 0.0,
+         "actions": [{"type": "mask", "value": "next"}]},
+    ])
+    assert engine.update(0.0, {}, "palm", 0.9,
+                         only_gesture_types=("game",)) == []
+    fired = engine.update(0.1, {}, "rock", 0.9,
+                          only_gesture_types=("game",))
+    assert fired and fired[0][0]["name"] == "game"
+    fired = engine.update(0.2, {"smileL": 1.0, "smileR": 1.0}, "", 0.0,
+                          only_gesture_types=("game",))
+    assert fired and fired[0][0]["name"] == "smile"
+
+
+def test_recording_gesture_filter_dispatches_only_game_actions(
+        plugin, monkeypatch):
+    dispatched = []
+
+    class _Stop:
+        def __init__(self):
+            self.waited = False
+
+        def is_set(self):
+            return self.waited
+
+        def wait(self, timeout):
+            self.waited = True
+            return True
+
+    class _Engine:
+        def __init__(self):
+            self.calls = []
+
+        def update(self, now, face, gesture, score, **kwargs):
+            self.calls.append(kwargs)
+            return [({"name": "mix", "kind": "gesture"}, [
+                {"type": "game", "value": "fruit_ninja:on"},
+                {"type": "record", "value": "stop"},
+            ])]
+
+    engine = _Engine()
+    monkeypatch.setattr(plugin, "_track_call",
+                        lambda name, *a: "g=Rock_On|gs=0.95|gr=1"
+                        if name == "snapshot" else None)
+    monkeypatch.setattr(plugin, "_update_track_hud", lambda data: None)
+    monkeypatch.setattr(plugin, "_dispatch_actions",
+                        lambda actions: dispatched.append(actions))
+    monkeypatch.setattr(fm, "run_on_ui_thread",
+                        lambda fn: (dispatched.append("ui"), fn()))
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine)
+    plugin._entry = object()
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._track_test = False
+    plugin._track_poll_stop = _Stop()
+
+    plugin._track_poll_loop()
+    assert engine.calls[0]["only_gesture_types"] == ("game",)
+    assert [a for a in dispatched if isinstance(a, list)] == [
+        [{"type": "game", "value": "fruit_ninja:on"}]]
+
+    # With the gesture toggle on, every action of the rule still runs.
+    dispatched.clear()
+    plugin.set_setting("track_gestures", True)
+    engine2 = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine2)
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert "only_gesture_types" not in engine2.calls[0]
+    assert [a for a in dispatched if isinstance(a, list)] == [[
+        {"type": "game", "value": "fruit_ninja:on"},
+        {"type": "record", "value": "stop"},
+    ]]
+
+
+def test_old_saved_scenarios_get_game_gesture_once(plugin):
+    old = json.dumps([{
+        "name": "old", "on": "emotion:smile", "hold": 0,
+        "actions": [{"type": "mask", "value": "next"}],
+    }])
+    plugin.set_setting("scenarios_json", old)
+    plugin._migrate_game_scenario()
+    saved = json.loads(plugin.get_setting("scenarios_json"))
+    assert len(saved) == 2
+    assert [r["on"] for r in saved].count("gesture:rock") == 1
+    assert any(a.get("type") == "game"
+               for r in saved for a in r.get("actions", []))
+    # A deliberate removal after the migration is not undone on next load.
+    plugin.set_setting("scenarios_json", old)
+    plugin._migrate_game_scenario()
+    assert plugin.get_setting("scenarios_json") == old
+
+
 def test_scenario_pages_and_save_validation(plugin, monkeypatch):
     monkeypatch.setattr(plugin, "_root", lambda: "")
     infos = []

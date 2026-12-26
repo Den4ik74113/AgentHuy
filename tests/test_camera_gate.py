@@ -1318,7 +1318,7 @@ def test_mask_only_scenario_actions_skip_the_ui_thread(plugin, monkeypatch):
         def __init__(self, actions):
             self.actions = actions
 
-        def update(self, now, face, gesture, score):
+        def update(self, now, face, gesture, score, **kwargs):
             return [({"name": "test"}, self.actions)]
 
     monkeypatch.setattr(plugin, "_track_call", lambda *a, **kw: None)
