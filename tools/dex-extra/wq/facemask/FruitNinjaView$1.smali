@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/FruitNinjaView;)V
     .registers 2
 
-    .line 52
+    .line 54
     iput-object p1, p0, Lwq/facemask/FruitNinjaView$1;->this$0:Lwq/facemask/FruitNinjaView;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +38,12 @@
 .method public run()V
     .registers 2
 
-    .line 55
+    .line 57
     iget-object v0, p0, Lwq/facemask/FruitNinjaView$1;->this$0:Lwq/facemask/FruitNinjaView;
 
     # invokes: Lwq/facemask/FruitNinjaView;->tick()V
     invoke-static {v0}, Lwq/facemask/FruitNinjaView;->access$0(Lwq/facemask/FruitNinjaView;)V
 
-    .line 56
+    .line 58
     return-void
 .end method

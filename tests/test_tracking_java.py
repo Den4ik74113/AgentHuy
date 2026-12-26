@@ -142,11 +142,17 @@ def test_live_preview_samples_gestures_on_a_dedicated_worker():
     assert "TrackSignals.handStampMs()" in ninja
     assert "TrackSignals.gestureError()" in ninja
     assert "public static String gestureError()" in _read(JAVA / "TrackSignals.java")
-    assert "FINGERTIPS = {4, 8, 12, 16, 20}" in ninja
+    # One point per hand: the index fingertip only, one trail, one segment.
+    assert "FINGERTIPS" not in ninja
+    assert "FINGERTIP = 8" in ninja
+    assert "int idx = FINGERTIP * 2;" in ninja
     assert "segmentHitsCircle(" in ninja
     assert "public void setActive(boolean on)" in ninja
     assert "removeCallbacks(tickRunnable);" in ninja
     assert 'score++;' in ninja
+    assert "FruitNinjaOverlay.recordOff();" in ninja
+    assert "FruitNinjaOverlay.recordState(buildRecordState(now));" in ninja
+    assert "FruitNinjaOverlay.isRecording()" in ninja
     # Hands are painted from the same normalized points that produced the
     # gesture, so a missing dot means a missing hand, not a missing gesture.
     assert "drawHandDots(frame);" in src
@@ -294,12 +300,53 @@ def test_mp_detector_forwards_the_result_to_track_signals():
         assert text.count("const/4 v5, 0x1") >= 2
 
 
+def test_fruit_ninja_overlay_records_and_replays_states():
+    src = _read(JAVA / "FruitNinjaOverlay.java")
+    assert "public final class FruitNinjaOverlay" in src
+    for name in ("public static void startRecording()",
+                 "public static void setPaused(boolean value)",
+                 "public static String finishRecording()",
+                 "public static boolean isRecording()",
+                 "public static void recordState(String state)",
+                 "public static void recordOff()",
+                 "public static synchronized void configure(String spec)",
+                 "public static synchronized void clear()",
+                 "public static boolean active()",
+                 "public static synchronized void apply(int[] pixels, int w, int h,"):
+        assert name in src
+    assert "Locale.US" in src
+    assert '"%d.%03d=%s"' in src
+    assert '"-".equals(state)' in src
+    assert "Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)" in src
+    assert "scratch.setPixels(pixels, 0, w, 0, 0, w, h);" in src
+    assert "scratch.getPixels(pixels, 0, w, 0, 0, w, h);" in src
+    assert "FruitNinjaView.FRUIT_COLORS" in src
+    # The "-" marker stops drawing once the game is closed or paused.
+    assert '"-".equals(raw)' in src
+    assert "pauseStartMs" in src and "pausedTotalMs" in src
+    # The replay format mirrors FruitNinjaView.buildRecordState().
+    for field in ("score", "hint", "fruitCount", "particleCount",
+                  "trailCount"):
+        assert field in src
+
+
 def test_java_helpers_are_present_as_smali():
-    for name in ("TrackSignals.smali", "GestureTracker.smali", "FruitNinjaView.smali"):
+    for name in ("TrackSignals.smali", "GestureTracker.smali",
+                 "FruitNinjaView.smali", "FruitNinjaOverlay.smali",
+                 "FruitNinjaOverlay$GameState.smali"):
         path = DEX_EXTRA / name
         assert path.exists()
         text = _read(path)
-        assert ".class public final Lwq/facemask/" in text
+        assert ".class " in text and "Lwq/facemask/" in text
+    overlay_smali = _read(DEX_EXTRA / "FruitNinjaOverlay.smali")
+    for method in ("startRecording()V", "setPaused(Z)V",
+                   "finishRecording()Ljava/lang/String;", "isRecording()Z",
+                   "recordState(Ljava/lang/String;)V", "recordOff()V",
+                   "configure(Ljava/lang/String;)V", "clear()V",
+                   "active()Z", "apply([IIIF)V"):
+        assert method.split("(")[0] in overlay_smali or method in overlay_smali
+    assert ".method public static declared-synchronized apply([IIIF)V" in overlay_smali
+    assert ".method public static declared-synchronized configure(Ljava/lang/String;)V" in overlay_smali
     assert ".method public static publishFaceResult" in _read(
         DEX_EXTRA / "TrackSignals.smali")
     gesture_smali = _read(DEX_EXTRA / "GestureTracker.smali")
@@ -338,8 +385,23 @@ def test_python_settings_and_poller_are_wired():
     assert 'self._preview_call("_preview_ninja", "setFruitNinja", enabled)' in src
     settings_preview = src[src.index("def _act_preview_live"):
                           src.index("def create_settings")]
-    assert "self._set_preview_fruit_ninja(self.get_setting(\"fruit_ninja\", False))" in settings_preview
+    assert "self._set_preview_fruit_ninja(self._fruit_ninja_wanted())" in settings_preview
     live = src[src.index("def _start_live_preview"):
                src.index("def _stop_live_preview")]
-    assert "self._set_preview_fruit_ninja(self.get_setting(\"fruit_ninja\", False))" in live
-    assert 'and not self.get_setting("fruit_ninja", False)' in live
+    assert "self._set_preview_fruit_ninja(self._fruit_ninja_wanted())" in live
+    assert "if not show_mask and not self._tracking_active():" in live
+    assert 'key="fruit_ninja"' in src
+    # The game and scenario override keep the background sampler alive even
+    # when neither the mask nor gesture toggles are on.
+    assert "def _fruit_ninja_wanted(self):" in src
+    assert "def _start_fruit_ninja_timeline(self):" in src
+    assert "def _finish_fruit_ninja_timeline(self):" in src
+    assert "def _set_fruit_ninja_overlay(self, spec):" in src
+    track_active = src[src.index("def _tracking_active(self):"):
+                       src.index("def _start_tracking_poller(self):")]
+    assert "or self._fruit_ninja_wanted()" in track_active
+    assert "self._set_fruit_ninja_overlay(fruit_ninja_timeline)" in src
+    # Pause freezes the timeline clock in Java as well.
+    assert 'self._ninja_call("setPaused", jboolean(bool(paused)))' in src
+    assert 'self._ninja_call("startRecording")' in src
+    assert 'self._ninja_call("finishRecording")' in src

@@ -191,6 +191,74 @@ def test_describe_action_is_human_readable():
     assert fm.describe_action({"type": "effect", "value": "flash"}) == "вспышка"
     assert "звук" in fm.describe_action({"type": "sound", "value": "off"})
     assert "пауза" in fm.describe_action({"type": "record", "value": "togglePause"})
+    assert "Fruit Ninja" in fm.describe_action(
+        {"type": "game", "value": "fruit_ninja:on"})
+    assert "выкл" in fm.describe_action({"type": "game", "value": "off"})
+
+
+def test_game_action_is_normalized_and_default_rule_toggles_ninja():
+    assert fm._parse_game_action("fruit_ninja:toggle") == ("fruit_ninja", "toggle")
+    assert fm._parse_game_action("on") == ("fruit_ninja", "on")
+    assert fm._parse_game_action("fruit_ninja:off") == ("fruit_ninja", "off")
+    assert fm._parse_game_action("") == ("fruit_ninja", "toggle")
+    rules = json.loads(fm.default_scenarios_json())
+    game_rules = [r for r in rules
+                  if any(a.get("type") == "game" for a in r.get("actions", []))]
+    assert any(r["on"] == "gesture:rock"
+               and r["actions"][0]["value"] == "fruit_ninja:toggle"
+               for r in game_rules)
+    engine = fm.ScenarioEngine([
+        {"name": "game", "on": "gesture:rock", "min": 0.5, "hold": 0.0,
+         "actions": [{"type": "game", "game": "fruit_ninja", "value": "on"}]},
+        {"name": "sound", "on": "gesture:palm", "min": 0.5, "hold": 0.0,
+         "actions": [{"type": "sound", "value": "off"}]},
+    ])
+    assert engine.rules[0]["actions"] == [
+        {"type": "game", "value": "fruit_ninja:on"}]
+    # Only game actions are evaluated in the live preview, so recording
+    # actions cannot fire from the settings preview.
+    fired = engine.update(0.0, {}, "rock", 0.9, only_types=("game",))
+    assert fired and fired[0][0]["name"] == "game"
+    assert fired[0][1] == [{"type": "game", "value": "fruit_ninja:on"}]
+    assert engine.update(0.1, {}, "palm", 0.9, only_types=("game",)) == []
+    # The full engine still sees the sound rule while recording.
+    fired = engine.update(0.2, {}, "palm", 0.9)
+    assert fired and fired[0][0]["name"] == "sound"
+
+
+def test_scenario_game_toggles_override_and_poller(plugin, monkeypatch):
+    previews = []
+    poller = []
+    monkeypatch.setattr(plugin, "_set_preview_fruit_ninja",
+                        lambda enabled: previews.append(bool(enabled)))
+    monkeypatch.setattr(plugin, "_start_tracking_poller",
+                        lambda: poller.append("start"))
+    monkeypatch.setattr(plugin, "_stop_tracking_poller",
+                        lambda: poller.append("stop"))
+    monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    plugin._scenario_game_on = None
+    monkeypatch.setitem(plugin._settings, "fruit_ninja", False)
+
+    assert plugin._fruit_ninja_wanted() is False
+    plugin._scenario_game("fruit_ninja:toggle")
+    assert plugin._scenario_game_on is True
+    assert plugin._fruit_ninja_wanted() is True
+    assert previews[-1] is True
+    assert poller == ["start"]
+
+    # While gestures are tracked the sampler must stay alive after disabling.
+    monkeypatch.setitem(plugin._settings, "track_gestures", True)
+    plugin._scenario_game("fruit_ninja:off")
+    assert plugin._scenario_game_on is False
+    assert plugin._fruit_ninja_wanted() is False
+    assert previews[-1] is False
+    assert poller == ["start"]
+
+    plugin._scenario_game("on")
+    assert plugin._fruit_ninja_wanted() is True
+    plugin._scenario_game("toggle")
+    assert plugin._fruit_ninja_wanted() is False
 
 
 def test_scenario_pages_and_save_validation(plugin, monkeypatch):

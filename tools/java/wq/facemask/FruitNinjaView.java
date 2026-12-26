@@ -13,11 +13,13 @@ import java.util.Random;
 /**
  * Small Fruit Ninja test game drawn over the live camera preview.
  *
- * <p>Hands are sliced with the five fingertips published by
- * {@link GestureTracker} through {@link TrackSignals}.  The game runs on a
- * cheap 30 FPS UI timer and only exists in the preview: it never touches the
- * camera session, recording or the encoder.  Points are normalized to the
- * sampled square (0..1) and mapped into the centered square of this view.</p>
+ * <p>The game uses one point per hand: the tip of the index finger (landmark
+ * 8) published by {@link GestureTracker} through {@link TrackSignals}.  The
+ * previous and current points form one cutting segment; there is no need to
+ * scan five fingertips and five trails every tick.  The game runs on a cheap
+ * 30 FPS UI timer and never touches the camera session or the encoder.  When a
+ * circle is being recorded, each tick is forwarded to
+ * {@link FruitNinjaOverlay} so the sent circle can replay the game.</p>
  */
 public final class FruitNinjaView extends View {
 
@@ -25,8 +27,8 @@ public final class FruitNinjaView extends View {
     private static final long HAND_TTL_MS = 700L;
     private static final long TRAIL_MS = 320L;
     private static final int TRAIL_POINTS = 6;
-    private static final int[] FINGERTIPS = {4, 8, 12, 16, 20};
-    private static final int[] FRUIT_COLORS = {
+    private static final int FINGERTIP = 8;
+    static final int[] FRUIT_COLORS = {
             0xFFE53935, 0xFFFF9800, 0xFF43A047, 0xFFFDD835, 0xFF8E24AA
     };
 
@@ -41,13 +43,13 @@ public final class FruitNinjaView extends View {
     private final List<Fruit> fruits = new ArrayList<Fruit>();
     private final List<Particle> particles = new ArrayList<Particle>();
 
-    private final float[] trailX = new float[FINGERTIPS.length * TRAIL_POINTS];
-    private final float[] trailY = new float[FINGERTIPS.length * TRAIL_POINTS];
-    private final long[] trailT = new long[FINGERTIPS.length * TRAIL_POINTS];
-    private final int[] trailCount = new int[FINGERTIPS.length];
-    private final float[] prevX = new float[FINGERTIPS.length];
-    private final float[] prevY = new float[FINGERTIPS.length];
-    private final boolean[] hasPrev = new boolean[FINGERTIPS.length];
+    private final float[] trailX = new float[TRAIL_POINTS];
+    private final float[] trailY = new float[TRAIL_POINTS];
+    private final long[] trailT = new long[TRAIL_POINTS];
+    private int trailCount;
+    private float prevX;
+    private float prevY;
+    private boolean hasPrev;
 
     private final Runnable tickRunnable = new Runnable() {
         @Override
@@ -86,6 +88,9 @@ public final class FruitNinjaView extends View {
                 startLoop();
             }
             return;
+        }
+        if (!on) {
+            FruitNinjaOverlay.recordOff();
         }
         active = on;
         stopLoop();
@@ -126,10 +131,8 @@ public final class FruitNinjaView extends View {
     }
 
     private void resetHand() {
-        for (int i = 0; i < FINGERTIPS.length; i++) {
-            hasPrev[i] = false;
-            trailCount[i] = 0;
-        }
+        hasPrev = false;
+        trailCount = 0;
     }
 
     private void startLoop() {
@@ -156,12 +159,15 @@ public final class FruitNinjaView extends View {
         lastTickMs = now;
         float dt = Math.max(0.001f, Math.min(0.06f, elapsed / 1000f));
         update(dt, now);
+        if (FruitNinjaOverlay.isRecording()) {
+            FruitNinjaOverlay.recordState(buildRecordState(now));
+        }
         invalidate();
         postDelayed(tickRunnable, TICK_MS);
     }
 
     private void update(float dt, long now) {
-        readHands(now);
+        readHand(now);
         spawnCooldown -= dt;
         if (spawnCooldown <= 0f && fruits.size() < 5) {
             spawnFruit();
@@ -196,7 +202,7 @@ public final class FruitNinjaView extends View {
         }
     }
 
-    private void readHands(long now) {
+    private void readHand(long now) {
         float[] points = TrackSignals.handLandmarks();
         long stamp = TrackSignals.handStampMs();
         if (points == null || points.length < 42 || stamp == 0L
@@ -205,55 +211,49 @@ public final class FruitNinjaView extends View {
             return;
         }
         lastHandSeenMs = now;
-        for (int f = 0; f < FINGERTIPS.length; f++) {
-            int idx = FINGERTIPS[f] * 2;
-            float cx = points[idx];
-            float cy = points[idx + 1];
-            if (hasPrev[f]) {
-                sliceAlong(prevX[f], prevY[f], cx, cy);
-            }
-            hasPrev[f] = true;
-            prevX[f] = cx;
-            prevY[f] = cy;
-            addTrailPoint(f, cx, cy, now);
+        int idx = FINGERTIP * 2;
+        float x = points[idx];
+        float y = points[idx + 1];
+        if (hasPrev) {
+            sliceAlong(prevX, prevY, x, y);
         }
-        pruneTrails(now);
+        hasPrev = true;
+        prevX = x;
+        prevY = y;
+        addTrailPoint(x, y, now);
+        pruneTrail(now);
     }
 
-    private void addTrailPoint(int finger, float x, float y, long now) {
-        int base = finger * TRAIL_POINTS;
+    private void addTrailPoint(float x, float y, long now) {
         for (int k = TRAIL_POINTS - 1; k > 0; k--) {
-            trailX[base + k] = trailX[base + k - 1];
-            trailY[base + k] = trailY[base + k - 1];
-            trailT[base + k] = trailT[base + k - 1];
+            trailX[k] = trailX[k - 1];
+            trailY[k] = trailY[k - 1];
+            trailT[k] = trailT[k - 1];
         }
-        trailX[base] = x;
-        trailY[base] = y;
-        trailT[base] = now;
-        if (trailCount[finger] < TRAIL_POINTS) {
-            trailCount[finger]++;
+        trailX[0] = x;
+        trailY[0] = y;
+        trailT[0] = now;
+        if (trailCount < TRAIL_POINTS) {
+            trailCount++;
         }
     }
 
-    private void pruneTrails(long now) {
-        for (int f = 0; f < FINGERTIPS.length; f++) {
-            int base = f * TRAIL_POINTS;
-            int kept = 0;
-            while (kept < trailCount[f]) {
-                if (now - trailT[base + kept] <= TRAIL_MS) {
-                    break;
-                }
-                kept++;
+    private void pruneTrail(long now) {
+        int kept = 0;
+        while (kept < trailCount) {
+            if (now - trailT[kept] <= TRAIL_MS) {
+                break;
             }
-            if (kept > 0) {
-                int left = trailCount[f] - kept;
-                for (int k = 0; k < left; k++) {
-                    trailX[base + k] = trailX[base + k + kept];
-                    trailY[base + k] = trailY[base + k + kept];
-                    trailT[base + k] = trailT[base + k + kept];
-                }
-                trailCount[f] = left;
+            kept++;
+        }
+        if (kept > 0) {
+            int left = trailCount - kept;
+            for (int k = 0; k < left; k++) {
+                trailX[k] = trailX[k + kept];
+                trailY[k] = trailY[k + kept];
+                trailT[k] = trailT[k + kept];
             }
+            trailCount = left;
         }
     }
 
@@ -296,7 +296,7 @@ public final class FruitNinjaView extends View {
         fruit.y = 1.08f;
         fruit.vx = (random.nextFloat() - 0.5f) * 0.28f;
         fruit.vy = -(0.95f + random.nextFloat() * 0.35f);
-        fruit.color = FRUIT_COLORS[random.nextInt(FRUIT_COLORS.length)];
+        fruit.color = random.nextInt(FRUIT_COLORS.length);
         fruits.add(fruit);
     }
 
@@ -318,6 +318,49 @@ public final class FruitNinjaView extends View {
         }
     }
 
+    private String buildRecordState(long now) {
+        StringBuilder sb = new StringBuilder(160);
+        sb.append(score).append(';');
+        int hint = 0;
+        if (lastHandSeenMs == 0L) {
+            String error = TrackSignals.gestureError();
+            hint = (error != null && error.length() > 0) ? 2 : 1;
+        }
+        sb.append(hint).append(';');
+        int n = fruits.size();
+        sb.append(n);
+        for (int i = 0; i < n; i++) {
+            Fruit fruit = fruits.get(i);
+            sb.append(',').append(Math.round(fruit.x * 1000f))
+                    .append(',').append(Math.round(fruit.y * 1000f))
+                    .append(',').append(Math.round(fruit.r * 1000f))
+                    .append(',').append(fruit.color);
+        }
+        sb.append(';');
+        n = particles.size();
+        sb.append(n);
+        for (int i = 0; i < n; i++) {
+            Particle p = particles.get(i);
+            int life = p.maxLife > 0f
+                    ? Math.round(Math.max(0f, Math.min(1f, p.life / p.maxLife)) * 1000f)
+                    : 0;
+            sb.append(',').append(Math.round(p.x * 1000f))
+                    .append(',').append(Math.round(p.y * 1000f))
+                    .append(',').append(Math.round(p.radius * 1000f))
+                    .append(',').append(life)
+                    .append(',').append(p.color);
+        }
+        sb.append(';');
+        sb.append(trailCount);
+        for (int k = 0; k < trailCount; k++) {
+            long age = Math.max(0L, Math.min(10000L, now - trailT[k]));
+            sb.append(',').append(Math.round(trailX[k] * 1000f))
+                    .append(',').append(Math.round(trailY[k] * 1000f))
+                    .append(',').append(age);
+        }
+        return sb.toString();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         int w = getWidth();
@@ -332,26 +375,23 @@ public final class FruitNinjaView extends View {
         if (density <= 0f) {
             density = 1f;
         }
+        long now = SystemClock.uptimeMillis();
 
         bladePaint.setStrokeWidth(Math.max(3f * density, side * 0.012f));
-        for (int f = 0; f < FINGERTIPS.length; f++) {
-            int base = f * TRAIL_POINTS;
-            int count = trailCount[f];
-            for (int k = count - 2; k >= 0; k--) {
-                long age = SystemClock.uptimeMillis() - trailT[base + k + 1];
-                if (age > TRAIL_MS) {
-                    continue;
-                }
-                int alpha = (int) (225f * (1f - age / (float) TRAIL_MS));
-                if (alpha < 24) {
-                    alpha = 24;
-                }
-                bladePaint.setColor((alpha << 24) | 0x00FFFFFF);
-                canvas.drawLine(ox + trailX[base + k + 1] * side,
-                        oy + trailY[base + k + 1] * side,
-                        ox + trailX[base + k] * side,
-                        oy + trailY[base + k] * side, bladePaint);
+        for (int k = trailCount - 2; k >= 0; k--) {
+            long age = now - trailT[k + 1];
+            if (age > TRAIL_MS) {
+                continue;
             }
+            int alpha = (int) (225f * (1f - age / (float) TRAIL_MS));
+            if (alpha < 24) {
+                alpha = 24;
+            }
+            bladePaint.setColor((alpha << 24) | 0x00FFFFFF);
+            canvas.drawLine(ox + trailX[k + 1] * side,
+                    oy + trailY[k + 1] * side,
+                    ox + trailX[k] * side,
+                    oy + trailY[k] * side, bladePaint);
         }
 
         for (int i = 0; i < particles.size(); i++) {
@@ -362,7 +402,8 @@ public final class FruitNinjaView extends View {
             } else if (alpha > 255) {
                 alpha = 255;
             }
-            particlePaint.setColor((alpha << 24) | (p.color & 0x00FFFFFF));
+            particlePaint.setColor((alpha << 24)
+                    | (FRUIT_COLORS[p.color] & 0x00FFFFFF));
             canvas.drawCircle(ox + p.x * side, oy + p.y * side,
                     p.radius * side, particlePaint);
         }
@@ -372,7 +413,7 @@ public final class FruitNinjaView extends View {
             float cx = ox + fruit.x * side;
             float cy = oy + fruit.y * side;
             float radius = fruit.r * side;
-            fruitPaint.setColor(fruit.color);
+            fruitPaint.setColor(FRUIT_COLORS[fruit.color]);
             canvas.drawCircle(cx, cy, radius, fruitPaint);
             detailPaint.setColor(0x55555555);
             canvas.drawCircle(cx + radius * 0.35f, cy + radius * 0.35f,

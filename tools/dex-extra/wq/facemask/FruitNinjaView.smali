@@ -13,9 +13,9 @@
 
 
 # static fields
-.field private static final FINGERTIPS:[I
+.field private static final FINGERTIP:I = 0x8
 
-.field private static final FRUIT_COLORS:[I
+.field static final FRUIT_COLORS:[I
 
 .field private static final HAND_TTL_MS:J = 0x2bcL
 
@@ -47,7 +47,7 @@
     .end annotation
 .end field
 
-.field private final hasPrev:[Z
+.field private hasPrev:Z
 
 .field private lastHandSeenMs:J
 
@@ -67,9 +67,9 @@
     .end annotation
 .end field
 
-.field private final prevX:[F
+.field private prevX:F
 
-.field private final prevY:[F
+.field private prevY:F
 
 .field private final random:Ljava/util/Random;
 
@@ -83,7 +83,7 @@
 
 .field private final tickRunnable:Ljava/lang/Runnable;
 
-.field private final trailCount:[I
+.field private trailCount:I
 
 .field private final trailT:[J
 
@@ -96,27 +96,10 @@
 .method static constructor <clinit>()V
     .registers 5
 
-    .line 28
-    const/16 v0, 0x10
-
-    const/16 v1, 0x14
-
-    const/4 v2, 0x4
-
-    const/16 v3, 0x8
-
-    const/16 v4, 0xc
-
-    filled-new-array {v2, v3, v4, v0, v1}, [I
-
-    move-result-object v0
-
-    sput-object v0, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    .line 29
+    .line 31
     nop
 
-    .line 30
+    .line 32
     const v0, -0x227cb
 
     const v1, -0x71db56
@@ -131,20 +114,20 @@
 
     move-result-object v0
 
-    .line 29
+    .line 31
     sput-object v0, Lwq/facemask/FruitNinjaView;->FRUIT_COLORS:[I
 
-    .line 31
+    .line 33
     return-void
 .end method
 
 .method public constructor <init>(Landroid/content/Context;)V
     .registers 4
 
-    .line 68
+    .line 70
     invoke-direct {p0, p1}, Landroid/view/View;-><init>(Landroid/content/Context;)V
 
-    .line 33
+    .line 35
     new-instance p1, Landroid/graphics/Paint;
 
     const/4 v0, 0x1
@@ -153,463 +136,777 @@
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->fruitPaint:Landroid/graphics/Paint;
 
-    .line 34
+    .line 36
     new-instance p1, Landroid/graphics/Paint;
 
     invoke-direct {p1, v0}, Landroid/graphics/Paint;-><init>(I)V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
 
-    .line 35
+    .line 37
     new-instance p1, Landroid/graphics/Paint;
 
     invoke-direct {p1, v0}, Landroid/graphics/Paint;-><init>(I)V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
-    .line 36
+    .line 38
     new-instance p1, Landroid/graphics/Paint;
 
     invoke-direct {p1, v0}, Landroid/graphics/Paint;-><init>(I)V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
-    .line 37
+    .line 39
     new-instance p1, Landroid/graphics/Paint;
 
     invoke-direct {p1, v0}, Landroid/graphics/Paint;-><init>(I)V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
-    .line 38
+    .line 40
     new-instance p1, Landroid/graphics/Paint;
 
     invoke-direct {p1, v0}, Landroid/graphics/Paint;-><init>(I)V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->particlePaint:Landroid/graphics/Paint;
 
-    .line 39
+    .line 41
     new-instance p1, Ljava/util/Random;
 
     invoke-direct {p1}, Ljava/util/Random;-><init>()V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->random:Ljava/util/Random;
 
-    .line 41
+    .line 43
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
-    .line 42
+    .line 44
     new-instance p1, Ljava/util/ArrayList;
 
     invoke-direct {p1}, Ljava/util/ArrayList;-><init>()V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
 
-    .line 44
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length p1, p1
-
-    mul-int/lit8 p1, p1, 0x6
-
-    new-array p1, p1, [F
-
-    iput-object p1, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
-
-    .line 45
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length p1, p1
-
-    mul-int/lit8 p1, p1, 0x6
-
-    new-array p1, p1, [F
-
-    iput-object p1, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
-
     .line 46
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
+    const/4 p1, 0x6
 
-    array-length p1, p1
+    new-array v1, p1, [F
 
-    mul-int/lit8 p1, p1, 0x6
+    iput-object v1, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
 
+    .line 47
+    new-array v1, p1, [F
+
+    iput-object v1, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
+
+    .line 48
     new-array p1, p1, [J
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
 
-    .line 47
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length p1, p1
-
-    new-array p1, p1, [I
-
-    iput-object p1, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    .line 48
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length p1, p1
-
-    new-array p1, p1, [F
-
-    iput-object p1, p0, Lwq/facemask/FruitNinjaView;->prevX:[F
-
-    .line 49
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length p1, p1
-
-    new-array p1, p1, [F
-
-    iput-object p1, p0, Lwq/facemask/FruitNinjaView;->prevY:[F
-
-    .line 50
-    sget-object p1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length p1, p1
-
-    new-array p1, p1, [Z
-
-    iput-object p1, p0, Lwq/facemask/FruitNinjaView;->hasPrev:[Z
-
-    .line 52
+    .line 54
     new-instance p1, Lwq/facemask/FruitNinjaView$1;
 
     invoke-direct {p1, p0}, Lwq/facemask/FruitNinjaView$1;-><init>(Lwq/facemask/FruitNinjaView;)V
 
     iput-object p1, p0, Lwq/facemask/FruitNinjaView;->tickRunnable:Ljava/lang/Runnable;
 
-    .line 69
+    .line 71
     const/4 p1, 0x0
 
     invoke-virtual {p0, p1}, Lwq/facemask/FruitNinjaView;->setClickable(Z)V
 
-    .line 70
+    .line 72
     invoke-virtual {p0, p1}, Lwq/facemask/FruitNinjaView;->setFocusable(Z)V
 
-    .line 71
+    .line 73
     invoke-virtual {p0, p1}, Lwq/facemask/FruitNinjaView;->setBackgroundColor(I)V
 
-    .line 72
+    .line 74
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
     sget-object v1, Landroid/graphics/Paint$Style;->STROKE:Landroid/graphics/Paint$Style;
 
     invoke-virtual {p1, v1}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
 
-    .line 73
+    .line 75
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
     sget-object v1, Landroid/graphics/Paint$Cap;->ROUND:Landroid/graphics/Paint$Cap;
 
     invoke-virtual {p1, v1}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint$Cap;)V
 
-    .line 74
+    .line 76
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
     sget-object v1, Landroid/graphics/Paint$Join;->ROUND:Landroid/graphics/Paint$Join;
 
     invoke-virtual {p1, v1}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint$Join;)V
 
-    .line 75
+    .line 77
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
 
     const v1, 0x66ffffff
 
     invoke-virtual {p1, v1}, Landroid/graphics/Paint;->setColor(I)V
 
-    .line 76
+    .line 78
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     const/high16 v1, -0x56000000
 
     invoke-virtual {p1, v1}, Landroid/graphics/Paint;->setColor(I)V
 
-    .line 77
+    .line 79
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     const/4 v1, -0x1
 
     invoke-virtual {p1, v1}, Landroid/graphics/Paint;->setColor(I)V
 
-    .line 78
+    .line 80
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     invoke-virtual {p1, v0}, Landroid/graphics/Paint;->setFakeBoldText(Z)V
 
-    .line 79
+    .line 81
     iget-object p1, p0, Lwq/facemask/FruitNinjaView;->particlePaint:Landroid/graphics/Paint;
 
     sget-object v0, Landroid/graphics/Paint$Style;->FILL:Landroid/graphics/Paint$Style;
 
     invoke-virtual {p1, v0}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
 
-    .line 80
+    .line 82
     return-void
 .end method
 
 .method static synthetic access$0(Lwq/facemask/FruitNinjaView;)V
     .registers 1
 
-    .line 149
+    .line 152
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->tick()V
 
     return-void
 .end method
 
-.method private addTrailPoint(IFFJ)V
-    .registers 13
-
-    .line 224
-    mul-int/lit8 v0, p1, 0x6
-
-    .line 225
-    const/4 v1, 0x5
-
-    :goto_3
-    if-gtz v1, :cond_21
-
-    .line 230
-    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
-
-    aput p2, v1, v0
-
-    .line 231
-    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
-
-    aput p3, p2, v0
-
-    .line 232
-    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
-
-    aput-wide p4, p2, v0
-
-    .line 233
-    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    aget p2, p2, p1
-
-    const/4 p3, 0x6
-
-    if-ge p2, p3, :cond_20
-
-    .line 234
-    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    aget p3, p2, p1
-
-    add-int/lit8 p3, p3, 0x1
-
-    aput p3, p2, p1
-
-    .line 236
-    :cond_20
-    return-void
-
-    .line 226
-    :cond_21
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
-
-    add-int v3, v0, v1
-
-    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
-
-    add-int/lit8 v5, v3, -0x1
-
-    aget v4, v4, v5
-
-    aput v4, v2, v3
-
-    .line 227
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
-
-    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
-
-    aget v4, v4, v5
-
-    aput v4, v2, v3
+.method private addTrailPoint(FFJ)V
+    .registers 10
 
     .line 228
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+    const/4 v0, 0x5
 
-    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+    :goto_1
+    if-gtz v0, :cond_1c
 
-    aget-wide v5, v4, v5
+    .line 233
+    iget-object v0, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
 
-    aput-wide v5, v2, v3
+    const/4 v1, 0x0
 
-    .line 225
-    add-int/lit8 v1, v1, -0x1
+    aput p1, v0, v1
 
-    goto :goto_3
-.end method
+    .line 234
+    iget-object p1, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
 
-.method private pruneTrails(J)V
-    .registers 14
+    aput p2, p1, v1
+
+    .line 235
+    iget-object p1, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+
+    aput-wide p3, p1, v1
+
+    .line 236
+    iget p1, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
+
+    const/4 p2, 0x6
+
+    if-ge p1, p2, :cond_1b
+
+    .line 237
+    iget p1, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
+
+    add-int/lit8 p1, p1, 0x1
+
+    iput p1, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
 
     .line 239
+    :cond_1b
+    return-void
+
+    .line 229
+    :cond_1c
+    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
+
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
+
+    add-int/lit8 v3, v0, -0x1
+
+    aget v2, v2, v3
+
+    aput v2, v1, v0
+
+    .line 230
+    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
+
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
+
+    aget v2, v2, v3
+
+    aput v2, v1, v0
+
+    .line 231
+    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+
+    aget-wide v3, v2, v3
+
+    aput-wide v3, v1, v0
+
+    .line 228
+    add-int/lit8 v0, v0, -0x1
+
+    goto :goto_1
+.end method
+
+.method private buildRecordState(J)Ljava/lang/String;
+    .registers 16
+
+    .line 322
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const/16 v1, 0xa0
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(I)V
+
+    .line 323
+    iget v1, p0, Lwq/facemask/FruitNinjaView;->score:I
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v1
+
+    const/16 v2, 0x3b
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    .line 324
+    nop
+
+    .line 325
+    iget-wide v3, p0, Lwq/facemask/FruitNinjaView;->lastHandSeenMs:J
+
+    const/4 v1, 0x0
+
+    const-wide/16 v5, 0x0
+
+    cmp-long v7, v3, v5
+
+    if-nez v7, :cond_2c
+
+    .line 326
+    invoke-static {}, Lwq/facemask/TrackSignals;->gestureError()Ljava/lang/String;
+
+    move-result-object v3
+
+    .line 327
+    if-eqz v3, :cond_2a
+
+    invoke-virtual {v3}, Ljava/lang/String;->length()I
+
+    move-result v3
+
+    if-lez v3, :cond_2a
+
+    const/4 v3, 0x2
+
+    goto :goto_2d
+
+    :cond_2a
+    const/4 v3, 0x1
+
+    goto :goto_2d
+
+    .line 325
+    :cond_2c
+    const/4 v3, 0x0
+
+    .line 329
+    :goto_2d
+    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    .line 330
+    iget-object v3, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
+
+    invoke-interface {v3}, Ljava/util/List;->size()I
+
+    move-result v3
+
+    .line 331
+    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    .line 332
+    const/4 v4, 0x0
+
+    :goto_3e
+    const/high16 v7, 0x447a0000    # 1000.0f
+
+    const/16 v8, 0x2c
+
+    if-lt v4, v3, :cond_10f
+
+    .line 339
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    .line 340
+    iget-object v3, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
+
+    invoke-interface {v3}, Ljava/util/List;->size()I
+
+    move-result v9
+
+    .line 341
+    invoke-virtual {v0, v9}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    .line 342
+    const/4 v3, 0x0
+
+    :goto_51
+    if-lt v3, v9, :cond_a3
+
+    .line 353
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    .line 354
+    iget v2, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
+
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    .line 355
+    nop
+
+    :goto_5c
+    iget v2, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
+
+    if-lt v1, v2, :cond_65
+
+    .line 361
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    return-object p1
+
+    .line 356
+    :cond_65
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+
+    aget-wide v3, v2, v1
+
+    sub-long v3, p1, v3
+
+    const-wide/16 v9, 0x2710
+
+    invoke-static {v9, v10, v3, v4}, Ljava/lang/Math;->min(JJ)J
+
+    move-result-wide v2
+
+    invoke-static {v5, v6, v2, v3}, Ljava/lang/Math;->max(JJ)J
+
+    move-result-wide v2
+
+    .line 357
+    invoke-virtual {v0, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v4
+
+    iget-object v9, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
+
+    aget v9, v9, v1
+
+    mul-float v9, v9, v7
+
+    invoke-static {v9}, Ljava/lang/Math;->round(F)I
+
+    move-result v9
+
+    invoke-virtual {v4, v9}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v4
+
+    .line 358
+    invoke-virtual {v4, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v4
+
+    iget-object v9, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
+
+    aget v9, v9, v1
+
+    mul-float v9, v9, v7
+
+    invoke-static {v9}, Ljava/lang/Math;->round(F)I
+
+    move-result v9
+
+    invoke-virtual {v4, v9}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v4
+
+    .line 359
+    invoke-virtual {v4, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v4
+
+    invoke-virtual {v4, v2, v3}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+
+    .line 355
+    add-int/lit8 v1, v1, 0x1
+
+    goto :goto_5c
+
+    .line 343
+    :cond_a3
+    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
+
+    invoke-interface {v4, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v4
+
+    check-cast v4, Lwq/facemask/FruitNinjaView$Particle;
+
+    .line 344
+    iget v10, v4, Lwq/facemask/FruitNinjaView$Particle;->maxLife:F
+
+    const/4 v11, 0x0
+
+    cmpl-float v10, v10, v11
+
+    if-lez v10, :cond_c8
+
+    .line 345
+    iget v10, v4, Lwq/facemask/FruitNinjaView$Particle;->life:F
+
+    iget v12, v4, Lwq/facemask/FruitNinjaView$Particle;->maxLife:F
+
+    div-float/2addr v10, v12
+
+    const/high16 v12, 0x3f800000    # 1.0f
+
+    invoke-static {v12, v10}, Ljava/lang/Math;->min(FF)F
+
+    move-result v10
+
+    invoke-static {v11, v10}, Ljava/lang/Math;->max(FF)F
+
+    move-result v10
+
+    mul-float v10, v10, v7
+
+    invoke-static {v10}, Ljava/lang/Math;->round(F)I
+
+    move-result v10
+
+    goto :goto_c9
+
+    .line 346
+    :cond_c8
+    const/4 v10, 0x0
+
+    .line 344
+    :goto_c9
+    nop
+
+    .line 347
+    invoke-virtual {v0, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    iget v12, v4, Lwq/facemask/FruitNinjaView$Particle;->x:F
+
+    mul-float v12, v12, v7
+
+    invoke-static {v12}, Ljava/lang/Math;->round(F)I
+
+    move-result v12
+
+    invoke-virtual {v11, v12}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    .line 348
+    invoke-virtual {v11, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    iget v12, v4, Lwq/facemask/FruitNinjaView$Particle;->y:F
+
+    mul-float v12, v12, v7
+
+    invoke-static {v12}, Ljava/lang/Math;->round(F)I
+
+    move-result v12
+
+    invoke-virtual {v11, v12}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    .line 349
+    invoke-virtual {v11, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    iget v12, v4, Lwq/facemask/FruitNinjaView$Particle;->radius:F
+
+    mul-float v12, v12, v7
+
+    invoke-static {v12}, Ljava/lang/Math;->round(F)I
+
+    move-result v12
+
+    invoke-virtual {v11, v12}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    .line 350
+    invoke-virtual {v11, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v11
+
+    invoke-virtual {v11, v10}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    .line 351
+    invoke-virtual {v10, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    iget v4, v4, Lwq/facemask/FruitNinjaView$Particle;->color:I
+
+    invoke-virtual {v10, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    .line 342
+    add-int/lit8 v3, v3, 0x1
+
+    goto/16 :goto_51
+
+    .line 333
+    :cond_10f
+    iget-object v9, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
+
+    invoke-interface {v9, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v9
+
+    check-cast v9, Lwq/facemask/FruitNinjaView$Fruit;
+
+    .line 334
+    invoke-virtual {v0, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    iget v11, v9, Lwq/facemask/FruitNinjaView$Fruit;->x:F
+
+    mul-float v11, v11, v7
+
+    invoke-static {v11}, Ljava/lang/Math;->round(F)I
+
+    move-result v11
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    .line 335
+    invoke-virtual {v10, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    iget v11, v9, Lwq/facemask/FruitNinjaView$Fruit;->y:F
+
+    mul-float v11, v11, v7
+
+    invoke-static {v11}, Ljava/lang/Math;->round(F)I
+
+    move-result v11
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    .line 336
+    invoke-virtual {v10, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v10
+
+    iget v11, v9, Lwq/facemask/FruitNinjaView$Fruit;->r:F
+
+    mul-float v11, v11, v7
+
+    invoke-static {v11}, Ljava/lang/Math;->round(F)I
+
+    move-result v7
+
+    invoke-virtual {v10, v7}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v7
+
+    .line 337
+    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;
+
+    move-result-object v7
+
+    iget v8, v9, Lwq/facemask/FruitNinjaView$Fruit;->color:I
+
+    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    .line 332
+    add-int/lit8 v4, v4, 0x1
+
+    goto/16 :goto_3e
+.end method
+
+.method private pruneTrail(J)V
+    .registers 10
+
+    .line 242
+    nop
+
+    .line 243
     const/4 v0, 0x0
 
     const/4 v1, 0x0
 
-    :goto_2
-    sget-object v2, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length v2, v2
+    :goto_3
+    iget v2, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
 
     if-lt v1, v2, :cond_8
 
-    .line 258
-    return-void
-
-    .line 240
-    :cond_8
-    mul-int/lit8 v2, v1, 0x6
-
-    .line 241
-    nop
-
-    .line 242
-    const/4 v3, 0x0
-
-    :goto_c
-    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    aget v4, v4, v1
-
-    if-lt v3, v4, :cond_13
-
-    goto :goto_22
-
-    .line 243
-    :cond_13
-    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
-
-    add-int v5, v2, v3
-
-    aget-wide v5, v4, v5
-
-    sub-long v5, p1, v5
-
-    const-wide/16 v7, 0x140
-
-    cmp-long v4, v5, v7
-
-    if-gtz v4, :cond_53
+    goto :goto_15
 
     .line 244
+    :cond_8
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+
+    aget-wide v3, v2, v1
+
+    sub-long v3, p1, v3
+
+    const-wide/16 v5, 0x140
+
+    cmp-long v2, v3, v5
+
+    if-gtz v2, :cond_3e
+
+    .line 245
     nop
 
-    .line 248
-    :goto_22
-    if-lez v3, :cond_50
-
     .line 249
-    iget-object v4, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    aget v4, v4, v1
-
-    sub-int/2addr v4, v3
+    :goto_15
+    if-lez v1, :cond_3d
 
     .line 250
-    const/4 v5, 0x0
+    iget p1, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
 
-    :goto_2a
-    if-lt v5, v4, :cond_31
-
-    .line 255
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    aput v4, v2, v1
-
-    goto :goto_50
+    sub-int/2addr p1, v1
 
     .line 251
-    :cond_31
-    iget-object v6, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
+    nop
 
-    add-int v7, v2, v5
+    :goto_1b
+    if-lt v0, p1, :cond_20
 
-    iget-object v8, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
+    .line 256
+    iput p1, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
 
-    add-int v9, v7, v3
-
-    aget v8, v8, v9
-
-    aput v8, v6, v7
+    goto :goto_3d
 
     .line 252
-    iget-object v6, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
+    :cond_20
+    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
 
-    iget-object v8, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailX:[F
 
-    aget v8, v8, v9
+    add-int v3, v0, v1
 
-    aput v8, v6, v7
+    aget v2, v2, v3
+
+    aput v2, p2, v0
 
     .line 253
-    iget-object v6, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
 
-    iget-object v8, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailY:[F
 
-    aget-wide v9, v8, v9
+    aget v2, v2, v3
 
-    aput-wide v9, v6, v7
+    aput v2, p2, v0
 
-    .line 250
-    add-int/lit8 v5, v5, 0x1
+    .line 254
+    iget-object p2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
 
-    goto :goto_2a
+    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailT:[J
 
-    .line 239
-    :cond_50
-    :goto_50
+    aget-wide v3, v2, v3
+
+    aput-wide v3, p2, v0
+
+    .line 251
+    add-int/lit8 v0, v0, 0x1
+
+    goto :goto_1b
+
+    .line 258
+    :cond_3d
+    :goto_3d
+    return-void
+
+    .line 247
+    :cond_3e
     add-int/lit8 v1, v1, 0x1
 
-    goto :goto_2
-
-    .line 246
-    :cond_53
-    add-int/lit8 v3, v3, 0x1
-
-    goto :goto_c
+    goto :goto_3
 .end method
 
-.method private readHands(J)V
-    .registers 11
+.method private readHand(J)V
+    .registers 9
 
-    .line 200
+    .line 206
     invoke-static {}, Lwq/facemask/TrackSignals;->handLandmarks()[F
 
     move-result-object v0
 
-    .line 201
+    .line 207
     invoke-static {}, Lwq/facemask/TrackSignals;->handStampMs()J
 
     move-result-wide v1
 
-    .line 202
-    if-eqz v0, :cond_5c
+    .line 208
+    if-eqz v0, :cond_42
 
     array-length v3, v0
 
     const/16 v4, 0x2a
 
-    if-lt v3, v4, :cond_5c
+    if-lt v3, v4, :cond_42
 
     const-wide/16 v3, 0x0
 
     cmp-long v5, v1, v3
 
-    if-eqz v5, :cond_5c
+    if-eqz v5, :cond_42
 
-    .line 203
+    .line 209
     sub-long v1, p1, v1
 
     const-wide/16 v3, 0x2bc
@@ -618,174 +915,118 @@
 
     if-lez v5, :cond_1e
 
-    goto :goto_5c
+    goto :goto_42
 
-    .line 207
+    .line 213
     :cond_1e
     iput-wide p1, p0, Lwq/facemask/FruitNinjaView;->lastHandSeenMs:J
 
-    .line 208
-    const/4 v1, 0x0
-
-    const/4 v3, 0x0
-
-    :goto_22
-    sget-object v1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    array-length v1, v1
-
-    if-lt v3, v1, :cond_2b
-
-    .line 220
-    invoke-direct {p0, p1, p2}, Lwq/facemask/FruitNinjaView;->pruneTrails(J)V
-
-    .line 221
-    return-void
-
-    .line 209
-    :cond_2b
-    sget-object v1, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
-
-    aget v1, v1, v3
-
-    mul-int/lit8 v1, v1, 0x2
-
-    .line 210
-    aget v4, v0, v1
-
-    .line 211
-    const/4 v2, 0x1
-
-    add-int/2addr v1, v2
-
-    aget v5, v0, v1
-
-    .line 212
-    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->hasPrev:[Z
-
-    aget-boolean v1, v1, v3
-
-    if-eqz v1, :cond_48
-
-    .line 213
-    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->prevX:[F
-
-    aget v1, v1, v3
-
-    iget-object v6, p0, Lwq/facemask/FruitNinjaView;->prevY:[F
-
-    aget v6, v6, v3
-
-    invoke-direct {p0, v1, v6, v4, v5}, Lwq/facemask/FruitNinjaView;->sliceAlong(FFFF)V
+    .line 214
+    nop
 
     .line 215
-    :cond_48
-    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->hasPrev:[Z
+    const/16 v1, 0x10
 
-    aput-boolean v2, v1, v3
+    aget v1, v0, v1
 
     .line 216
-    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->prevX:[F
+    const/16 v2, 0x11
 
-    aput v4, v1, v3
+    aget v0, v0, v2
 
     .line 217
-    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->prevY:[F
+    iget-boolean v2, p0, Lwq/facemask/FruitNinjaView;->hasPrev:Z
 
-    aput v5, v1, v3
+    if-eqz v2, :cond_34
 
     .line 218
-    move-object v2, p0
+    iget v2, p0, Lwq/facemask/FruitNinjaView;->prevX:F
 
-    move-wide v6, p1
+    iget v3, p0, Lwq/facemask/FruitNinjaView;->prevY:F
 
-    invoke-direct/range {v2 .. v7}, Lwq/facemask/FruitNinjaView;->addTrailPoint(IFFJ)V
+    invoke-direct {p0, v2, v3, v1, v0}, Lwq/facemask/FruitNinjaView;->sliceAlong(FFFF)V
 
-    .line 208
-    add-int/lit8 v3, v3, 0x1
+    .line 220
+    :cond_34
+    const/4 v2, 0x1
 
-    goto :goto_22
+    iput-boolean v2, p0, Lwq/facemask/FruitNinjaView;->hasPrev:Z
 
-    .line 204
-    :cond_5c
-    :goto_5c
+    .line 221
+    iput v1, p0, Lwq/facemask/FruitNinjaView;->prevX:F
+
+    .line 222
+    iput v0, p0, Lwq/facemask/FruitNinjaView;->prevY:F
+
+    .line 223
+    invoke-direct {p0, v1, v0, p1, p2}, Lwq/facemask/FruitNinjaView;->addTrailPoint(FFJ)V
+
+    .line 224
+    invoke-direct {p0, p1, p2}, Lwq/facemask/FruitNinjaView;->pruneTrail(J)V
+
+    .line 225
+    return-void
+
+    .line 210
+    :cond_42
+    :goto_42
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->resetHand()V
 
-    .line 205
+    .line 211
     return-void
 .end method
 
 .method private resetGame()V
     .registers 3
 
-    .line 119
+    .line 124
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
     invoke-interface {v0}, Ljava/util/List;->clear()V
 
-    .line 120
+    .line 125
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
 
     invoke-interface {v0}, Ljava/util/List;->clear()V
 
-    .line 121
+    .line 126
     const/4 v0, 0x0
 
     iput v0, p0, Lwq/facemask/FruitNinjaView;->score:I
 
-    .line 122
+    .line 127
     const/high16 v0, 0x3e800000    # 0.25f
 
     iput v0, p0, Lwq/facemask/FruitNinjaView;->spawnCooldown:F
 
-    .line 123
+    .line 128
     const-wide/16 v0, 0x0
 
     iput-wide v0, p0, Lwq/facemask/FruitNinjaView;->lastHandSeenMs:J
 
-    .line 124
+    .line 129
     iput-wide v0, p0, Lwq/facemask/FruitNinjaView;->lastTickMs:J
 
-    .line 125
+    .line 130
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->resetHand()V
 
-    .line 126
+    .line 131
     return-void
 .end method
 
 .method private resetHand()V
-    .registers 4
+    .registers 2
 
-    .line 129
+    .line 134
     const/4 v0, 0x0
 
-    const/4 v1, 0x0
+    iput-boolean v0, p0, Lwq/facemask/FruitNinjaView;->hasPrev:Z
 
-    :goto_2
-    sget-object v2, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
+    .line 135
+    iput v0, p0, Lwq/facemask/FruitNinjaView;->trailCount:I
 
-    array-length v2, v2
-
-    if-lt v1, v2, :cond_8
-
-    .line 133
+    .line 136
     return-void
-
-    .line 130
-    :cond_8
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->hasPrev:[Z
-
-    aput-boolean v0, v2, v1
-
-    .line 131
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->trailCount:[I
-
-    aput v0, v2, v1
-
-    .line 129
-    add-int/lit8 v1, v1, 0x1
-
-    goto :goto_2
 .end method
 
 .method private static segmentHitsCircle(FFFFFFF)Z
@@ -980,7 +1221,7 @@
 .end method
 
 .method private spawnFruit()V
-    .registers 5
+    .registers 4
 
     .line 293
     new-instance v0, Lwq/facemask/FruitNinjaView$Fruit;
@@ -1065,19 +1306,15 @@
     iput v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->vy:F
 
     .line 299
-    sget-object v1, Lwq/facemask/FruitNinjaView;->FRUIT_COLORS:[I
+    iget-object v1, p0, Lwq/facemask/FruitNinjaView;->random:Ljava/util/Random;
 
-    iget-object v2, p0, Lwq/facemask/FruitNinjaView;->random:Ljava/util/Random;
+    sget-object v2, Lwq/facemask/FruitNinjaView;->FRUIT_COLORS:[I
 
-    sget-object v3, Lwq/facemask/FruitNinjaView;->FRUIT_COLORS:[I
+    array-length v2, v2
 
-    array-length v3, v3
+    invoke-virtual {v1, v2}, Ljava/util/Random;->nextInt(I)I
 
-    invoke-virtual {v2, v3}, Ljava/util/Random;->nextInt(I)I
-
-    move-result v2
-
-    aget v1, v1, v2
+    move-result v1
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->color:I
 
@@ -1235,7 +1472,7 @@
 .method private startLoop()V
     .registers 4
 
-    .line 136
+    .line 139
     iget-boolean v0, p0, Lwq/facemask/FruitNinjaView;->attached:Z
 
     if-eqz v0, :cond_1e
@@ -1250,30 +1487,30 @@
 
     goto :goto_1e
 
-    .line 139
+    .line 142
     :cond_d
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Lwq/facemask/FruitNinjaView;->looping:Z
 
-    .line 140
+    .line 143
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
     iput-wide v0, p0, Lwq/facemask/FruitNinjaView;->lastTickMs:J
 
-    .line 141
+    .line 144
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->tickRunnable:Ljava/lang/Runnable;
 
     const-wide/16 v1, 0x21
 
     invoke-virtual {p0, v0, v1, v2}, Lwq/facemask/FruitNinjaView;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 142
+    .line 145
     return-void
 
-    .line 137
+    .line 140
     :cond_1e
     :goto_1e
     return-void
@@ -1282,41 +1519,41 @@
 .method private stopLoop()V
     .registers 2
 
-    .line 145
+    .line 148
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Lwq/facemask/FruitNinjaView;->looping:Z
 
-    .line 146
+    .line 149
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->tickRunnable:Ljava/lang/Runnable;
 
     invoke-virtual {p0, v0}, Lwq/facemask/FruitNinjaView;->removeCallbacks(Ljava/lang/Runnable;)Z
 
-    .line 147
+    .line 150
     return-void
 .end method
 
 .method private tick()V
     .registers 10
 
-    .line 150
+    .line 153
     iget-boolean v0, p0, Lwq/facemask/FruitNinjaView;->active:Z
 
-    if-eqz v0, :cond_3d
+    if-eqz v0, :cond_4a
 
     iget-boolean v0, p0, Lwq/facemask/FruitNinjaView;->attached:Z
 
     if-nez v0, :cond_9
 
-    goto :goto_3d
+    goto :goto_4a
 
-    .line 154
+    .line 157
     :cond_9
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
 
     move-result-wide v0
 
-    .line 155
+    .line 158
     iget-wide v2, p0, Lwq/facemask/FruitNinjaView;->lastTickMs:J
 
     const-wide/16 v4, 0x0
@@ -1336,11 +1573,11 @@
 
     sub-long v2, v0, v2
 
-    .line 156
+    .line 159
     :goto_1d
     iput-wide v0, p0, Lwq/facemask/FruitNinjaView;->lastTickMs:J
 
-    .line 157
+    .line 160
     long-to-float v2, v2
 
     const/high16 v3, 0x447a0000    # 1000.0f
@@ -1359,45 +1596,60 @@
 
     move-result v2
 
-    .line 158
+    .line 161
     invoke-direct {p0, v2, v0, v1}, Lwq/facemask/FruitNinjaView;->update(FJ)V
 
-    .line 159
+    .line 162
+    invoke-static {}, Lwq/facemask/FruitNinjaOverlay;->isRecording()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_41
+
+    .line 163
+    invoke-direct {p0, v0, v1}, Lwq/facemask/FruitNinjaView;->buildRecordState(J)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-static {v0}, Lwq/facemask/FruitNinjaOverlay;->recordState(Ljava/lang/String;)V
+
+    .line 165
+    :cond_41
     invoke-virtual {p0}, Lwq/facemask/FruitNinjaView;->invalidate()V
 
-    .line 160
+    .line 166
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->tickRunnable:Ljava/lang/Runnable;
 
     invoke-virtual {p0, v0, v6, v7}, Lwq/facemask/FruitNinjaView;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 161
+    .line 167
     return-void
 
-    .line 151
-    :cond_3d
-    :goto_3d
+    .line 154
+    :cond_4a
+    :goto_4a
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Lwq/facemask/FruitNinjaView;->looping:Z
 
-    .line 152
+    .line 155
     return-void
 .end method
 
 .method private update(FJ)V
     .registers 8
 
-    .line 164
-    invoke-direct {p0, p2, p3}, Lwq/facemask/FruitNinjaView;->readHands(J)V
+    .line 170
+    invoke-direct {p0, p2, p3}, Lwq/facemask/FruitNinjaView;->readHand(J)V
 
-    .line 165
+    .line 171
     iget p2, p0, Lwq/facemask/FruitNinjaView;->spawnCooldown:F
 
     sub-float/2addr p2, p1
 
     iput p2, p0, Lwq/facemask/FruitNinjaView;->spawnCooldown:F
 
-    .line 166
+    .line 172
     iget p2, p0, Lwq/facemask/FruitNinjaView;->spawnCooldown:F
 
     const/4 p3, 0x0
@@ -1416,10 +1668,10 @@
 
     if-ge p2, v0, :cond_2c
 
-    .line 167
+    .line 173
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->spawnFruit()V
 
-    .line 168
+    .line 174
     iget-object p2, p0, Lwq/facemask/FruitNinjaView;->random:Ljava/util/Random;
 
     invoke-virtual {p2}, Ljava/util/Random;->nextFloat()F
@@ -1436,7 +1688,7 @@
 
     iput p2, p0, Lwq/facemask/FruitNinjaView;->spawnCooldown:F
 
-    .line 170
+    .line 176
     :cond_2c
     iget-object p2, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
@@ -1449,7 +1701,7 @@
     :goto_34
     if-gez p2, :cond_79
 
-    .line 186
+    .line 192
     iget-object p2, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
 
     invoke-interface {p2}, Ljava/util/List;->size()I
@@ -1461,10 +1713,10 @@
     :goto_3e
     if-gez p2, :cond_41
 
-    .line 197
+    .line 203
     return-void
 
-    .line 187
+    .line 193
     :cond_41
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
 
@@ -1474,29 +1726,29 @@
 
     check-cast v0, Lwq/facemask/FruitNinjaView$Particle;
 
-    .line 188
+    .line 194
     iget v1, v0, Lwq/facemask/FruitNinjaView$Particle;->life:F
 
     sub-float/2addr v1, p1
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Particle;->life:F
 
-    .line 189
+    .line 195
     iget v1, v0, Lwq/facemask/FruitNinjaView$Particle;->life:F
 
     cmpg-float v1, v1, p3
 
     if-gtz v1, :cond_5a
 
-    .line 190
+    .line 196
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
 
     invoke-interface {v0, p2}, Ljava/util/List;->remove(I)Ljava/lang/Object;
 
-    .line 191
+    .line 197
     goto :goto_76
 
-    .line 193
+    .line 199
     :cond_5a
     iget v1, v0, Lwq/facemask/FruitNinjaView$Particle;->vy:F
 
@@ -1508,7 +1760,7 @@
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Particle;->vy:F
 
-    .line 194
+    .line 200
     iget v1, v0, Lwq/facemask/FruitNinjaView$Particle;->x:F
 
     iget v2, v0, Lwq/facemask/FruitNinjaView$Particle;->vx:F
@@ -1519,7 +1771,7 @@
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Particle;->x:F
 
-    .line 195
+    .line 201
     iget v1, v0, Lwq/facemask/FruitNinjaView$Particle;->y:F
 
     iget v2, v0, Lwq/facemask/FruitNinjaView$Particle;->vy:F
@@ -1530,13 +1782,13 @@
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Particle;->y:F
 
-    .line 186
+    .line 192
     :goto_76
     add-int/lit8 p2, p2, -0x1
 
     goto :goto_3e
 
-    .line 171
+    .line 177
     :cond_79
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
@@ -1546,7 +1798,7 @@
 
     check-cast v0, Lwq/facemask/FruitNinjaView$Fruit;
 
-    .line 172
+    .line 178
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->vy:F
 
     const v2, 0x3f933333    # 1.15f
@@ -1557,7 +1809,7 @@
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->vy:F
 
-    .line 173
+    .line 179
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
     iget v2, v0, Lwq/facemask/FruitNinjaView$Fruit;->vx:F
@@ -1568,7 +1820,7 @@
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
-    .line 174
+    .line 180
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->y:F
 
     iget v2, v0, Lwq/facemask/FruitNinjaView$Fruit;->vy:F
@@ -1579,7 +1831,7 @@
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->y:F
 
-    .line 175
+    .line 181
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
     iget v2, v0, Lwq/facemask/FruitNinjaView$Fruit;->r:F
@@ -1588,12 +1840,12 @@
 
     if-gez v1, :cond_b2
 
-    .line 176
+    .line 182
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->r:F
 
     iput v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
-    .line 177
+    .line 183
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->vx:F
 
     invoke-static {v1}, Ljava/lang/Math;->abs(F)F
@@ -1604,7 +1856,7 @@
 
     goto :goto_cd
 
-    .line 178
+    .line 184
     :cond_b2
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
@@ -1618,14 +1870,14 @@
 
     if-lez v1, :cond_cd
 
-    .line 179
+    .line 185
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->r:F
 
     sub-float/2addr v3, v1
 
     iput v3, v0, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
-    .line 180
+    .line 186
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->vx:F
 
     invoke-static {v1}, Ljava/lang/Math;->abs(F)F
@@ -1638,12 +1890,12 @@
 
     goto :goto_ce
 
-    .line 178
+    .line 184
     :cond_cd
     :goto_cd
     nop
 
-    .line 182
+    .line 188
     :goto_ce
     iget v1, v0, Lwq/facemask/FruitNinjaView$Fruit;->y:F
 
@@ -1659,12 +1911,12 @@
 
     if-lez v0, :cond_e1
 
-    .line 183
+    .line 189
     iget-object v0, p0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
     invoke-interface {v0, p2}, Ljava/util/List;->remove(I)Ljava/lang/Object;
 
-    .line 170
+    .line 176
     :cond_e1
     add-int/lit8 p2, p2, -0x1
 
@@ -1676,23 +1928,23 @@
 .method protected onAttachedToWindow()V
     .registers 2
 
-    .line 104
+    .line 109
     invoke-super {p0}, Landroid/view/View;->onAttachedToWindow()V
 
-    .line 105
+    .line 110
     const/4 v0, 0x1
 
     iput-boolean v0, p0, Lwq/facemask/FruitNinjaView;->attached:Z
 
-    .line 106
+    .line 111
     iget-boolean v0, p0, Lwq/facemask/FruitNinjaView;->active:Z
 
     if-eqz v0, :cond_d
 
-    .line 107
+    .line 112
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->startLoop()V
 
-    .line 109
+    .line 114
     :cond_d
     return-void
 .end method
@@ -1700,25 +1952,25 @@
 .method protected onDetachedFromWindow()V
     .registers 2
 
-    .line 113
+    .line 118
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Lwq/facemask/FruitNinjaView;->attached:Z
 
-    .line 114
+    .line 119
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->stopLoop()V
 
-    .line 115
+    .line 120
     invoke-super {p0}, Landroid/view/View;->onDetachedFromWindow()V
 
-    .line 116
+    .line 121
     return-void
 .end method
 
 .method protected onDraw(Landroid/graphics/Canvas;)V
-    .registers 22
+    .registers 21
 
-    .line 323
+    .line 366
     move-object/from16 v0, p0
 
     move-object/from16 v1, p1
@@ -1727,19 +1979,19 @@
 
     move-result v2
 
-    .line 324
+    .line 367
     invoke-virtual {v0}, Lwq/facemask/FruitNinjaView;->getHeight()I
 
     move-result v3
 
-    .line 325
-    if-lez v2, :cond_21c
+    .line 368
+    if-lez v2, :cond_219
 
     if-gtz v3, :cond_12
 
-    goto/16 :goto_21c
+    goto/16 :goto_219
 
-    .line 328
+    .line 371
     :cond_12
     invoke-static {v2, v3}, Ljava/lang/Math;->min(II)I
 
@@ -1747,7 +1999,7 @@
 
     int-to-float v7, v4
 
-    .line 329
+    .line 372
     int-to-float v2, v2
 
     sub-float/2addr v2, v7
@@ -1756,14 +2008,14 @@
 
     div-float v8, v2, v4
 
-    .line 330
+    .line 373
     int-to-float v2, v3
 
     sub-float/2addr v2, v7
 
     div-float v9, v2, v4
 
-    .line 331
+    .line 374
     invoke-virtual {v0}, Lwq/facemask/FruitNinjaView;->getResources()Landroid/content/res/Resources;
 
     move-result-object v2
@@ -1774,26 +2026,29 @@
 
     iget v2, v2, Landroid/util/DisplayMetrics;->density:F
 
-    .line 332
+    .line 375
     const/4 v3, 0x0
-
-    const/high16 v10, 0x3f800000    # 1.0f
 
     cmpg-float v3, v2, v3
 
-    if-gtz v3, :cond_35
+    if-gtz v3, :cond_33
 
-    .line 333
+    .line 376
     const/high16 v11, 0x3f800000    # 1.0f
 
-    goto :goto_36
+    goto :goto_34
 
-    .line 332
-    :cond_35
+    .line 375
+    :cond_33
     move v11, v2
 
-    .line 336
-    :goto_36
+    .line 378
+    :goto_34
+    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+
+    move-result-wide v12
+
+    .line 380
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
     const/high16 v3, 0x40400000    # 3.0f
@@ -1810,47 +2065,47 @@
 
     invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setStrokeWidth(F)V
 
-    .line 337
-    const/4 v12, 0x0
+    .line 381
+    iget v2, v0, Lwq/facemask/FruitNinjaView;->trailCount:I
 
-    const/4 v13, 0x0
+    add-int/lit8 v2, v2, -0x2
 
-    :goto_4a
-    sget-object v2, Lwq/facemask/FruitNinjaView;->FINGERTIPS:[I
+    move v14, v2
 
-    array-length v2, v2
+    :goto_4f
+    const v2, 0xffffff
 
-    const v14, 0xffffff
+    const/16 v3, 0x18
 
-    const/16 v15, 0x18
+    if-gez v14, :cond_1c6
 
-    if-lt v13, v2, :cond_1bb
+    .line 397
+    const/4 v4, 0x0
 
-    .line 357
-    const/4 v2, 0x0
+    const/4 v5, 0x0
 
-    :goto_55
-    iget-object v3, v0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
+    :goto_58
+    iget-object v6, v0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
 
-    invoke-interface {v3}, Ljava/util/List;->size()I
+    invoke-interface {v6}, Ljava/util/List;->size()I
 
-    move-result v3
+    move-result v6
 
-    if-lt v2, v3, :cond_17d
+    if-lt v5, v6, :cond_184
 
-    .line 370
+    .line 411
     nop
 
-    :goto_5e
+    :goto_61
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
     invoke-interface {v2}, Ljava/util/List;->size()I
 
     move-result v2
 
-    if-lt v12, v2, :cond_11f
+    if-lt v4, v2, :cond_122
 
-    .line 385
+    .line 426
     const/high16 v2, 0x41400000    # 12.0f
 
     mul-float v2, v2, v11
@@ -1863,38 +2118,38 @@
 
     move-result v2
 
-    .line 386
+    .line 427
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v3, v2}, Landroid/graphics/Paint;->setTextSize(F)V
 
-    .line 387
+    .line 428
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v3, v2}, Landroid/graphics/Paint;->setTextSize(F)V
 
-    .line 388
+    .line 429
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     const/4 v3, 0x1
 
     invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setFakeBoldText(Z)V
 
-    .line 389
+    .line 430
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     sget-object v3, Landroid/graphics/Paint$Align;->RIGHT:Landroid/graphics/Paint$Align;
 
     invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTextAlign(Landroid/graphics/Paint$Align;)V
 
-    .line 390
+    .line 431
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     sget-object v3, Landroid/graphics/Paint$Align;->RIGHT:Landroid/graphics/Paint$Align;
 
     invoke-virtual {v2, v3}, Landroid/graphics/Paint;->setTextAlign(Landroid/graphics/Paint$Align;)V
 
-    .line 391
+    .line 432
     new-instance v2, Ljava/lang/StringBuilder;
 
     const-string v3, "\u0421\u0447\u0451\u0442: "
@@ -1911,87 +2166,87 @@
 
     move-result-object v2
 
-    .line 392
+    .line 433
     const v3, 0x3f733333    # 0.95f
 
     mul-float v3, v3, v7
 
     add-float/2addr v3, v8
 
-    .line 393
+    .line 434
     const v4, 0x3db851ec    # 0.09f
 
     mul-float v4, v4, v7
 
     add-float/2addr v4, v9
 
-    .line 394
+    .line 435
     const/high16 v5, 0x3fc00000    # 1.5f
 
     mul-float v5, v5, v11
 
     add-float v6, v3, v5
 
-    .line 395
+    .line 436
     add-float v10, v4, v5
 
     iget-object v12, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
-    .line 394
+    .line 435
     invoke-virtual {v1, v2, v6, v10, v12}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
-    .line 396
+    .line 437
     iget-object v6, v0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v1, v2, v3, v4, v6}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
-    .line 398
+    .line 439
     iget-wide v2, v0, Lwq/facemask/FruitNinjaView;->lastHandSeenMs:J
 
     const-wide/16 v12, 0x0
 
     cmp-long v4, v2, v12
 
-    if-nez v4, :cond_11e
+    if-nez v4, :cond_121
 
-    .line 399
+    .line 440
     nop
 
-    .line 400
+    .line 441
     invoke-static {}, Lwq/facemask/TrackSignals;->gestureError()Ljava/lang/String;
 
     move-result-object v2
 
-    .line 401
-    if-eqz v2, :cond_e1
+    .line 442
+    if-eqz v2, :cond_e4
 
     invoke-virtual {v2}, Ljava/lang/String;->length()I
 
     move-result v3
 
-    if-lez v3, :cond_e1
+    if-lez v3, :cond_e4
 
-    .line 402
+    .line 443
     invoke-virtual {v2}, Ljava/lang/String;->length()I
 
     move-result v3
 
     const/16 v4, 0x22
 
-    if-gt v3, v4, :cond_de
+    if-gt v3, v4, :cond_e1
 
-    goto :goto_e3
+    goto :goto_e6
 
-    :cond_de
+    :cond_e1
     const-string v2, "\u0422\u0440\u0435\u043a\u0435\u0440 \u0440\u0443\u043a \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d"
 
-    goto :goto_e3
+    goto :goto_e6
 
-    .line 404
-    :cond_e1
+    .line 445
+    :cond_e4
     const-string v2, "\u0420\u0435\u0436\u044c\u0442\u0435 \u0444\u0440\u0443\u043a\u0442\u044b \u043f\u0430\u043b\u044c\u0446\u0430\u043c\u0438"
 
-    :goto_e3
+    :goto_e6
     const/high16 v3, 0x41200000    # 10.0f
 
     mul-float v11, v11, v3
@@ -2004,358 +2259,344 @@
 
     move-result v3
 
-    .line 405
+    .line 446
     iget-object v4, v0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v4, v3}, Landroid/graphics/Paint;->setTextSize(F)V
 
-    .line 406
+    .line 447
     iget-object v4, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v4, v3}, Landroid/graphics/Paint;->setTextSize(F)V
 
-    .line 407
+    .line 448
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     sget-object v4, Landroid/graphics/Paint$Align;->CENTER:Landroid/graphics/Paint$Align;
 
     invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setTextAlign(Landroid/graphics/Paint$Align;)V
 
-    .line 408
+    .line 449
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     sget-object v4, Landroid/graphics/Paint$Align;->CENTER:Landroid/graphics/Paint$Align;
 
     invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setTextAlign(Landroid/graphics/Paint$Align;)V
 
-    .line 409
+    .line 450
     const/high16 v3, 0x3f000000    # 0.5f
 
     mul-float v3, v3, v7
 
     add-float/2addr v8, v3
 
-    .line 410
+    .line 451
     const v3, 0x3f70a3d7    # 0.94f
 
     mul-float v7, v7, v3
 
     add-float/2addr v9, v7
 
-    .line 411
+    .line 452
     add-float/2addr v5, v9
 
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->shadowPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v1, v2, v8, v5, v3}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
-    .line 412
+    .line 453
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->textPaint:Landroid/graphics/Paint;
 
     invoke-virtual {v1, v2, v8, v9, v3}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
-    .line 414
-    :cond_11e
+    .line 455
+    :cond_121
     return-void
 
-    .line 371
-    :cond_11f
+    .line 412
+    :cond_122
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->fruits:Ljava/util/List;
 
-    invoke-interface {v2, v12}, Ljava/util/List;->get(I)Ljava/lang/Object;
+    invoke-interface {v2, v4}, Ljava/util/List;->get(I)Ljava/lang/Object;
 
     move-result-object v2
 
     check-cast v2, Lwq/facemask/FruitNinjaView$Fruit;
 
-    .line 372
+    .line 413
     iget v3, v2, Lwq/facemask/FruitNinjaView$Fruit;->x:F
 
     mul-float v3, v3, v7
 
     add-float/2addr v3, v8
 
-    .line 373
-    iget v4, v2, Lwq/facemask/FruitNinjaView$Fruit;->y:F
-
-    mul-float v4, v4, v7
-
-    add-float/2addr v4, v9
-
-    .line 374
-    iget v5, v2, Lwq/facemask/FruitNinjaView$Fruit;->r:F
-
-    mul-float v5, v5, v7
-
-    .line 375
-    iget-object v6, v0, Lwq/facemask/FruitNinjaView;->fruitPaint:Landroid/graphics/Paint;
-
-    iget v2, v2, Lwq/facemask/FruitNinjaView$Fruit;->color:I
-
-    invoke-virtual {v6, v2}, Landroid/graphics/Paint;->setColor(I)V
-
-    .line 376
-    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->fruitPaint:Landroid/graphics/Paint;
-
-    invoke-virtual {v1, v3, v4, v5, v2}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
-
-    .line 377
-    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
-
-    const v6, 0x55555555
-
-    invoke-virtual {v2, v6}, Landroid/graphics/Paint;->setColor(I)V
-
-    .line 378
-    const v2, 0x3eb33333    # 0.35f
-
-    mul-float v2, v2, v5
-
-    add-float v6, v3, v2
-
-    add-float/2addr v2, v4
-
-    .line 379
-    const v10, 0x3ee66666    # 0.45f
-
-    mul-float v10, v10, v5
-
-    iget-object v13, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
-
-    .line 378
-    invoke-virtual {v1, v6, v2, v10, v13}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
-
-    .line 380
-    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
-
-    const v6, 0x66ffffff
-
-    invoke-virtual {v2, v6}, Landroid/graphics/Paint;->setColor(I)V
-
-    .line 381
-    const v2, 0x3ea3d70a    # 0.32f
-
-    mul-float v2, v2, v5
-
-    sub-float/2addr v3, v2
-
-    const v2, 0x3eae147b    # 0.34f
-
-    mul-float v2, v2, v5
-
-    sub-float/2addr v4, v2
-
-    .line 382
-    const v2, 0x3e851eb8    # 0.26f
-
-    mul-float v5, v5, v2
-
-    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
-
-    .line 381
-    invoke-virtual {v1, v3, v4, v5, v2}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
-
-    .line 370
-    add-int/lit8 v12, v12, 0x1
-
-    goto/16 :goto_5e
-
-    .line 358
-    :cond_17d
-    iget-object v3, v0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
-
-    invoke-interface {v3, v2}, Ljava/util/List;->get(I)Ljava/lang/Object;
-
-    move-result-object v3
-
-    check-cast v3, Lwq/facemask/FruitNinjaView$Particle;
-
-    .line 359
-    iget v4, v3, Lwq/facemask/FruitNinjaView$Particle;->life:F
-
-    iget v5, v3, Lwq/facemask/FruitNinjaView$Particle;->maxLife:F
-
-    div-float/2addr v4, v5
-
-    const/high16 v5, 0x437f0000    # 255.0f
-
-    mul-float v4, v4, v5
-
-    float-to-int v4, v4
-
-    .line 360
-    if-gez v4, :cond_194
-
-    .line 361
-    nop
-
-    .line 362
-    const/4 v4, 0x0
-
-    goto :goto_19a
-
-    :cond_194
-    const/16 v5, 0xff
-
-    if-le v4, v5, :cond_19a
-
-    .line 363
-    const/16 v4, 0xff
-
-    .line 365
-    :cond_19a
-    :goto_19a
-    iget-object v5, v0, Lwq/facemask/FruitNinjaView;->particlePaint:Landroid/graphics/Paint;
-
-    shl-int/2addr v4, v15
-
-    iget v6, v3, Lwq/facemask/FruitNinjaView$Particle;->color:I
-
-    and-int/2addr v6, v14
-
-    or-int/2addr v4, v6
-
-    invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setColor(I)V
-
-    .line 366
-    iget v4, v3, Lwq/facemask/FruitNinjaView$Particle;->x:F
-
-    mul-float v4, v4, v7
-
-    add-float/2addr v4, v8
-
-    iget v5, v3, Lwq/facemask/FruitNinjaView$Particle;->y:F
+    .line 414
+    iget v5, v2, Lwq/facemask/FruitNinjaView$Fruit;->y:F
 
     mul-float v5, v5, v7
 
     add-float/2addr v5, v9
 
-    .line 367
-    iget v3, v3, Lwq/facemask/FruitNinjaView$Particle;->radius:F
+    .line 415
+    iget v6, v2, Lwq/facemask/FruitNinjaView$Fruit;->r:F
 
-    mul-float v3, v3, v7
+    mul-float v6, v6, v7
 
-    iget-object v6, v0, Lwq/facemask/FruitNinjaView;->particlePaint:Landroid/graphics/Paint;
+    .line 416
+    iget-object v10, v0, Lwq/facemask/FruitNinjaView;->fruitPaint:Landroid/graphics/Paint;
 
-    .line 366
-    invoke-virtual {v1, v4, v5, v3, v6}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
+    sget-object v12, Lwq/facemask/FruitNinjaView;->FRUIT_COLORS:[I
 
-    .line 357
-    add-int/lit8 v2, v2, 0x1
+    iget v2, v2, Lwq/facemask/FruitNinjaView$Fruit;->color:I
 
-    goto/16 :goto_55
+    aget v2, v12, v2
 
-    .line 338
-    :cond_1bb
-    mul-int/lit8 v16, v13, 0x6
+    invoke-virtual {v10, v2}, Landroid/graphics/Paint;->setColor(I)V
 
-    .line 339
-    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->trailCount:[I
+    .line 417
+    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->fruitPaint:Landroid/graphics/Paint;
 
-    aget v2, v2, v13
+    invoke-virtual {v1, v3, v5, v6, v2}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
 
-    .line 340
-    add-int/lit8 v2, v2, -0x2
+    .line 418
+    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
 
-    move/from16 v17, v2
+    const v10, 0x55555555
 
-    :goto_1c5
-    if-gez v17, :cond_1cb
+    invoke-virtual {v2, v10}, Landroid/graphics/Paint;->setColor(I)V
 
-    .line 337
-    add-int/lit8 v13, v13, 0x1
+    .line 419
+    const v2, 0x3eb33333    # 0.35f
 
-    goto/16 :goto_4a
+    mul-float v2, v2, v6
 
-    .line 341
-    :cond_1cb
-    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+    add-float v10, v3, v2
 
-    move-result-wide v2
+    add-float/2addr v2, v5
 
+    .line 420
+    const v12, 0x3ee66666    # 0.45f
+
+    mul-float v12, v12, v6
+
+    iget-object v13, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
+
+    .line 419
+    invoke-virtual {v1, v10, v2, v12, v13}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
+
+    .line 421
+    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
+
+    const v10, 0x66ffffff
+
+    invoke-virtual {v2, v10}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 422
+    const v2, 0x3ea3d70a    # 0.32f
+
+    mul-float v2, v2, v6
+
+    sub-float/2addr v3, v2
+
+    const v2, 0x3eae147b    # 0.34f
+
+    mul-float v2, v2, v6
+
+    sub-float/2addr v5, v2
+
+    .line 423
+    const v2, 0x3e851eb8    # 0.26f
+
+    mul-float v6, v6, v2
+
+    iget-object v2, v0, Lwq/facemask/FruitNinjaView;->detailPaint:Landroid/graphics/Paint;
+
+    .line 422
+    invoke-virtual {v1, v3, v5, v6, v2}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
+
+    .line 411
+    add-int/lit8 v4, v4, 0x1
+
+    goto/16 :goto_61
+
+    .line 398
+    :cond_184
+    iget-object v6, v0, Lwq/facemask/FruitNinjaView;->particles:Ljava/util/List;
+
+    invoke-interface {v6, v5}, Ljava/util/List;->get(I)Ljava/lang/Object;
+
+    move-result-object v6
+
+    check-cast v6, Lwq/facemask/FruitNinjaView$Particle;
+
+    .line 399
+    iget v10, v6, Lwq/facemask/FruitNinjaView$Particle;->life:F
+
+    iget v12, v6, Lwq/facemask/FruitNinjaView$Particle;->maxLife:F
+
+    div-float/2addr v10, v12
+
+    const/high16 v12, 0x437f0000    # 255.0f
+
+    mul-float v10, v10, v12
+
+    float-to-int v10, v10
+
+    .line 400
+    if-gez v10, :cond_19b
+
+    .line 401
+    nop
+
+    .line 402
+    const/4 v10, 0x0
+
+    goto :goto_1a1
+
+    :cond_19b
+    const/16 v12, 0xff
+
+    if-le v10, v12, :cond_1a1
+
+    .line 403
+    const/16 v10, 0xff
+
+    .line 405
+    :cond_1a1
+    :goto_1a1
+    iget-object v12, v0, Lwq/facemask/FruitNinjaView;->particlePaint:Landroid/graphics/Paint;
+
+    shl-int/2addr v10, v3
+
+    .line 406
+    sget-object v13, Lwq/facemask/FruitNinjaView;->FRUIT_COLORS:[I
+
+    iget v14, v6, Lwq/facemask/FruitNinjaView$Particle;->color:I
+
+    aget v13, v13, v14
+
+    and-int/2addr v13, v2
+
+    or-int/2addr v10, v13
+
+    .line 405
+    invoke-virtual {v12, v10}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 407
+    iget v10, v6, Lwq/facemask/FruitNinjaView$Particle;->x:F
+
+    mul-float v10, v10, v7
+
+    add-float/2addr v10, v8
+
+    iget v12, v6, Lwq/facemask/FruitNinjaView$Particle;->y:F
+
+    mul-float v12, v12, v7
+
+    add-float/2addr v12, v9
+
+    .line 408
+    iget v6, v6, Lwq/facemask/FruitNinjaView$Particle;->radius:F
+
+    mul-float v6, v6, v7
+
+    iget-object v13, v0, Lwq/facemask/FruitNinjaView;->particlePaint:Landroid/graphics/Paint;
+
+    .line 407
+    invoke-virtual {v1, v10, v12, v6, v13}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
+
+    .line 397
+    add-int/lit8 v5, v5, 0x1
+
+    goto/16 :goto_58
+
+    .line 382
+    :cond_1c6
     iget-object v4, v0, Lwq/facemask/FruitNinjaView;->trailT:[J
 
-    add-int v5, v16, v17
+    add-int/lit8 v5, v14, 0x1
 
-    add-int/lit8 v6, v5, 0x1
+    aget-wide v15, v4, v5
 
-    aget-wide v18, v4, v6
+    move/from16 v17, v11
 
-    sub-long v2, v2, v18
+    const/high16 v18, 0x3f800000    # 1.0f
 
-    .line 342
-    const-wide/16 v18, 0x140
+    sub-long v10, v12, v15
 
-    cmp-long v4, v2, v18
+    .line 383
+    const-wide/16 v15, 0x140
 
-    if-lez v4, :cond_1e0
+    cmp-long v4, v10, v15
 
-    .line 343
-    goto :goto_217
+    if-lez v4, :cond_1d9
 
-    .line 345
-    :cond_1e0
-    long-to-float v2, v2
+    .line 384
+    goto :goto_211
 
-    const/high16 v3, 0x43a00000    # 320.0f
+    .line 386
+    :cond_1d9
+    long-to-float v4, v10
 
-    div-float/2addr v2, v3
+    const/high16 v6, 0x43a00000    # 320.0f
 
-    sub-float v2, v10, v2
+    div-float/2addr v4, v6
 
-    const/high16 v3, 0x43610000    # 225.0f
+    sub-float v10, v18, v4
 
-    mul-float v2, v2, v3
+    const/high16 v4, 0x43610000    # 225.0f
 
-    float-to-int v2, v2
+    mul-float v10, v10, v4
 
-    .line 346
-    if-ge v2, v15, :cond_1ef
+    float-to-int v4, v10
 
-    .line 347
-    const/16 v2, 0x18
+    .line 387
+    if-ge v4, v3, :cond_1e8
 
-    .line 349
-    :cond_1ef
-    iget-object v3, v0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
+    .line 388
+    const/16 v4, 0x18
 
-    shl-int/2addr v2, v15
+    .line 390
+    :cond_1e8
+    iget-object v6, v0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
-    or-int/2addr v2, v14
+    shl-int/lit8 v3, v4, 0x18
 
-    invoke-virtual {v3, v2}, Landroid/graphics/Paint;->setColor(I)V
+    or-int/2addr v2, v3
 
-    .line 350
+    invoke-virtual {v6, v2}, Landroid/graphics/Paint;->setColor(I)V
+
+    .line 391
     iget-object v2, v0, Lwq/facemask/FruitNinjaView;->trailX:[F
 
-    aget v2, v2, v6
+    aget v2, v2, v5
 
     mul-float v2, v2, v7
 
     add-float/2addr v2, v8
 
-    .line 351
+    .line 392
     iget-object v3, v0, Lwq/facemask/FruitNinjaView;->trailY:[F
 
-    aget v3, v3, v6
+    aget v3, v3, v5
 
     mul-float v3, v3, v7
 
     add-float/2addr v3, v9
 
-    .line 352
+    .line 393
     iget-object v4, v0, Lwq/facemask/FruitNinjaView;->trailX:[F
 
-    aget v4, v4, v5
+    aget v4, v4, v14
 
     mul-float v4, v4, v7
 
     add-float/2addr v4, v8
 
-    .line 353
-    iget-object v6, v0, Lwq/facemask/FruitNinjaView;->trailY:[F
+    .line 394
+    iget-object v5, v0, Lwq/facemask/FruitNinjaView;->trailY:[F
 
-    aget v5, v6, v5
+    aget v5, v5, v14
 
     mul-float v5, v5, v7
 
@@ -2363,79 +2604,88 @@
 
     iget-object v6, v0, Lwq/facemask/FruitNinjaView;->bladePaint:Landroid/graphics/Paint;
 
-    .line 350
+    .line 391
     invoke-virtual/range {v1 .. v6}, Landroid/graphics/Canvas;->drawLine(FFFFLandroid/graphics/Paint;)V
 
-    .line 340
-    :goto_217
-    add-int/lit8 v17, v17, -0x1
+    .line 381
+    :goto_211
+    add-int/lit8 v14, v14, -0x1
 
     move-object/from16 v1, p1
 
-    goto :goto_1c5
+    move/from16 v11, v17
 
-    .line 326
-    :cond_21c
-    :goto_21c
+    goto/16 :goto_4f
+
+    .line 369
+    :cond_219
+    :goto_219
     return-void
 .end method
 
 .method public setActive(Z)V
     .registers 3
 
-    .line 84
+    .line 86
     iget-boolean v0, p0, Lwq/facemask/FruitNinjaView;->active:Z
 
     if-ne v0, p1, :cond_e
 
-    .line 85
+    .line 87
     if-eqz p1, :cond_d
 
     iget-boolean p1, p0, Lwq/facemask/FruitNinjaView;->attached:Z
 
     if-eqz p1, :cond_d
 
-    .line 86
+    .line 88
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->startLoop()V
 
-    .line 88
+    .line 90
     :cond_d
     return-void
 
-    .line 90
-    :cond_e
-    iput-boolean p1, p0, Lwq/facemask/FruitNinjaView;->active:Z
-
-    .line 91
-    invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->stopLoop()V
-
     .line 92
-    if-eqz p1, :cond_20
+    :cond_e
+    if-nez p1, :cond_13
 
     .line 93
+    invoke-static {}, Lwq/facemask/FruitNinjaOverlay;->recordOff()V
+
+    .line 95
+    :cond_13
+    iput-boolean p1, p0, Lwq/facemask/FruitNinjaView;->active:Z
+
+    .line 96
+    invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->stopLoop()V
+
+    .line 97
+    if-eqz p1, :cond_25
+
+    .line 98
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->resetGame()V
 
-    .line 94
+    .line 99
     const/4 p1, 0x0
 
     invoke-virtual {p0, p1}, Lwq/facemask/FruitNinjaView;->setVisibility(I)V
 
-    .line 95
+    .line 100
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->startLoop()V
 
-    .line 96
-    goto :goto_28
+    .line 101
+    goto :goto_2d
 
-    .line 97
-    :cond_20
+    .line 102
+    :cond_25
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView;->resetHand()V
 
-    .line 98
+    .line 103
     const/16 p1, 0x8
 
     invoke-virtual {p0, p1}, Lwq/facemask/FruitNinjaView;->setVisibility(I)V
 
-    .line 100
-    :goto_28
+    .line 105
+    :goto_2d
     return-void
 .end method

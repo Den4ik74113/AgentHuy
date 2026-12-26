@@ -36,7 +36,7 @@
 .method private constructor <init>()V
     .registers 1
 
-    .line 425
+    .line 466
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -45,7 +45,7 @@
 .method synthetic constructor <init>(Lwq/facemask/FruitNinjaView$Particle;)V
     .registers 2
 
-    .line 425
+    .line 466
     invoke-direct {p0}, Lwq/facemask/FruitNinjaView$Particle;-><init>()V
 
     return-void

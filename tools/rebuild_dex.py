@@ -537,6 +537,37 @@ def patch_video_pipeline(path):
             "    invoke-static {v6, v5}, Lwq/facemask/MaskGate;->apply(Lwq/facemask/Config;F)V\n\n"
         )
         text = replace_once(text, old, new, "VideoPipeline mask timeline")
+
+    # Fruit Ninja is not in the encoded file either.  When the recorded
+    # timeline has drawable states, force the ARGB frame path even on devices
+    # with the native YUV engine and draw the replayed game after the mask.
+    if "Lwq/facemask/FruitNinjaOverlay;->active" not in text:
+        old = (
+            "    move-result v6\n\n"
+            "    const/16 v39, 0x2\n\n"
+            "    if-eqz v6, :cond_3bc\n"
+        )
+        new = (
+            "    move-result v6\n\n"
+            "    const/16 v39, 0x2\n\n"
+            "    if-eqz v6, :cond_3bc\n\n"
+            "    invoke-static {}, Lwq/facemask/FruitNinjaOverlay;->active()Z\n\n"
+            "    move-result v6\n\n"
+            "    if-nez v6, :cond_3bc\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline fruit ninja ARGB")
+
+    if "Lwq/facemask/FruitNinjaOverlay;->apply" not in text:
+        old = (
+            "    invoke-virtual {v10, v7, v4, v9, v5}, Lwq/facemask/MaskEngine;->process([IIIF)Lwq/facemask/FaceTracker$Pose;\n\n"
+            "    .line 153\n"
+        )
+        new = (
+            "    invoke-virtual {v10, v7, v4, v9, v5}, Lwq/facemask/MaskEngine;->process([IIIF)Lwq/facemask/FaceTracker$Pose;\n\n"
+            "    invoke-static {v7, v4, v9, v5}, Lwq/facemask/FruitNinjaOverlay;->apply([IIIF)V\n\n"
+            "    .line 153\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline fruit ninja overlay")
     path.write_text(text, encoding="utf-8")
 
 

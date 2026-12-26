@@ -90,6 +90,123 @@ def test_mask_timeline_uses_video_time_without_pauses(plugin, monkeypatch):
     assert plugin._recording_elapsed() == 3.0
 
 
+def test_fruit_ninja_timeline_scales_and_slices_parts(plugin):
+    plugin._fruit_ninja_timeline = "0.000=A\n1.500=-\n3.000=B"
+    plugin._fruit_ninja_total = 4.0
+    assert plugin._has_fruit_ninja_timeline() is True
+    # The mp4 can be slightly longer/shorter than the monotonic clock.
+    assert plugin._recording_fruit_ninja_timeline(8.0) == (
+        "0.000=A\n3.000=-\n6.000=B")
+    # A split part starts with the state active at its offset.
+    assert plugin._part_fruit_ninja_timeline(2.0, 2.0, 4.0) == (
+        "0.000=-\n1.000=B")
+    assert plugin._part_fruit_ninja_timeline(0.0, 2.0, 4.0) == (
+        "0.000=A\n1.500=-")
+    assert plugin._part_fruit_ninja_timeline(0.0, 0.0, 4.0) == ""
+    plugin._fruit_ninja_timeline = "0.000=-"
+    assert plugin._has_fruit_ninja_timeline() is False
+
+
+def test_fruit_ninja_timeline_start_pause_and_idempotent_finish(plugin,
+                                                                 monkeypatch):
+    calls = []
+    paused = []
+
+    def fake_ninja(name, *args):
+        calls.append(name)
+        if name == "setPaused":
+            paused.append(args[0].value)
+        if name == "finishRecording":
+            return "0.000=A\n2.000=-\n"
+        return None
+
+    monkeypatch.setattr(plugin, "_ninja_call", fake_ninja)
+    plugin._recording = True
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+    plugin._fruit_ninja_finished = False
+    plugin._fruit_ninja_recording = False
+    stamps = iter([101.0, 104.0, 105.0, 106.0])
+    monkeypatch.setattr(fm.time, "monotonic", lambda: next(stamps))
+
+    plugin._start_fruit_ninja_timeline()
+    assert plugin._fruit_ninja_recording is True
+    plugin._mark_recording_pause(True)
+    plugin._mark_recording_pause(False)
+    plugin._finish_fruit_ninja_timeline()
+    plugin._finish_fruit_ninja_timeline()
+
+    # Pause at 1.0 s, resume at 4.0 s: the timeline excludes the 3 s pause.
+    assert paused == [True, False]
+    assert calls == ["startRecording", "setPaused", "setPaused",
+                     "finishRecording"]
+    assert plugin._fruit_ninja_timeline == "0.000=A\n2.000=-\n"
+    assert abs(plugin._fruit_ninja_total - 2.0) < 1e-6
+    assert plugin._recording_elapsed() == 3.0
+
+
+def test_legacy_resume_clears_fruit_ninja_pause(plugin, monkeypatch):
+    calls = []
+
+    def fake_ninja(name, *args):
+        calls.append((name, args[0].value if args else None))
+        return None
+
+    monkeypatch.setattr(plugin, "_ninja_call", fake_ninja)
+    plugin.set_setting("live_preview", False)
+    plugin._busy = False
+    plugin._recording = False
+    plugin._rec_paused = True
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = 101.0
+    plugin._recording_paused_total = 0.0
+    plugin._fruit_ninja_recording = True
+    plugin._fruit_ninja_finished = False
+    stamps = iter([103.0, 104.0])
+    monkeypatch.setattr(fm.time, "monotonic", lambda: next(stamps))
+
+    plugin._start_live_preview(object())
+
+    assert plugin._rec_paused is False
+    assert plugin._recording_t0 is None
+    assert plugin._recording_paused_at is None
+    assert plugin._recording_paused_total == 2.0
+    assert calls == [("setPaused", False)]
+
+
+def test_finish_hooks_capture_fruit_ninja_and_clear_scenario_game(
+        plugin, monkeypatch):
+    finished = []
+    wanted = []
+    monkeypatch.setattr(plugin, "_finish_mask_timeline", lambda: None)
+    monkeypatch.setattr(plugin, "_finish_fruit_ninja_timeline",
+                        lambda: finished.append(True))
+    monkeypatch.setattr(plugin, "_fruit_ninja_wanted", lambda: False)
+    monkeypatch.setattr(plugin, "_set_preview_fruit_ninja",
+                        lambda value: wanted.append(value))
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: None)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
+
+    plugin._scenario_game_on = True
+    plugin._recording = True
+    fm._SessionLifecycleHook(plugin).after_hooked_method(
+        _HookParam(result=True))
+    assert finished == [True]
+    assert plugin._scenario_game_on is None
+    assert wanted == [False]
+
+    plugin._scenario_game_on = True
+    plugin._recording = True
+    fm._CamHook(plugin).before_hooked_method(
+        _HookParam(args=[4], this=object()))
+    assert finished == [True, True]
+    assert plugin._scenario_game_on is None
+    assert wanted == [False, False]
+
+
 def test_prepare_video_applies_the_recorded_mask_timeline(plugin, tmp_path,
                                                          monkeypatch):
     path = tmp_path / "round.mp4"
@@ -767,6 +884,240 @@ def test_camera_menu_hook_and_mask_entries_are_wired(plugin):
     assert menu.index("options.show()") < menu.index("param.setResult(None)")
     assert 'self._resource_id(view, "drawable", "msg_openprofile")' in menu
     assert 'self._resource_id(view, "drawable", "msg_rear_camera")' in menu
+    # exteraless asks for the circle camera via showCameraSelectionPopup().
+    assert 'str(m.getName()) == "showCameraSelectionPopup"' in misc
+    assert "_CameraSelectionPopupHook(self)" in misc
+    popup = src[src.index("def _on_camera_selection_popup(self, param):"):
+                src.index("def _mark_recording_camera(self, allowed):")]
+    assert 'options.setMinWidth(196)' in popup
+    assert "setDismissOnMoveOutside" not in popup
+    assert popup.index("options.show()") < popup.index("param.setResult(None)")
+    assert '"Фронталка с маской"' in popup and '"Основная с маской"' in popup
+    assert 'msg_openprofile_solar' in popup and 'msg_rear_camera_solar' in popup
+
+
+def _popup_fixture(plugin, monkeypatch, states, events, clicked, callbacks):
+    class _Field:
+        def __init__(self, name):
+            self.name = name
+
+        def getType(self):
+            return type("_T", (), {
+                "getName": lambda self: "boolean"
+                if self.name in ("calledRecordRunnable",) else "java.lang.Object"})()
+
+        def set(self, obj, value):
+            states[self.name] = value
+            events.append(("set", self.name, value))
+
+        def setBoolean(self, obj, value):
+            states[self.name] = value
+            events.append(("setBool", self.name, value))
+
+    class _Options:
+        def __init__(self, kind):
+            self.kind = kind
+            self.dismiss = None
+            self.ctx = object()
+
+        def getContext(self):
+            return self.ctx
+
+        def add(self, icon, text, runnable):
+            events.append(("add", self.kind, icon, text))
+            clicked.append(runnable)
+            return self
+
+        def setMinWidth(self, value):
+            events.append(("minWidth", value))
+            return self
+
+        def setDimAlpha(self, value):
+            events.append(("dimAlpha", value))
+            return self
+
+        def forceTop(self, value):
+            events.append(("forceTop", value))
+            return self
+
+        def setDismissOnMoveOutside(self, value):
+            events.append(("dismissOutside", value))
+            return self
+
+        def setOnDismiss(self, runnable):
+            self.dismiss = runnable
+            events.append(("onDismiss", self.kind))
+            return self
+
+        def show(self):
+            events.append(("show", self.kind))
+            return self
+
+    class _ItemOptions:
+        @staticmethod
+        def makeOptions(first, scrim):
+            events.append(("makeOptions", first, scrim))
+            kind = getattr(first, "tag", "?")
+            if kind == "empty":
+                opts = _Options(kind)
+                opts.ctx = None
+                return opts
+            if kind == "fail":
+                raise TypeError("no such overload")
+            return _Options(kind)
+
+    anchor = type("_Anchor", (), {"tag": "anchor"})()
+    fragment = type("_Fragment", (), {"tag": "fragment"})()
+    root = type("_Root", (), {"tag": "root"})()
+    view = type("_View", (), {
+        "getRootView": lambda self: root,
+        "getResources": lambda self: type("_R", (), {
+            "getDisplayMetrics": lambda self: type("_M", (), {"density": 3.0})()})(),
+    })()
+    states.update({
+        "parentActivity": object(),
+        "parentFragment": fragment,
+        "audioVideoButtonContainer": anchor,
+        "calledRecordRunnable": True,
+        "pendingCameraFront": True,
+        "cameraSelectionPopup": "popup",
+    })
+    monkeypatch.setattr(plugin, "_get_field_value",
+                        lambda obj, name: states.get(name))
+    monkeypatch.setattr(plugin, "_find_field",
+                        lambda obj, name: _Field(name))
+    monkeypatch.setattr(plugin, "_resource_id", lambda view, kind, name: 7)
+    monkeypatch.setattr(plugin, "_resource_string",
+                        lambda view, name, default: default)
+    monkeypatch.setattr(plugin, "_log", lambda msg: events.append(("log", msg)))
+    monkeypatch.setattr(fm, "jclass", lambda name: _ItemOptions)
+
+    class _Callback:
+        def __init__(self, label):
+            self.label = label
+
+        def run(self):
+            callbacks.append(self.label)
+
+    param = type("_Param", (), {})()
+    param.thisObject = view
+    param.args = [anchor, _Callback("front"), _Callback("rear")]
+    param.result = "not-called"
+
+    def _set_result(value):
+        events.append(("setResult", value))
+        param.result = value
+
+    param.setResult = _set_result
+    return param, states, events
+
+
+def test_camera_selection_popup_shows_four_entries_and_keeps_callbacks(
+        plugin, monkeypatch):
+    states, events, clicked, callbacks = {}, [], [], []
+    param, states, events = _popup_fixture(
+        plugin, monkeypatch, states, events, clicked, callbacks)
+
+    plugin._on_camera_selection_popup(param)
+
+    assert ("makeOptions", states["parentFragment"], states["audioVideoButtonContainer"]) in events
+    added = [e for e in events if e[0] == "add"]
+    assert len(added) == 4
+    assert [e[3] for e in added[2:]] == ["Фронталка с маской", "Основная с маской"]
+    assert ("minWidth", 196) in events
+    assert not any(e[0] == "dismissOutside" for e in events)
+    assert param.result is None
+    assert events.index(("show", "fragment")) < events.index(("setResult", None))
+
+    # Ordinary entries clear the override, "with mask" entries force it and
+    # every entry runs the callback passed by ChatActivityEnterView.
+    expected = [(None, "front"), (None, "rear"),
+                (True, "front"), (False, "rear")]
+    for runnable, (forced, label) in zip(clicked, expected):
+        plugin._mask_force_cam = "stale"
+        runnable.run()
+        assert plugin._mask_force_cam is forced
+        assert callbacks[-1] == label
+        assert states["cameraSelectionPopup"] is None
+    assert callbacks == ["front", "rear", "front", "rear"]
+
+
+def test_camera_selection_popup_force_mask_and_dismiss_without_choice(
+        plugin, monkeypatch):
+    states, events, clicked, callbacks = {}, [], [], []
+    param, states, events = _popup_fixture(
+        plugin, monkeypatch, states, events, clicked, callbacks)
+
+    plugin._mask_force_cam = None
+    plugin._on_camera_selection_popup(param)
+    assert plugin._mask_force_cam is None
+    # Dismissing without a choice resets the caller state like the stock popup.
+    fake_options = []
+
+    def _capture_dismiss(first, scrim):
+        opts = type("_Opts", (), {
+            "getContext": lambda self: object(),
+            "add": lambda self, *a: self,
+            "setMinWidth": lambda self, *a: self,
+            "setDimAlpha": lambda self, *a: self,
+            "forceTop": lambda self, *a: self,
+            "setOnDismiss": lambda self, r: fake_options.append(r) or self,
+            "show": lambda self: None,
+        })()
+        return opts
+
+    class _ItemOptions:
+        @staticmethod
+        def makeOptions(first, scrim):
+            return _capture_dismiss(first, scrim)
+
+    monkeypatch.setattr(fm, "jclass", lambda name: _ItemOptions)
+    states.update({
+        "calledRecordRunnable": True,
+        "pendingCameraFront": True,
+        "cameraSelectionPopup": "popup",
+    })
+    param2 = type("_Param2", (), {})()
+    param2.thisObject = param.thisObject
+    param2.args = param.args
+    param2.result = "not-called"
+    param2.setResult = lambda v: setattr(param2, "result", v)
+    plugin._mask_force_cam = True
+    plugin._on_camera_selection_popup(param2)
+    assert len(fake_options) == 1
+    fake_options[0].run()
+    assert states["calledRecordRunnable"] is False
+    assert states["pendingCameraFront"] is None
+    assert states["cameraSelectionPopup"] is None
+    # Dismiss alone never changes the forced camera and never fires callbacks.
+    assert plugin._mask_force_cam is True
+    assert callbacks == []
+
+
+def test_camera_selection_popup_falls_back_to_root_then_stock(
+        plugin, monkeypatch):
+    states, events, clicked, callbacks = {}, [], [], []
+    param, states, events = _popup_fixture(
+        plugin, monkeypatch, states, events, clicked, callbacks)
+    states["parentFragment"] = type("_F", (), {"tag": "fail"})()
+
+    plugin._on_camera_selection_popup(param)
+    assert any(e[0] == "makeOptions" and e[1] is states["parentFragment"]
+               for e in events)
+    assert ("show", "root") in events
+    assert param.result is None
+
+    # If no ItemOptions overload works the stock popup must still be shown.
+    states["parentFragment"] = type("_F", (), {"tag": "fail"})()
+    root = type("_R", (), {"tag": "fail"})()
+    param.thisObject.getRootView = lambda: root
+    param2 = type("_Param2", (), {})()
+    param2.thisObject = param.thisObject
+    param2.args = param.args
+    param2.result = "not-called"
+    param2.setResult = lambda v: setattr(param2, "result", v)
+    plugin._on_camera_selection_popup(param2)
+    assert param2.result == "not-called"
 
 
 def test_mask_force_cam_allows_only_the_chosen_camera(plugin, monkeypatch):
