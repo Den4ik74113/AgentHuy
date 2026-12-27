@@ -306,26 +306,7 @@ def test_game_gesture_runs_during_recording_without_gesture_toggle(
     assert plugin._gestures_enabled() is False
 
 
-def test_only_gesture_types_keeps_emotion_rules_and_game():
-    engine = fm.ScenarioEngine([
-        {"name": "game", "on": "gesture:rock", "min": 0.5, "hold": 0.0,
-         "actions": [{"type": "game", "value": "fruit_ninja:on"}]},
-        {"name": "pause", "on": "gesture:palm", "min": 0.5, "hold": 0.0,
-         "actions": [{"type": "record", "value": "togglePause"}]},
-        {"name": "smile", "on": "emotion:smile", "min": 0.5, "hold": 0.0,
-         "actions": [{"type": "mask", "value": "next"}]},
-    ])
-    assert engine.update(0.0, {}, "palm", 0.9,
-                         only_gesture_types=("game",)) == []
-    fired = engine.update(0.1, {}, "rock", 0.9,
-                          only_gesture_types=("game",))
-    assert fired and fired[0][0]["name"] == "game"
-    fired = engine.update(0.2, {"smileL": 1.0, "smileR": 1.0}, "", 0.0,
-                          only_gesture_types=("game",))
-    assert fired and fired[0][0]["name"] == "smile"
-
-
-def test_recording_gesture_filter_dispatches_only_game_actions(
+def test_recording_gestures_dispatch_all_actions_without_toggle(
         plugin, monkeypatch):
     dispatched = []
 
@@ -348,42 +329,129 @@ def test_recording_gesture_filter_dispatches_only_game_actions(
             self.calls.append(kwargs)
             return [({"name": "mix", "kind": "gesture"}, [
                 {"type": "game", "value": "fruit_ninja:on"},
-                {"type": "record", "value": "stop"},
+                {"type": "record", "value": "togglePause"},
             ])]
 
-    engine = _Engine()
     monkeypatch.setattr(plugin, "_track_call",
-                        lambda name, *a: "g=Rock_On|gs=0.95|gr=1"
+                        lambda name, *a: "g=Palm|gs=0.95|gr=1"
                         if name == "snapshot" else None)
     monkeypatch.setattr(plugin, "_update_track_hud", lambda data: None)
     monkeypatch.setattr(plugin, "_dispatch_actions",
                         lambda actions: dispatched.append(actions))
     monkeypatch.setattr(fm, "run_on_ui_thread",
                         lambda fn: (dispatched.append("ui"), fn()))
-    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine)
     plugin._entry = object()
+    plugin._track_test = False
+    plugin.set_setting("track_gestures", False)
+
+    engine = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine)
     plugin._recording = True
     plugin._rec_paused = False
-    plugin._track_test = False
-    plugin._track_poll_stop = _Stop()
-
-    plugin._track_poll_loop()
-    assert engine.calls[0]["only_gesture_types"] == ("game",)
-    assert [a for a in dispatched if isinstance(a, list)] == [
-        [{"type": "game", "value": "fruit_ninja:on"}]]
-
-    # With the gesture toggle on, every action of the rule still runs.
-    dispatched.clear()
-    plugin.set_setting("track_gestures", True)
-    engine2 = _Engine()
-    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine2)
     plugin._track_poll_stop = _Stop()
     plugin._track_poll_loop()
-    assert "only_gesture_types" not in engine2.calls[0]
+    assert engine.calls[0] == {}
     assert [a for a in dispatched if isinstance(a, list)] == [[
         {"type": "game", "value": "fruit_ninja:on"},
-        {"type": "record", "value": "stop"},
+        {"type": "record", "value": "togglePause"},
     ]]
+
+    # The pause probe also dispatches every action of a gesture rule.
+    dispatched.clear()
+    engine2 = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine2)
+    plugin._recording = False
+    plugin._rec_paused = True
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert engine2.calls[0] == {}
+    assert [a for a in dispatched if isinstance(a, list)] == [[
+        {"type": "game", "value": "fruit_ninja:on"},
+        {"type": "record", "value": "togglePause"},
+    ]]
+
+    # Outside recording the live preview still evaluates only game rules.
+    dispatched.clear()
+    engine3 = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine3)
+    monkeypatch.setattr(plugin, "_live_preview_running", lambda: True)
+    monkeypatch.setattr(plugin, "_fruit_ninja_wanted", lambda: True)
+    plugin._recording = False
+    plugin._rec_paused = False
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert engine3.calls[0] == {"only_types": ("game",)}
+    assert [a for a in dispatched if isinstance(a, list)] == [[
+        {"type": "game", "value": "fruit_ninja:on"},
+    ]]
+
+
+def test_gesture_rules_enable_probe_and_tracking_without_toggle(
+        plugin, monkeypatch):
+    plugin.set_setting("scenarios_json", json.dumps([{
+        "on": "gesture:palm", "min": 0.5, "hold": 0.0,
+        "actions": [{"type": "record", "value": "togglePause"}],
+    }]))
+    plugin._scenario = None
+    plugin._scenario_key = None
+    plugin._recording = False
+    plugin._rec_paused = False
+
+    assert plugin._gestures_enabled() is False
+    plugin._recording = True
+    assert plugin._gestures_enabled() is True
+    plugin._recording = False
+    plugin._rec_paused = True
+    assert plugin._gestures_enabled() is True
+
+    started = []
+    stopped = []
+    poller = []
+    calls = {}
+
+    class _Invoke:
+        def __init__(self, target):
+            self.target = target
+
+        def invoke(self, obj, *args):
+            self.target.append(args)
+            return ""
+
+    class _Tracking:
+        pass
+
+    plugin._pause_probe_cls = object()
+    monkeypatch.setattr(plugin, "_pause_probe_start", _Invoke(started),
+                        raising=False)
+    monkeypatch.setattr(plugin, "_pause_probe_stop", _Invoke(stopped),
+                        raising=False)
+    monkeypatch.setattr(plugin, "_gesture_model_info",
+                        lambda: ("/m/gesture.task", 200000))
+    monkeypatch.setattr(plugin, "_effective_front", lambda: True)
+    monkeypatch.setattr(plugin, "_ctx", lambda: None)
+    monkeypatch.setattr(plugin, "_start_tracking_poller",
+                        lambda: poller.append("start"))
+    monkeypatch.setattr(plugin, "_tracking_class", lambda: _Tracking)
+
+    plugin._start_pause_probe()
+    assert len(started) == 1
+    assert poller == ["start"]
+
+    def fake_call(name, *args):
+        calls[name] = args
+        return None
+
+    monkeypatch.setattr(plugin, "_track_call", fake_call)
+    plugin._rec_paused = True
+    plugin._recording = False
+    plugin._configure_tracking()
+    assert calls["configure"][1].value is True
+    assert stopped == []
+
+    plugin._rec_paused = False
+    plugin._configure_tracking()
+    assert calls["configure"][1].value is False
+    assert len(stopped) == 1
 
 
 def test_old_saved_scenarios_get_game_gesture_once(plugin):

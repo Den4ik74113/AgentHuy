@@ -396,6 +396,170 @@ def test_legacy_toggle_pause_stops_live_preview(plugin, monkeypatch):
     assert calls == [True]
 
 
+def test_legacy_pause_and_resume_keep_recording_timeline(plugin, monkeypatch):
+    preview_stops = []
+    probe_stops = []
+    ninja = []
+    monkeypatch.setattr(plugin, "_stop_live_preview",
+                        lambda: preview_stops.append(True))
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: probe_stops.append(wait))
+    monkeypatch.setattr(plugin, "_ninja_call",
+                        lambda name, *args: ninja.append(name))
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+    plugin._mask_timeline = [(0.0, "mask=a")]
+    plugin._mask_timeline_total = 0.0
+    plugin._fruit_ninja_recording = True
+    plugin._fruit_ninja_finished = False
+    plugin._cam_view = object()
+    plugin._legacy_resuming = False
+
+    # Pause: preserve recording/timeline and stop only the live layer.
+    fm._LegacyToggleHook(plugin).before_hooked_method(object())
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+    assert plugin._recording_paused_at is not None
+    assert preview_stops == [True]
+    assert "setPaused" in ninja
+    assert plugin._mask_timeline_total == 0.0
+    assert plugin._fruit_ninja_finished is False
+
+    # Encoder EGL release during pause must keep the timeline alive.
+    def fail(label):
+        def _fn(*args, **kwargs):
+            raise AssertionError(label)
+        return _fn
+
+    monkeypatch.setattr(plugin, "_finish_mask_timeline", fail("mask"))
+    monkeypatch.setattr(plugin, "_finish_fruit_ninja_timeline", fail("ninja"))
+    monkeypatch.setattr(plugin, "_configure_tracking", fail("cfg"))
+    plugin._on_encoder_destroy()
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+    assert plugin._cam_view is not None
+
+    # Resume: hideCamera()->destroy(false) is ignored for the timeline.
+    preview_stops.clear()
+    probe_stops.clear()
+    fm._LegacyToggleHook(plugin).before_hooked_method(object())
+    assert plugin._legacy_resuming is True
+    assert probe_stops == [True]
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+    fm._CamStopHook(plugin).before_hooked_method(object())
+    assert plugin._legacy_resuming is True
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+    assert plugin._cam_view is not None
+    assert preview_stops == []
+    assert plugin._mask_timeline == [(0.0, "mask=a")]
+    fm._LegacyToggleHook(plugin).after_hooked_method(object())
+    assert plugin._legacy_resuming is False
+
+
+def test_legacy_show_camera_keeps_recording_timeline(plugin, monkeypatch):
+    calls = []
+
+    def fake_ninja(name, *args):
+        calls.append((name, args[0].value if args else None))
+        return None
+
+    monkeypatch.setattr(plugin, "_ninja_call", fake_ninja)
+    plugin.set_setting("live_preview", False)
+    plugin._entry = None
+    plugin._busy = False
+    plugin._recording = True
+    plugin._rec_paused = True
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = 101.0
+    plugin._recording_paused_total = 0.0
+    plugin._mask_timeline = [(0.0, "mask=a")]
+    plugin._mask_timeline_total = 0.0
+    plugin._fruit_ninja_recording = True
+    plugin._fruit_ninja_finished = False
+    stamps = iter([103.0])
+    monkeypatch.setattr(fm.time, "monotonic", lambda: next(stamps))
+
+    plugin._start_live_preview(object())
+
+    assert plugin._rec_paused is False
+    assert plugin._recording is True
+    assert plugin._recording_t0 == 100.0
+    assert plugin._recording_paused_at is None
+    assert plugin._recording_paused_total == 2.0
+    assert plugin._mask_timeline == [(0.0, "mask=a")]
+    assert plugin._mask_timeline_total == 0.0
+    assert plugin._fruit_ninja_recording is True
+    assert plugin._fruit_ninja_finished is False
+    assert calls == [("setPaused", False)]
+
+
+def test_camera_show_after_clears_legacy_resuming(plugin, monkeypatch):
+    started = []
+    stopped = []
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: stopped.append(wait))
+    monkeypatch.setattr(plugin, "_start_live_preview",
+                        lambda view: started.append(view))
+    view = object()
+    plugin._legacy_resuming = True
+    fm._CamShowHook(plugin).after_hooked_method(_HookParam(this=view))
+    assert plugin._legacy_resuming is False
+    assert stopped == [True]
+    assert started == [view]
+
+
+def test_real_destroy_finishes_timelines_and_lifecycle_stops_probe(
+        plugin, monkeypatch):
+    finished = []
+    stopped = []
+    monkeypatch.setattr(plugin, "_finish_mask_timeline",
+                        lambda: finished.append("mask"))
+    monkeypatch.setattr(plugin, "_finish_fruit_ninja_timeline",
+                        lambda: finished.append("ninja"))
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+    monkeypatch.setattr(plugin, "_configure_tracking", lambda **kw: None)
+    monkeypatch.setattr(plugin, "_stop_pause_probe",
+                        lambda wait=False: stopped.append(wait))
+    monkeypatch.setattr(plugin, "_fruit_ninja_wanted", lambda: False)
+    monkeypatch.setattr(plugin, "_set_preview_fruit_ninja", lambda v: None)
+    monkeypatch.setattr(plugin, "_drain_diag", lambda: None)
+    plugin._legacy_resuming = False
+    plugin._recording = True
+    plugin._rec_paused = True
+
+    fm._CamStopHook(plugin).before_hooked_method(object())
+    assert finished == ["mask", "ninja"]
+    assert plugin._recording is False
+    assert plugin._rec_paused is False
+    assert stopped == [False]
+
+    # Encoder EGL release while paused keeps the timeline; a real finish
+    # clears it afterwards.
+    plugin._recording = True
+    plugin._rec_paused = True
+    plugin._on_encoder_destroy()
+    assert finished == ["mask", "ninja"]
+    assert plugin._recording is True
+    assert plugin._rec_paused is True
+    plugin._rec_paused = False
+    plugin._on_encoder_destroy()
+    assert finished == ["mask", "ninja", "mask", "ninja"]
+    assert plugin._recording is False
+
+    plugin._scenario_game_on = None
+    finished.clear()
+    plugin._recording = True
+    fm._SessionLifecycleHook(plugin).after_hooked_method(
+        _HookParam(result=True))
+    assert finished == ["mask", "ninja"]
+    assert stopped == [False, False, False]
+
+
 def test_camera2_session_pause_suspends_and_resume_restores_preview(
         plugin, monkeypatch):
     calls = []

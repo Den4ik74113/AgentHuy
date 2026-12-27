@@ -27,7 +27,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.14.4"
+__version__ = "1.14.5"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -4453,13 +4453,11 @@ class ScenarioEngine(object):
         return float(emotion_scores(face).get(rule["target"], 0.0))
 
     def update(self, now, face, gesture="", gesture_score=0.0,
-               only_types=None, only_gesture_types=None):
+               only_types=None):
         """Returns a list of ``(rule, actions)`` fired at ``now`` seconds.
 
         ``only_types`` limits live-preview evaluation to harmless action types
         (the Fruit Ninja toggle) without dropping other rules from the engine.
-        ``only_gesture_types`` skips gesture rules without one of those action
-        types while leaving emotion rules untouched.
         """
         fired = []
         for rule in self.rules:
@@ -4467,10 +4465,6 @@ class ScenarioEngine(object):
                 continue
             if only_types is not None and not any(
                     a.get("type") in only_types for a in rule["actions"]):
-                continue
-            if rule["kind"] == "gesture" and only_gesture_types is not None \
-                    and not any(a.get("type") in only_gesture_types
-                                for a in rule["actions"]):
                 continue
             idx = rule["index"]
             st = self._state.get(idx)
@@ -5255,6 +5249,10 @@ class _SessionLifecycleHook(MethodHook):
             except Exception:
                 pass
         try:
+            p._stop_pause_probe(wait=False)
+        except Exception:
+            pass
+        try:
             p._configure_tracking()
         except Exception:
             pass
@@ -5267,25 +5265,90 @@ class _LegacyToggleHook(MethodHook):
 
     Старый InstantCameraView не использует RoundVideoSession, поэтому его
     пауза не проходит через send(3): она напрямую останавливает камеру и
-    просит encoder показать preview-файл.  Снимаем живой слой до этого;
-    showCamera при возврате к записи запустит его заново.
+    просит encoder показать preview-файл.  Снимаем живой слой до этого, но
+    сохраняем запись и таймлайны: showCamera при возврате к записи запустит
+    предпросмотр заново, а _on_encoder_surface увидит уже идущую запись.
     """
     def __init__(self, plugin):
         self.p = plugin
 
+    def _currently_paused(self, view):
+        p = self.p
+        try:
+            method = p._find_noarg(view, "isPaused")
+        except Exception:
+            method = None
+        if method is not None:
+            try:
+                return bool(method.invoke(view))
+            except Exception:
+                pass
+        try:
+            field = p._find_boolean_field(view, "recording")
+            if field is not None:
+                return not bool(field.getBoolean(view))
+        except Exception:
+            pass
+        return bool(getattr(p, "_rec_paused", False))
+
+    def _short_cancel(self, view):
+        # Legacy togglePause cancels an under-800ms circle instead of pausing.
+        try:
+            recorded = self.p._get_field_value(view, "recordedTime")
+            if recorded is not None:
+                return float(recorded) < 800.0
+        except Exception:
+            pass
+        return False
+
     def before_hooked_method(self, param):
+        p = self.p
+        view = getattr(param, "thisObject", None)
         try:
-            # A manual pause/resume also goes through togglePause on legacy
-            # views.  Release the probe before the host touches the camera.
-            self.p._stop_pause_probe(wait=True)
+            paused = self._currently_paused(view)
         except Exception:
-            self.p._log("legacy pause probe: " + traceback.format_exc()[-300:])
+            paused = bool(getattr(p, "_rec_paused", False))
+        if paused:
+            # Resume: hideCamera()->destroy() is only the internal reopen step;
+            # _CamStopHook must keep the recording timeline for showCamera.
+            p._legacy_resuming = True
+            try:
+                p._stop_pause_probe(wait=True)
+            except Exception:
+                p._log("legacy pause probe: " + traceback.format_exc()[-300:])
+            return
+        if self._short_cancel(view):
+            try:
+                p._stop_pause_probe(wait=False)
+            except Exception:
+                pass
+            try:
+                p._stop_live_preview()
+            except Exception:
+                p._log("legacy pause hook: " + traceback.format_exc()[-300:])
+            return
+        # Pause: keep _recording True, only stop the live layer and flag the
+        # pause so the encoder EGL release does not finish the timeline.
+        p._rec_paused = True
         try:
-            self.p._stop_live_preview()
+            p._mark_recording_pause(True)
         except Exception:
-            self.p._log("legacy pause hook: " + traceback.format_exc()[-300:])
+            p._log("legacy pause hook: " + traceback.format_exc()[-300:])
+        try:
+            p._stop_pause_probe(wait=False)
+        except Exception:
+            pass
+        try:
+            p._stop_live_preview()
+        except Exception:
+            p._log("legacy pause hook: " + traceback.format_exc()[-300:])
 
     beforeHookedMethod = before_hooked_method
+
+    def after_hooked_method(self, param):
+        self.p._legacy_resuming = False
+
+    afterHookedMethod = after_hooked_method
 
 
 class _VideoPlayerHook(MethodHook):
@@ -5431,6 +5494,7 @@ class _CamShowHook(MethodHook):
 
     def after_hooked_method(self, param):
         try:
+            self.p._legacy_resuming = False
             self.p._stop_pause_probe(wait=True)
             self.p._start_live_preview(param.thisObject)
         except Exception:
@@ -5445,8 +5509,17 @@ class _CamStopHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
+        if getattr(self.p, "_legacy_resuming", False):
+            # Legacy resume calls hideCamera()->destroy() only to reopen the
+            # camera via showCamera(true); keep the recording timeline alive
+            # until _CamShowHook.after/_LegacyToggleHook.after clear the flag.
+            return
         try:
             self.p._finish_mask_timeline()
+        except Exception:
+            pass
+        try:
+            self.p._finish_fruit_ninja_timeline()
         except Exception:
             pass
         self.p._recording = False
@@ -8904,7 +8977,7 @@ class FaceMaskPlugin(BasePlugin):
         """Запускает лёгкую камеру-пробу для жеста продолжения записи."""
         if getattr(self, "_track_test", False):
             return
-        if not self.get_setting("track_gestures", False):
+        if not self._gestures_enabled():
             return
         path, size = self._gesture_model_info()
         if size < 100 * 1024 or not path:
@@ -9038,21 +9111,29 @@ class FaceMaskPlugin(BasePlugin):
     def _gestures_enabled(self):
         """True, если распознаватель жестов должен публиковать жесты сценариев.
 
-        Во время записи жесты включаются и без тумблера «Трекинг жестов»,
-        чтобы жестом можно было включить/выключить игру; сценарий при этом
-        исполняет только игровые правила.
+        Во время записи и паузы жесты включаются и без тумблера «Трекинг
+        жестов», чтобы работали все сценарные жестовые правила (пауза,
+        продолжение, игра, маски и т.п.).  В живом предпросмотре вне записи
+        без тумблера разрешена только игра, если она включена.
         """
         if self.get_setting("track_gestures", False):
             return True
-        if not (getattr(self, "_recording", False)
-                or self._fruit_ninja_wanted()):
+        recording = bool(getattr(self, "_recording", False)
+                         or getattr(self, "_rec_paused", False))
+        if not recording and not self._fruit_ninja_wanted():
             return False
         engine = self._scenario_engine()
         for rule in getattr(engine, "rules", []):
             if not rule.get("enabled", True):
                 continue
-            if any(a.get("type") == "game"
-                   for a in rule.get("actions", [])):
+            if rule.get("kind") != "gesture":
+                continue
+            actions = rule.get("actions", [])
+            if not actions:
+                continue
+            if recording:
+                return True
+            if any(a.get("type") == "game" for a in actions):
                 return True
         return False
 
@@ -9070,7 +9151,9 @@ class FaceMaskPlugin(BasePlugin):
                              jboolean(bool(self.get_setting("track_emotions", False))),
                              jboolean(self._gestures_enabled()),
                              jboolean(self._track_hud_enabled()))
-            if not self.get_setting("track_gestures", False):
+            if not self.get_setting("track_gestures", False) and not (
+                    getattr(self, "_rec_paused", False)
+                    and self._gestures_enabled()):
                 self._stop_pause_probe(wait=False)
         except Exception:
             self._log("трекинг: настройка: " + traceback.format_exc()[-400:])
@@ -9170,23 +9253,11 @@ class FaceMaskPlugin(BasePlugin):
                 if active:
                     engine = self._scenario_engine()
                     if engine is not None:
-                        # Жесты без тумблера «Трекинг жестов» работают только
-                        # для игры: случайный жест не должен вызывать паузу,
-                        # смену маски, звук и т.п.
-                        game_gestures_only = (
-                            not live_only_game
-                            and not self.get_setting("track_gestures", False)
-                            and not getattr(self, "_track_test", False))
                         now_ts = time.monotonic()
                         if live_only_game:
                             fired = engine.update(
                                 now_ts, data["face"], data["gesture"],
                                 data["gesture_score"], only_types=("game",))
-                        elif game_gestures_only:
-                            fired = engine.update(
-                                now_ts, data["face"], data["gesture"],
-                                data["gesture_score"],
-                                only_gesture_types=("game",))
                         else:
                             fired = engine.update(
                                 now_ts, data["face"], data["gesture"],
@@ -9204,9 +9275,7 @@ class FaceMaskPlugin(BasePlugin):
                                 self._log("[тест] сценарий: " + desc)
                             else:
                                 acts = list(actions)
-                                if live_only_game or (
-                                        game_gestures_only
-                                        and rule.get("kind") == "gesture"):
+                                if live_only_game:
                                     acts = [a for a in acts
                                             if a.get("type") == "game"]
                                     if not acts:
@@ -10122,6 +10191,12 @@ class FaceMaskPlugin(BasePlugin):
         self._on_encoder_surface(None)
 
     def _on_encoder_destroy(self):
+        if getattr(self, "_rec_paused", False) \
+                and getattr(self, "_recording", False):
+            # Legacy pause releases the encoder EGL surface to write the pause
+            # preview while the recording itself (codecs, MP4, timeline) stays
+            # alive until resume or finish.
+            return
         try:
             self._finish_mask_timeline()
         except Exception:
