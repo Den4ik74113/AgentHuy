@@ -386,6 +386,143 @@ def test_recording_gestures_dispatch_all_actions_without_toggle(
     ]]
 
 
+def test_active_fruit_ninja_keeps_only_game_actions_during_recording_and_pause(
+        plugin, monkeypatch):
+    dispatched = []
+    logs = []
+    statuses = []
+
+    class _Stop:
+        def __init__(self):
+            self.waited = False
+
+        def is_set(self):
+            return self.waited
+
+        def wait(self, timeout):
+            self.waited = True
+            return True
+
+    class _Engine:
+        def __init__(self):
+            self.calls = []
+
+        def update(self, now, face, gesture, score, **kwargs):
+            self.calls.append(kwargs)
+            return [
+                ({"name": "pause", "kind": "gesture"},
+                 [{"type": "record", "value": "togglePause"}]),
+                ({"name": "mix", "kind": "gesture"}, [
+                    {"type": "game", "value": "fruit_ninja:toggle"},
+                    {"type": "mask", "value": "next"},
+                    {"type": "sound", "value": "toggle"},
+                    {"type": "effect", "value": "flash"},
+                ]),
+            ]
+
+    def fake_track_call(name, *args):
+        if name == "snapshot":
+            return "g=Palm|gs=0.95|gr=1"
+        if name == "setStatus":
+            statuses.append(args[0])
+        return None
+
+    monkeypatch.setattr(plugin, "_track_call", fake_track_call)
+    monkeypatch.setattr(plugin, "_update_track_hud", lambda data: None)
+    monkeypatch.setattr(plugin, "_dispatch_actions",
+                        lambda actions: dispatched.append(actions))
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: logs.append(str(msg)))
+    monkeypatch.setattr(plugin, "_stop_pause_probe", lambda wait=False: None)
+    plugin._entry = object()
+    plugin._track_test = False
+    plugin.set_setting("track_gestures", False)
+    plugin.set_setting("fruit_ninja", True)
+
+    engine = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine)
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+
+    assert engine.calls == [{}]
+    assert dispatched == [[{"type": "game", "value": "fruit_ninja:toggle"}]]
+    assert len(statuses) == 1
+    assert "Fruit Ninja" in statuses[0]
+    assert not any("pause →" in s for s in statuses)
+    assert sum(1 for line in logs if "сценарий:" in line) == 1
+    assert not any("pause →" in line for line in logs)
+    assert any("Fruit Ninja" in line for line in logs)
+
+    # The same game-only filter applies while the circle is paused.
+    dispatched.clear()
+    logs.clear()
+    statuses.clear()
+    engine2 = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine2)
+    plugin._recording = False
+    plugin._rec_paused = True
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert engine2.calls == [{}]
+    assert dispatched == [[{"type": "game", "value": "fruit_ninja:toggle"}]]
+    assert len(statuses) == 1
+    assert not any("pause →" in s for s in statuses)
+
+    # With Fruit Ninja off every recorded gesture action is dispatched again.
+    dispatched.clear()
+    engine3 = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine3)
+    plugin.set_setting("fruit_ninja", False)
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert engine3.calls == [{}]
+    assert dispatched == [
+        [{"type": "record", "value": "togglePause"}],
+        [
+            {"type": "game", "value": "fruit_ninja:toggle"},
+            {"type": "mask", "value": "next"},
+            {"type": "sound", "value": "toggle"},
+            {"type": "effect", "value": "flash"},
+        ],
+    ]
+
+    # A rule left with no game actions is dropped silently while Fruit Ninja
+    # is active: no status, no scenario log, no dispatch.
+    class _PauseOnly:
+        def update(self, now, face, gesture, score, **kwargs):
+            return [({"name": "pause", "kind": "gesture"},
+                     [{"type": "record", "value": "togglePause"}])]
+
+    dispatched.clear()
+    logs.clear()
+    statuses.clear()
+    plugin.set_setting("fruit_ninja", True)
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: _PauseOnly())
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert dispatched == []
+    assert statuses == []
+    assert not any("сценарий:" in line for line in logs)
+
+    # Scenario test mode still runs every action.
+    dispatched.clear()
+    logs.clear()
+    statuses.clear()
+    plugin._track_test = True
+    plugin._recording = False
+    engine4 = _Engine()
+    monkeypatch.setattr(plugin, "_scenario_engine", lambda: engine4)
+    plugin._track_poll_stop = _Stop()
+    plugin._track_poll_loop()
+    assert dispatched == []
+    assert len(statuses) == 2
+    assert sum(1 for line in logs if "[тест] сценарий:" in line) == 2
+
+
 def test_gesture_rules_enable_probe_and_tracking_without_toggle(
         plugin, monkeypatch):
     plugin.set_setting("scenarios_json", json.dumps([{

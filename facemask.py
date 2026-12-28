@@ -27,7 +27,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.14.5"
+__version__ = "1.14.6"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -5053,6 +5053,16 @@ class _SessionStartHook(MethodHook):
     def __init__(self, plugin):
         self.p = plugin
 
+    def before_hooked_method(self, param):
+        try:
+            # start() сразу создаёт output generation и async onOutputStarted;
+            # старые пути сбрасываем до этого, а не в _on_encoder_surface.
+            self.p._clear_own_paths()
+        except Exception:
+            pass
+
+    beforeHookedMethod = before_hooked_method
+
     def after_hooked_method(self, param):
         try:
             if bool(param.getResult()):
@@ -5305,6 +5315,10 @@ class _LegacyToggleHook(MethodHook):
         p = self.p
         view = getattr(param, "thisObject", None)
         try:
+            p._remember_view_files(view)
+        except Exception:
+            pass
+        try:
             paused = self._currently_paused(view)
         except Exception:
             paused = bool(getattr(p, "_rec_paused", False))
@@ -5364,6 +5378,18 @@ class _VideoPlayerHook(MethodHook):
 
     def before_hooked_method(self, param):
         try:
+            p = self.p
+            if getattr(p, "_recording", False) or getattr(p, "_rec_paused", False):
+                try:
+                    p._remember_view_files(getattr(param, "thisObject", None))
+                except Exception:
+                    pass
+                try:
+                    args = getattr(param, "args", None) or ()
+                    if args:
+                        p._remember_own_file(args[0])
+                except Exception:
+                    pass
             self.p._on_video_player()
         except Exception:
             self.p._log("video player hook: " + traceback.format_exc()[-300:])
@@ -5381,12 +5407,18 @@ class _CamHook(MethodHook):
             state = int(param.args[0])
         except Exception:
             state = -1
+        if state in (3, 4):
+            try:
+                self.p._remember_view_files(getattr(param, "thisObject", None))
+            except Exception:
+                pass
         if state == 3:
             # send(3) — остановка с показом записанного файла (пауза).
             # Camera2 продолжает запись в той же сессии, поэтому живой слой
             # должен остаться жив: его скроет _SessionPauseHook, а вернёт
             # resumeRecording.  Legacy после паузы пересоздаёт камеру через
-            # showCamera, поэтому там слой можно остановить сразу.
+            # showCamera, поэтому там слой можно остановить сразу, но запись
+            # и таймлайны надо сохранить до реальной отправки или отмены.
             self.p._rec_paused = True
             try:
                 self.p._mark_recording_pause(True)
@@ -5398,13 +5430,12 @@ class _CamHook(MethodHook):
                 view_name = ""
             if view_name.endswith("InstantCameraView2"):
                 return
-            self.p._recording = False
             try:
-                self.p._stop_live_preview()
+                self.p._stop_pause_probe(wait=False)
             except Exception:
                 pass
             try:
-                self.p._start_pause_probe()
+                self.p._stop_live_preview()
             except Exception:
                 pass
             return
@@ -5494,6 +5525,9 @@ class _CamShowHook(MethodHook):
 
     def after_hooked_method(self, param):
         try:
+            view = getattr(param, "thisObject", None)
+            self.p._own_view = view
+            self.p._remember_view_files(view)
             self.p._legacy_resuming = False
             self.p._stop_pause_probe(wait=True)
             self.p._start_live_preview(param.thisObject)
@@ -5509,6 +5543,10 @@ class _CamStopHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
+        try:
+            self.p._remember_view_files(getattr(param, "thisObject", None))
+        except Exception:
+            pass
         if getattr(self.p, "_legacy_resuming", False):
             # Legacy resume calls hideCamera()->destroy() only to reopen the
             # camera via showCamera(true); keep the recording timeline alive
@@ -5563,6 +5601,38 @@ class _EncoderSurfaceHook(MethodHook):
             self.p._on_encoder_surface(param)
         except Exception:
             self.p._log("encoder surface: " + traceback.format_exc()[-500:])
+
+    afterHookedMethod = after_hooked_method
+
+
+class _OwnPathHook(MethodHook):
+    """Запоминает файлы только что записанного кружка Camera2."""
+    def __init__(self, plugin, kind):
+        self.p = plugin
+        self.kind = kind
+
+    def before_hooked_method(self, param):
+        try:
+            args = getattr(param, "args", None) or ()
+            if self.kind == "output":
+                if len(args) > 1:
+                    self.p._remember_own_file(args[1])
+            elif args:
+                result = args[0]
+                try:
+                    file_obj = result.getFile()
+                except Exception:
+                    file_obj = None
+                if file_obj is None:
+                    file_obj = self.p._get_field_value(result, "file")
+                self.p._remember_own_file(file_obj)
+        except Exception:
+            pass
+
+    beforeHookedMethod = before_hooked_method
+
+    def after_hooked_method(self, param):
+        pass
 
     afterHookedMethod = after_hooked_method
 
@@ -5686,6 +5756,11 @@ class FaceMaskPlugin(BasePlugin):
         self._send_active_path = None
         self._send_worker = False
         self._send_queue_lock = threading.Lock()
+        # Пути файлов только что записанных этой сессией кружков: плагин
+        # обрабатывает только их и не трогает старые/пересланные.
+        self._own_paths = set()
+        self._own_paths_lock = threading.Lock()
+        self._own_view = None
         self._hooked = []
         self._traced = []
         self._front = None
@@ -7930,6 +8005,23 @@ class FaceMaskPlugin(BasePlugin):
             self._log("хуков паузы Camera2: %d" % cnt)
         except Exception:
             self._log("RoundVideoSession: " + traceback.format_exc()[-300:])
+        # Camera2: запоминаем только файлы этой записи (output generation и
+        # финальный результат), чтобы не обрабатывать пересланные кружки.
+        for cname, mname, kind in (
+                ("org.telegram.ui.Components.TelegramRoundVideoUpload",
+                 "onOutputStarted", "output"),
+                ("org.telegram.ui.Components.InstantCameraView2",
+                 "completeSend", "complete")):
+            try:
+                cls = Class.forName(cname)
+                for m in cls.getDeclaredMethods():
+                    if str(m.getName()) == mname:
+                        try:
+                            self.hook_method(m, _OwnPathHook(self, kind))
+                        except Exception:
+                            pass
+            except Exception:
+                pass
         # результат системного проводника
         try:
             la = Class.forName("org.telegram.ui.LaunchActivity")
@@ -9263,9 +9355,22 @@ class FaceMaskPlugin(BasePlugin):
                                 now_ts, data["face"], data["gesture"],
                                 data["gesture_score"])
                         for rule, actions in fired:
+                            acts = list(actions)
+                            # While Fruit Ninja is active, only game actions may
+                            # fire; pause/stop/mask/sound must not break the game
+                            # or the recording.  Live preview is always game-only.
+                            game_only = bool(
+                                live_only_game
+                                or (self._fruit_ninja_wanted()
+                                    and not getattr(self, "_track_test", False)))
+                            if game_only:
+                                acts = [a for a in acts
+                                        if a.get("type") == "game"]
+                                if not acts:
+                                    continue
                             desc = "%s → %s" % (
                                 rule["name"],
-                                ", ".join(describe_action(a) for a in actions))
+                                ", ".join(describe_action(a) for a in acts))
                             self._scenario_status = (desc, time.monotonic() + 2.5)
                             try:
                                 self._track_call("setStatus", desc)
@@ -9274,12 +9379,6 @@ class FaceMaskPlugin(BasePlugin):
                             if getattr(self, "_track_test", False):
                                 self._log("[тест] сценарий: " + desc)
                             else:
-                                acts = list(actions)
-                                if live_only_game:
-                                    acts = [a for a in acts
-                                            if a.get("type") == "game"]
-                                    if not acts:
-                                        continue
                                 self._log("сценарий: " + desc)
                                 if getattr(self, "_rec_paused", False) \
                                         and any(self._is_resume_action(a) for a in acts):
@@ -10150,6 +10249,17 @@ class FaceMaskPlugin(BasePlugin):
         was_recording = getattr(self, "_recording", False)
         self._recording = True
         if not was_recording:
+            if param is not None:
+                # Legacy: a new recording starts with a clean registry.  Camera2
+                # resets it in _SessionStartHook before onOutputStarted, and
+                # calls here with param=None from handleRecordingStarted.
+                try:
+                    self._clear_own_paths()
+                    self._remember_view_files(
+                        getattr(self, "_own_view", None)
+                        or getattr(self, "_cam_view", None))
+                except Exception:
+                    pass
             self._camera_blocked = False
             self._rec_paused = False
             # One circle = one interval timeline.  Recreated encoder surfaces
@@ -10266,6 +10376,122 @@ class FaceMaskPlugin(BasePlugin):
         tid = getattr(self, "_passthrough_tid", None)
         return tid is None or tid == threading.current_thread().ident
 
+    def _own_path_text(self, value):
+        if value is None:
+            return None
+        if isinstance(value, os.PathLike):
+            try:
+                value = os.fspath(value)
+            except Exception:
+                return None
+        if isinstance(value, bytes):
+            try:
+                value = value.decode("utf-8", "replace")
+            except Exception:
+                return None
+        if not isinstance(value, str):
+            for name in ("getAbsolutePath", "getPath"):
+                fn = getattr(value, name, None)
+                if fn is not None:
+                    try:
+                        value = fn()
+                        break
+                    except Exception:
+                        pass
+            else:
+                try:
+                    cls = str(value.getClass().getName())
+                except Exception:
+                    cls = ""
+                if cls != "java.io.File":
+                    return None
+                value = str(value)
+        text = str(value or "").strip()
+        return text or None
+
+    def _remember_own_path(self, path):
+        text = self._own_path_text(path)
+        if not text:
+            return
+        try:
+            key = os.path.abspath(text)
+        except Exception:
+            key = text
+        lock = getattr(self, "_own_paths_lock", None)
+        paths = getattr(self, "_own_paths", None)
+        if lock is None or paths is None:
+            lock = threading.Lock()
+            self._own_paths_lock = lock
+            paths = set()
+            self._own_paths = paths
+        with lock:
+            paths.add(key)
+
+    def _remember_own_file(self, value):
+        self._remember_own_path(value)
+
+    def _remember_view_files(self, view):
+        if view is None:
+            return
+        for name in ("cameraFile", "encoderFile", "previewFile"):
+            try:
+                value = self._get_field_value(view, name)
+            except Exception:
+                value = None
+            if value is not None:
+                self._remember_own_file(value)
+
+    def _clear_own_paths(self):
+        lock = getattr(self, "_own_paths_lock", None)
+        if lock is None:
+            self._own_paths = set()
+            self._own_paths_lock = threading.Lock()
+            return
+        with lock:
+            paths = getattr(self, "_own_paths", None)
+            if paths is None:
+                self._own_paths = set()
+            else:
+                paths.clear()
+
+    def _is_own_round_path(self, path):
+        try:
+            if _PART_RE.match(os.path.basename(str(path))):
+                return True
+        except Exception:
+            pass
+        key = self._own_path_text(path)
+        if not key:
+            return False
+        try:
+            key = os.path.abspath(key)
+        except Exception:
+            pass
+        lock = getattr(self, "_own_paths_lock", None)
+        paths = getattr(self, "_own_paths", None)
+        if lock is None or paths is None:
+            return False
+        with lock:
+            return key in paths
+
+    def _take_own_path(self, path):
+        key = self._own_path_text(path)
+        if not key:
+            return False
+        try:
+            key = os.path.abspath(key)
+        except Exception:
+            pass
+        lock = getattr(self, "_own_paths_lock", None)
+        paths = getattr(self, "_own_paths", None)
+        if lock is None or paths is None:
+            return False
+        with lock:
+            if key in paths:
+                paths.discard(key)
+                return True
+        return False
+
     def _on_prepare_video(self, param):
         args = param.args
         n = len(args)
@@ -10293,6 +10519,13 @@ class FaceMaskPlugin(BasePlugin):
         if not is_round:
             self._log("  -> это не кружок (roundVideo=false), пропускаю")
             return
+        path = str(args[path_i])
+        if not self._is_own_round_path(path):
+            # Only circles recorded by this recording session are post-processed;
+            # forwarded/cached circles must stay untouched.
+            self._log("  -> чужой кружок (пересылка/кэш), не обрабатываю: " + path)
+            return
+        self._take_own_path(path)
         try:
             self._finish_fruit_ninja_timeline()
         except Exception:
@@ -10306,7 +10539,6 @@ class FaceMaskPlugin(BasePlugin):
                 self._log("  -> маска не разрешена ни на одной камере записи")
                 return
             self._log("  -> маска не разрешена, но Fruit Ninja есть: обрабатываю игру")
-        path = str(args[path_i])
         layout = self._part_layout(path)
         if getattr(self, "_camera_blocked", False) and layout is None:
             # A disabled camera was active during recording.  Post-processing
@@ -10325,6 +10557,7 @@ class FaceMaskPlugin(BasePlugin):
         saved = [args[i] for i in range(n)]
         job = {
             "path": path,
+            "path_i": path_i,
             "info": info,
             "method": param.method,
             "saved": saved,
@@ -10459,22 +10692,39 @@ class FaceMaskPlugin(BasePlugin):
         if err or not os.path.exists(tmp) or os.path.getsize(tmp) < 1000:
             self._log("обработка не удалась: " + (err or "пустой результат"))
             self._error("Маска не наложена, отправляю как есть: " + (err or "")[:100])
-        else:
             try:
-                os.replace(tmp, path)      # заменяем файл на месте: аргументы отправки остаются прежними
+                if info is not None:
+                    info.notReadyYet = False
+                    if os.path.exists(path):
+                        info.estimatedSize = os.path.getsize(path)
+            except Exception:
+                pass
+            resend_saved = saved
+        else:
+            resend_saved = saved
+            try:
+                tmp_size = os.path.getsize(tmp)
+                path_i = job.get("path_i")
+                if isinstance(path_i, int) and 0 <= path_i < len(saved):
+                    resend_saved = list(saved)
+                    resend_saved[path_i] = tmp
                 try:
                     if info is not None:
-                        info.estimatedSize = os.path.getsize(path)
+                        info.estimatedSize = tmp_size
                         # The encoder sets notReadyYet=true while the file
-                        # is still being written.  We replace the file
-                        # after it is complete, so clear the flag before
-                        # re-invoking prepareSendingVideo; otherwise the
-                        # send path can wait forever and ANR the UI.
+                        # is still being written.  We send the finished
+                        # copy, so clear the flag before re-invoking
+                        # prepareSendingVideo; otherwise the send path can
+                        # wait forever and ANR the UI.
                         info.notReadyYet = False
+                        info.originalPath = tmp
                 except Exception:
                     pass
-                self._log("файл заменён, %d КБ" % (os.path.getsize(path) // 1024))
-                stage = self._last_stage or {}
+                # shortcut: the processed copy is kept for the async upload;
+                # add cleanup once Telegram exposes a reliable send callback.
+                self._log("отправляю обработанный файл %s, %d КБ (оригинал не тронут)" % (
+                    os.path.basename(tmp), tmp_size // 1024))
+                stage = getattr(self, "_last_stage", None) or {}
                 dur = float(stage.get("duration", 0.0) or 0.0)
                 nat = float(stage.get("native", 0.0) or 0.0)
                 if dur > 0 and nat > 0:
@@ -10482,8 +10732,8 @@ class FaceMaskPlugin(BasePlugin):
                 else:
                     self._info("Маска наложена за %.1f с" % total)
             except Exception:
-                self._log("не удалось заменить файл: " + traceback.format_exc())
-        run_on_ui_thread(lambda: self._resend(method, saved))
+                self._log("не удалось подготовить обработанный файл: " + traceback.format_exc())
+        run_on_ui_thread(lambda: self._resend(method, resend_saved))
 
     def _mp4_ready(self, path):
         """Файл дописан: верхнеуровневые боксы идут встык до конца файла и среди них есть moov."""

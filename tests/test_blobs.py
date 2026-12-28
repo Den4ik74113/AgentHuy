@@ -42,5 +42,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.14.5"
+    assert fm.__version__ == "1.14.6"
     assert fm.DEX_VERSION == "2.25"  # dex: single MediaPipe Landmarker + post-processing mask

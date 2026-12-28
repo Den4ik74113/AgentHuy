@@ -212,6 +212,7 @@ def test_prepare_video_applies_the_recorded_mask_timeline(plugin, tmp_path,
     path = tmp_path / "round.mp4"
     path.write_bytes(b"0" * 2000)
     param = _Param([_Info(), str(path)])
+    plugin._remember_own_path(str(path))
 
     plugin._busy = False
     plugin._passthrough = False
@@ -329,6 +330,7 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     path = tmp_path / "round.mp4"
     path.write_bytes(b"0" * 2000)
     param = _Param([_Info(), str(path)])
+    plugin._remember_own_path(str(path))
 
     plugin._busy = False
     plugin._passthrough = False
@@ -868,12 +870,14 @@ def test_pause_probe_is_started_on_pause_preview_and_legacy_pause(
             return _Cls()
 
     started.clear()
+    stopped.clear()
     plugin._recording = True
     plugin._rec_paused = False
     fm._CamHook(plugin).before_hooked_method(_HookParam(args=[3], this=_View()))
     assert plugin._rec_paused is True
-    assert plugin._recording is False
-    assert started == [True]
+    assert plugin._recording is True
+    assert started == []
+    assert stopped == [False]
 
 
 def test_send_pause_keeps_preview_alive_for_camera2_resume(
@@ -919,13 +923,14 @@ def test_send_pause_keeps_preview_alive_for_camera2_resume(
     assert plugin._recording is False
 
     # Legacy pause recreates the camera through showCamera on resume, so its
-    # live layer is stopped right away (same as before Camera2 support).
+    # live layer is stopped right away (same as before Camera2 support), but
+    # the recording and its timelines stay alive until send/cancel.
     stopped.clear()
     plugin._recording = True
     fm._CamHook(plugin).before_hooked_method(
         _HookParam(args=[3], this=legacy))
     assert stopped == [True]
-    assert plugin._recording is False
+    assert plugin._recording is True
     assert plugin._rec_paused is True
 
 
@@ -948,6 +953,10 @@ def test_camera_hooks_include_video_playback(plugin):
     assert "_SessionRecordingStartedHook(self)" in misc
     assert "_SessionLifecycleHook(self)" in misc
     assert 'n == "handleRecordingStarted"' in misc
+    # Only files of the current recording may be post-processed.
+    assert "_OwnPathHook(self" in misc
+    assert '"onOutputStarted"' in misc
+    assert '"completeSend"' in misc
     hook = src[src.index("class _VideoPlayerHook"):src.index("class _CamHook")]
     assert "_stop_live_preview" in src[src.index("def _on_video_player"):]
     assert "self.p._on_video_player()" in hook
@@ -1536,6 +1545,7 @@ def test_prepare_video_skips_circle_recorded_only_on_forbidden_cameras(plugin,
     path = tmp_path / "round.mp4"
     path.write_bytes(b"0" * 2000)
     param = _Param([_Info(), str(path)])
+    plugin._remember_own_path(str(path))
 
     plugin._busy = False
     plugin._passthrough = False
@@ -1615,13 +1625,225 @@ def test_prepare_video_queues_split_parts_and_slices_them(plugin, tmp_path,
         (p1.name, "3.820-6.180", "0.000=mask=a\n3.000=mask=b"),
         (p2.name, "0.820-2.180", "0.000=mask=b\n2.000=mask=c"),
     ]
-    assert resent == [str(p1), str(p2)]
+    tmp1 = str(p1)[:-4] + ".facemask.mp4"
+    tmp2 = str(p2)[:-4] + ".facemask.mp4"
+    assert resent == [tmp1, tmp2]
+    # The originals are never overwritten: Telegram gets the processed copies.
+    assert p1.read_bytes() == b"0" * 2000
+    assert p2.read_bytes() == b"0" * 2000
+    assert open(tmp1, "rb").read() == b"1" * 2000
+    assert open(tmp2, "rb").read() == b"1" * 2000
     assert first.args[0].estimatedSize == 2000
     assert first.args[0].notReadyYet is False
+    assert first.args[0].originalPath == tmp1
     assert second.args[0].estimatedSize == 2000
     assert second.args[0].notReadyYet is False
+    assert second.args[0].originalPath == tmp2
     assert plugin._busy is False
     assert plugin._send_jobs == []
+
+
+def test_prepare_video_skips_foreign_and_cached_round_videos(plugin, tmp_path,
+                                                             monkeypatch):
+    path = tmp_path / "forwarded.mp4"
+    path.write_bytes(b"0" * 2000)
+    info = _Info()
+    param = _Param([info, str(path)])
+    finished = []
+    processed = []
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+    plugin._allowed_recorded = True
+    plugin._entry = None
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_finish_fruit_ninja_timeline",
+                        lambda: finished.append(True))
+    monkeypatch.setattr(plugin, "_process_video",
+                        lambda *a, **kw: processed.append(True))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+
+    plugin._on_prepare_video(param)
+
+    assert param.result == "not-called"
+    assert finished == []
+    assert processed == []
+    assert info.notReadyYet is True
+    # Paths from an older recording are forgotten when the next one starts.
+    plugin._remember_own_path(str(path))
+    plugin._clear_own_paths()
+    assert plugin._is_own_round_path(str(path)) is False
+
+
+def test_prepare_video_processes_own_path_once(plugin, tmp_path, monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+    tmp = str(path)[:-4] + ".facemask.mp4"
+    plugin._remember_own_path(str(path))
+    assert plugin._is_own_round_path(str(path)) is True
+    processed = []
+    resent = []
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+    plugin._allowed_recorded = True
+    plugin._camera_blocked = False
+    plugin._camera_windows = []
+    plugin._blocked_since = None
+    plugin._recording_t0 = 100.0
+    plugin._mask_timeline = []
+    plugin._mask_timeline_total = 0.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+    plugin._entry = None
+
+    def process(src, dst, *a, **kw):
+        processed.append(src)
+        open(dst, "wb").write(b"1" * 2000)
+        return ""
+
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_mp4_duration", lambda target: 5.0)
+    monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
+    monkeypatch.setattr(plugin, "_process_video", process)
+    monkeypatch.setattr(plugin, "_resend",
+                        lambda method, saved: resent.append(saved))
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_bg", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+    monkeypatch.setattr(plugin, "_error", lambda msg: None)
+
+    first = _Param([_Info(), str(path)])
+    plugin._on_prepare_video(first)
+    assert first.result is None
+    assert processed == [str(path)]
+    assert len(resent) == 1 and resent[0][1] == tmp
+    assert path.read_bytes() == b"0" * 2000
+    assert plugin._is_own_round_path(str(path)) is False
+
+    second = _Param([_Info(), str(path)])
+    plugin._on_prepare_video(second)
+    assert second.result == "not-called"
+    assert processed == [str(path)]
+
+
+def test_prepare_video_failure_sends_original_without_not_ready(
+        plugin, tmp_path, monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+    plugin._remember_own_path(str(path))
+    info = _Info()
+    param = _Param([info, str(path)])
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+    plugin._allowed_recorded = True
+    plugin._camera_blocked = False
+    plugin._camera_windows = []
+    plugin._blocked_since = None
+    plugin._recording_t0 = 100.0
+    plugin._mask_timeline = []
+    plugin._mask_timeline_total = 0.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+    plugin._entry = None
+    resent = []
+
+    def process(src, dst, *a, **kw):
+        open(dst, "wb").write(b"1" * 2000)
+        return "boom"
+
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_mp4_duration", lambda target: 5.0)
+    monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
+    monkeypatch.setattr(plugin, "_process_video", process)
+    monkeypatch.setattr(plugin, "_resend",
+                        lambda method, saved: resent.append(saved))
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_bg", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+    monkeypatch.setattr(plugin, "_error", lambda msg: None)
+
+    plugin._on_prepare_video(param)
+
+    assert param.result is None
+    assert len(resent) == 1
+    assert resent[0][0] is info
+    assert resent[0][1] == str(path)
+    assert path.read_bytes() == b"0" * 2000
+    assert info.notReadyYet is False
+    assert info.estimatedSize == 2000
+
+
+def test_camera_round_files_are_registered_for_ownership(plugin, tmp_path,
+                                                         monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+
+    class _File:
+        def getAbsolutePath(self):
+            return str(path)
+
+    class _Result:
+        def getFile(self):
+            return _File()
+
+    monkeypatch.setattr(plugin, "_get_field_value",
+                        lambda obj, name: _File()
+                        if name == "cameraFile" else None)
+    monkeypatch.setattr(plugin, "_stop_pause_probe", lambda wait=False: None)
+    monkeypatch.setattr(plugin, "_start_live_preview", lambda view: None)
+    fm._CamShowHook(plugin).after_hooked_method(_HookParam(this=object()))
+    assert plugin._is_own_round_path(str(path)) is True
+
+    plugin._clear_own_paths()
+    fm._OwnPathHook(plugin, "output").before_hooked_method(
+        _HookParam(args=[1, _File()]))
+    assert plugin._is_own_round_path(str(path)) is True
+
+    plugin._clear_own_paths()
+    fm._OwnPathHook(plugin, "complete").before_hooked_method(
+        _HookParam(args=[_Result()]))
+    assert plugin._is_own_round_path(str(path)) is True
+
+
+def test_ownership_registry_is_reset_for_a_new_recording(plugin, tmp_path,
+                                                         monkeypatch):
+    old = tmp_path / "old.mp4"
+    new_file = tmp_path / "new.mp4"
+    old.write_bytes(b"0" * 10)
+    plugin._remember_own_path(str(old))
+
+    fm._SessionStartHook(plugin).before_hooked_method(_HookParam())
+    assert plugin._is_own_round_path(str(old)) is False
+
+    plugin._remember_own_path(str(old))
+    plugin._own_view = object()
+    plugin._recording = False
+    monkeypatch.setattr(plugin, "_start_tracking_poller", lambda: None)
+    monkeypatch.setattr(plugin, "_effective_front", lambda: True)
+    monkeypatch.setattr(plugin, "_camera_allowed", lambda front: True)
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_mark_recording_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_remember_mask_timeline", lambda: None)
+    monkeypatch.setattr(plugin, "_start_fruit_ninja_timeline", lambda: None)
+    monkeypatch.setattr(plugin, "_configure_tracking", lambda: None)
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_remember_view_files",
+                        lambda view: plugin._remember_own_path(str(new_file)))
+
+    plugin._on_encoder_surface(object())
+    assert plugin._is_own_round_path(str(old)) is False
+    assert plugin._is_own_round_path(str(new_file)) is True
+
+    # Camera2 calls _on_encoder_surface(None); files reported by
+    # onOutputStarted must survive that call.
+    plugin._recording = False
+    plugin._remember_own_path(str(old))
+    plugin._on_encoder_surface(None)
+    assert plugin._is_own_round_path(str(old)) is True
 
 
 def test_parts_gate_is_clipped_to_chunk_boundaries(plugin):
