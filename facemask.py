@@ -16,9 +16,6 @@ import struct
 
 # fix.plugin splits a long circle into ur_<id>_part_NNN.mp4 chunks.
 _PART_RE = re.compile(r"^ur_(\d+)_part_(\d+)\.mp4$")
-# Seconds removed after each recorded camera switch.
-SWITCH_CUT_DEFAULT = "1.5"
-SWITCH_CUT_MAX_SEC = 10.0
 
 from base_plugin import BasePlugin, MethodHook
 from ui.settings import Header, Switch, Input, Selector, Divider, Text
@@ -30,7 +27,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.14.12"
+__version__ = "1.14.13"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -5572,12 +5569,6 @@ class _CamSwitchHook(MethodHook):
         # the method can still see the old camera.
         self.switched_from = getattr(self.p, "_front", None)
         try:
-            # The actual freeze starts when the switch is requested, not when
-            # switchCamera() returns after destroying the old camera session.
-            self.p._remember_camera_switch()
-        except Exception:
-            self.p._log("смена камеры: таймлайн: " + traceback.format_exc()[-200:])
-        try:
             # Smooth switching applies to every camera mode; without a live
             # mask preview LivePreview.beginCameraSwitch() is a no-op, and
             # ordinary cameras stay untouched by mask/tracking.
@@ -5900,7 +5891,6 @@ class FaceMaskPlugin(BasePlugin):
         self._recording_t0 = None
         self._blocked_since = None
         self._camera_windows = []
-        self._camera_switches = []
         self._allowed_recorded = True
         # Camera chosen from the "with mask" menu entry: the mask stays on for
         # that camera even when its use_front/use_back switch is off.
@@ -5946,7 +5936,6 @@ class FaceMaskPlugin(BasePlugin):
         self._preview_config = None
         self._mask_timeline_cls = None
         self._mask_timeline_configure = None
-        self._switch_trim_configure = None
         self._ninja_cls = None
         self._ninja_m = {}
         # Lightweight camera probe that recognises the resume gesture while
@@ -6961,8 +6950,6 @@ class FaceMaskPlugin(BasePlugin):
                    subtext="Живой предпросмотр в окне кружка; на видео не влияет"),
             Switch(key="smooth_switch", text="Плавная смена камер", default=True,
                    subtext="Оставляет последний обработанный кадр на экране, пока открывается новая камера, и сразу заменяет его свежим: без сырых и зависших кадров; во всех режимах"),
-            Input(key="switch_cut", text="Обрезка после смены камеры, с", default=SWITCH_CUT_DEFAULT,
-                  subtext="Фиксированная обрезка после переключения, с; зависание при смене камеры вырезается целиком; 0 — выключить"),
             Switch(key="fruit_ninja", text="Fruit Ninja в живом просмотре", default=False,
                    subtext="Мини-игра: режьте фрукты пальцами; жест «Рога» включает и выключает её во время записи; нужна модель жестов"),
             Selector(key="preview_quality", text="Качество предпросмотра", default=PREVIEW_DEFAULT,
@@ -7904,22 +7891,19 @@ class FaceMaskPlugin(BasePlugin):
         return 0.0
 
     def _process_video(self, src, dst, progress_cb=None, gate="",
-                       mask_timeline="", fruit_ninja_timeline="",
-                       switch_trim=""):
+                       mask_timeline="", fruit_ninja_timeline=""):
         """Блокирующая обработка в фоновом потоке. Возвращает '' при успехе или текст ошибки.
         Пишет в лог краткую сводку (время, детектор, вызовы, кадры, скорость)
         и сохраняет общее время в self._last_render_sec.
         gate — окна, в которых постобработка не должна рисовать маску;
         mask_timeline — смены маски по секундам видео (start=config);
-        fruit_ninja_timeline — состояния игры Fruit Ninja по секундам видео;
-        switch_trim — длительность и секунды смен камеры для обрезки."""
+        fruit_ninja_timeline — состояния игры Fruit Ninja по секундам видео."""
         t0 = time.time()
         holder = {}
         timeline = []
         cfg = self._cfg(video=True)
         mask_timeline = str(mask_timeline or "")
         fruit_ninja_timeline = str(fruit_ninja_timeline or "")
-        switch_trim = str(switch_trim or "")
         if mask_timeline:
             first = mask_timeline.split("\n", 1)[0]
             sep = first.find("=")
@@ -7942,7 +7926,6 @@ class FaceMaskPlugin(BasePlugin):
 
         def run():
             try:
-                self._set_switch_trim(switch_trim)
                 self._set_video_gate(gate)
                 self._set_mask_timeline(mask_timeline)
                 self._set_fruit_ninja_overlay(fruit_ninja_timeline)
@@ -7953,7 +7936,6 @@ class FaceMaskPlugin(BasePlugin):
             finally:
                 holder["native_end"] = time.time()
                 self._set_mask_timeline("")
-                self._set_switch_trim("")
                 self._set_fruit_ninja_overlay("")
 
         t = threading.Thread(target=run)
@@ -8048,7 +8030,9 @@ class FaceMaskPlugin(BasePlugin):
         for m in smh.getDeclaredMethods():
             if str(m.getName()) == "prepareSendingVideo":
                 try:
-                    self.hook_method(m, hook)
+                    # Маска маскирует полный таймлайн и переотправляет результат;
+                    # отдельный switch_cut (priority=0) обрезает уже готовый файл.
+                    self.hook_method(m, hook, priority=100)
                     self._hooked.append(m)
                 except Exception:
                     self._log("hook_method: " + traceback.format_exc())
@@ -8793,34 +8777,6 @@ class FaceMaskPlugin(BasePlugin):
         except Exception:
             self._log("меню камеры: " + traceback.format_exc()[-500:])
 
-    def _remember_camera_switch(self):
-        """Запоминает секунду смены камеры внутри кружка (без пауз)."""
-        if not getattr(self, "_recording", False):
-            return
-        elapsed = self._recording_elapsed()
-        if elapsed is None:
-            return
-        switches = getattr(self, "_camera_switches", None)
-        if switches is None:
-            switches = []
-            self._camera_switches = switches
-        elapsed = max(0.0, float(elapsed))
-        if switches and abs(float(switches[-1]) - elapsed) < 0.02:
-            return
-        switches.append(elapsed)
-
-    def _switch_cut_ms(self):
-        """Длительность обрезки после смены камеры в миллисекундах."""
-        try:
-            value = float(str(self.get_setting(
-                "switch_cut", SWITCH_CUT_DEFAULT)).replace(",", "."))
-        except Exception:
-            value = float(SWITCH_CUT_DEFAULT)
-        if value != value:
-            value = float(SWITCH_CUT_DEFAULT)
-        value = max(0.0, min(SWITCH_CUT_MAX_SEC, value))
-        return int(round(value * 1000.0))
-
     def _mark_recording_camera(self, allowed):
         """Запоминает интервалы, где камера была отключена в настройках."""
         now = time.monotonic()
@@ -9074,74 +9030,6 @@ class FaceMaskPlugin(BasePlugin):
                 continue
             out.append((at, cfg))
         return "\n".join("%.3f=%s" % (at, cfg) for at, cfg in out)
-
-    def _camera_switch_total(self):
-        total = float(getattr(self, "_mask_timeline_total", 0.0) or 0.0)
-        if total <= 0.0:
-            elapsed = self._recording_elapsed()
-            total = float(elapsed or 0.0)
-        return total
-
-    def _camera_switch_spec(self, times):
-        cap_ms = self._switch_cut_ms()
-        if cap_ms <= 0 or not times:
-            return ""
-        return "%d;%s" % (cap_ms, ";".join("%.3f" % t for t in times))
-
-    def _recording_trim_spec(self, duration=0.0):
-        """Строка SwitchTrim: длительность и секунды смен камеры (секунды файла)."""
-        duration = float(duration or 0.0)
-        if duration <= 0.0:
-            return ""
-        raw = list(getattr(self, "_camera_switches", None) or [])
-        if not raw:
-            return ""
-        total = self._camera_switch_total()
-        scale = 1.0
-        if duration > 0.05 and total > 0.05:
-            scale = duration / total
-        times = []
-        for started in raw:
-            try:
-                at = max(0.0, float(started) * scale)
-            except Exception:
-                continue
-            if at >= duration - 0.02:
-                continue
-            if times and at - times[-1] < 0.05:
-                continue
-            times.append(at)
-        return self._camera_switch_spec(times)
-
-    def _part_trim_spec(self, offset, part_dur, total_dur):
-        """Строка SwitchTrim для fix-части (секунды части)."""
-        part_dur = float(part_dur or 0.0)
-        offset = float(offset or 0.0)
-        if part_dur <= 0.0:
-            return ""
-        raw = list(getattr(self, "_camera_switches", None) or [])
-        if not raw:
-            return ""
-        total = self._camera_switch_total()
-        total_dur = float(total_dur or 0.0)
-        scale = 1.0
-        if total_dur > 0.05 and total > 0.05:
-            scale = total_dur / total
-        times = []
-        for started in raw:
-            try:
-                at = max(0.0, float(started) * scale)
-            except Exception:
-                continue
-            if at < offset - 0.001:
-                continue
-            if at >= offset + part_dur - 0.02:
-                continue
-            rel = max(0.0, at - offset)
-            if times and rel - times[-1] < 0.05:
-                continue
-            times.append(rel)
-        return self._camera_switch_spec(times)
 
     def _fruit_ninja_wanted(self):
         """True, пока Fruit Ninja должна быть включена (настройка/сценарий)."""
@@ -10376,7 +10264,6 @@ class FaceMaskPlugin(BasePlugin):
             # preview switched off cannot inherit the previous windows.
             self._recording_t0 = None
             self._camera_windows = []
-            self._camera_switches = []
             self._blocked_since = None
             self._allowed_recorded = False
         try:
@@ -10548,29 +10435,6 @@ class FaceMaskPlugin(BasePlugin):
         except Exception:
             self._log("fruit ninja overlay: " + traceback.format_exc()[-400:])
 
-    def _set_switch_trim(self, spec):
-        """Передаёт SwitchTrim длительность и секунды смен камеры для обрезки."""
-        try:
-            method = getattr(self, "_switch_trim_configure", None)
-            if method is None:
-                entry = self._ensure_entry()
-                cls = entry.getClassLoader().loadClass("wq.facemask.SwitchTrim")
-                for cand in cls.getDeclaredMethods():
-                    if str(cand.getName()) != "configure":
-                        continue
-                    try:
-                        if len(cand.getParameterTypes()) == 1:
-                            method = cand
-                            break
-                    except Exception:
-                        continue
-                if method is None:
-                    raise RuntimeError("SwitchTrim.configure not found")
-                self._switch_trim_configure = method
-            method.invoke(None, str(spec or ""))
-        except Exception:
-            self._log("switch trim: " + traceback.format_exc()[-400:])
-
     def _effective_front(self):
         # Камера определяется только автоматически: ручной инверсии больше нет.
         return getattr(self, "_front", None)
@@ -10673,7 +10537,6 @@ class FaceMaskPlugin(BasePlugin):
             self._recording_t0 = time.monotonic()
             self._blocked_since = None
             self._camera_windows = []
-            self._camera_switches = []
             self._allowed_recorded = False
             self._scenario_status = None
             self._mask_timeline = []
@@ -11072,23 +10935,18 @@ class FaceMaskPlugin(BasePlugin):
                         layout[0], duration, total_dur)
                     ninja_timeline = self._part_fruit_ninja_timeline(
                         layout[0], duration, total_dur)
-                    trim_spec = self._part_trim_spec(
-                        layout[0], duration, total_dur)
                     self._log("часть: смещение %.1f с, длительность %.1f с, всего %.1f с" % (
                         layout[0], duration, total_dur))
                 else:
                     mask_timeline = self._recording_mask_timeline(duration)
                     ninja_timeline = self._recording_fruit_ninja_timeline(
                         duration)
-                    trim_spec = self._recording_trim_spec(duration)
                 if mask_timeline:
                     self._log("смены маски: %d" % (
                         mask_timeline.count("\n") + 1))
                 if ninja_timeline:
                     self._log("Fruit Ninja: %d состояний" % (
                         ninja_timeline.count("\n") + 1))
-                if trim_spec:
-                    self._log("обрезка после смены камеры: " + trim_spec)
                 tp = time.time()
                 proc_kwargs = {
                     "gate": gate,
@@ -11096,8 +10954,6 @@ class FaceMaskPlugin(BasePlugin):
                 }
                 if ninja_timeline:
                     proc_kwargs["fruit_ninja_timeline"] = ninja_timeline
-                if trim_spec:
-                    proc_kwargs["switch_trim"] = trim_spec
                 err = self._process_video(
                     path, tmp, lambda p: self._info("Маска: %d%%" % p),
                     **proc_kwargs)

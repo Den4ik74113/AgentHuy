@@ -66,6 +66,11 @@ facemask = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(facemask)
 sys.modules["facemask"] = facemask
 
+_spec_sc = importlib.util.spec_from_file_location("switch_cut", ROOT / "switch_cut.py")
+switch_cut = importlib.util.module_from_spec(_spec_sc)
+_spec_sc.loader.exec_module(switch_cut)
+sys.modules["switch_cut"] = switch_cut
+
 
 @pytest.fixture
 def plugin(tmp_path, monkeypatch):
@@ -75,5 +80,13 @@ def plugin(tmp_path, monkeypatch):
     masks = tmp_path / "masks"
     masks.mkdir()
     monkeypatch.setattr(p, "_masks_dir", lambda: str(masks))
+    monkeypatch.setattr(p, "_log", lambda msg: None)
+    return p
+
+
+@pytest.fixture
+def sc_plugin(monkeypatch):
+    p = switch_cut.SwitchCutPlugin()
+    p._init_state()
     monkeypatch.setattr(p, "_log", lambda msg: None)
     return p

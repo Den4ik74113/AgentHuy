@@ -430,9 +430,28 @@ def test_switch_trim_java_helper_and_pipeline_are_wired():
                    "SwitchTrim;->keepAudio"):
         assert marker in rebuild
     plugin = _read(PLUGIN)
-    for marker in ('key="switch_cut"', "def _set_switch_trim(self, spec):",
-                   "self._set_switch_trim(switch_trim)",
-                   'self._set_switch_trim("")',
-                   "def _recording_trim_spec(self, duration=0.0):",
-                   "def _part_trim_spec(self, offset, part_dur, total_dur):"):
+    # Trimming is now a separate plugin; facemask only orders itself first.
+    assert 'key="switch_cut"' not in plugin
+    assert "def _set_switch_trim" not in plugin
+    assert "self.hook_method(m, hook, priority=100)" in plugin
+
+
+def test_standalone_switch_cut_java_and_plugin_are_wired():
+    root = ROOT / "tools" / "java" / "wq" / "switchcut"
+    for name in ("SwitchTrim.java", "TrimPipeline.java", "YuvUtil.java"):
+        assert (root / name).is_file()
+    pipeline = _read(root / "TrimPipeline.java")
+    assert "public static String trim(String src, String dst, String spec)" in pipeline
+    assert "SwitchTrim.configure(spec)" in pipeline or "SwitchTrim.configure(" in pipeline
+    assert "SwitchTrim.keepVideo" in pipeline and "SwitchTrim.keepAudio" in pipeline
+    trim = _read(root / "SwitchTrim.java")
+    assert "GAP_MIN_US" in trim and "MAX_GAP_TRIM_US" in trim
+    plugin = _read(ROOT / "switch_cut.py")
+    for marker in ('__id__ = "switch_cut"', 'SWITCH_CUT_DEFAULT = "0.26"',
+                   'key="switch_cut"',
+                   "def _switch_cut_ms(self):",
+                   "def _recording_trim_spec(self, duration, snapshot):",
+                   "def _part_trim_spec(self, offset, part_dur, total_dur, snapshot):",
+                   "def _on_prepare_video(self, param):",
+                   'DEX_B64 = """'):
         assert marker in plugin

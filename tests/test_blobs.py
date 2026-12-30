@@ -43,6 +43,22 @@ def test_blob_cache_reuses():
     assert a is b
 
 
+def test_switch_cut_dex_blob_intact():
+    import switch_cut as sc
+    raw = zlib.decompress(base64.b64decode(sc.DEX_B64.strip()))
+    assert raw[:4] == b"dex\n"
+    assert len(raw) == 14428
+    assert hashlib.sha256(raw).hexdigest() == "0c1c8663499e88320801b881339c8bfdc53f8a99c45dfa957724d79cba70c4c2"
+    assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
+    assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
+    assert (zlib.adler32(raw[12:]) & 0xffffffff) == struct.unpack_from("<I", raw, 8)[0]
+    for marker in (b"Lwq/switchcut/TrimPipeline;",
+                   b"Lwq/switchcut/SwitchTrim;",
+                   b"Lwq/switchcut/YuvUtil;"):
+        assert marker in raw
+    assert b"Lwq/facemask/" not in raw
+
+
 def test_version_bumped():
-    assert fm.__version__ == "1.14.12"
+    assert fm.__version__ == "1.14.13"
     assert fm.DEX_VERSION == "2.30"  # dex: single MediaPipe Landmarker + post-processing mask

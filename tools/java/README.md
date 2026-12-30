@@ -24,10 +24,27 @@ not call `showCamera()`.
 
 `SwitchTrim` cuts the configured fixed interval after each recorded camera
 switch and also removes the actual PTS gap of a slow reopen (merged with the
-fixed interval, up to 10 s). `VideoPipeline` calls `observe` with the decoded
-frame timing: it detects missing-frame gaps and requests a sync frame at the
-first kept frame after any cut, while `keepVideo` and `keepAudio` drop the cut
-intervals and shift the kept timestamps by the same amount.
+fixed interval, up to 10 s). It is now used by the separate `switch_cut` plugin:
+sources `wq/switchcut/SwitchTrim.java`, `TrimPipeline.java` and `YuvUtil.java`
+are compiled into a standalone dex embedded in `switch_cut.py` (DEX_B64).
+`TrimPipeline.trim(src, dst, spec)` is the only Java entry point Python calls;
+`SwitchTrim` keeps video and audio cuts in sync, shifting the kept timestamps
+and requesting a sync frame at the first kept frame after any cut. The old
+`wq/facemask/SwitchTrim` classes remain in the facemask dex (DEX 2.30) but are
+unused; `VideoPipeline` no longer calls them.
+
+Standalone build (`wq/switchcut` only, no masks and no `.so`):
+
+```text
+java -jar ecj.jar -1.8 -nowarn -cp android.jar -d classes \
+     tools/java/wq/switchcut/*.java
+java -cp <d8.jar> com.android.tools.r8.D8 --min-api 21 --lib android.jar \
+     --output dexout classes/wq/switchcut/*.class
+```
+
+The resulting `dexout/classes.dex` (14428 bytes, sha256
+`0c1c8663499e88320801b881339c8bfdc53f8a99c45dfa957724d79cba70c4c2`) is zlib+base64
+compressed into `switch_cut.py`'s `DEX_B64`; `tests/test_blobs.py` guards it.
 
 `EncoderMaskOverlay` is not attached to the encoder: the mask is drawn only by
 the live preview, so the recorded file stays clean and the mask is rendered

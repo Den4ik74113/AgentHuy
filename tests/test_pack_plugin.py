@@ -13,7 +13,8 @@ def test_pack_is_raw_python():
         check=True,
         capture_output=True,
     )
-    data = (ROOT / "dist" / "facemask.plugin").read_bytes()
-    assert not data.startswith(b"PK")
-    assert data.startswith(b"# -*- coding: utf-8 -*-")
-    assert data == (ROOT / "facemask.py").read_bytes()
+    for stem in ("facemask", "switch_cut"):
+        data = (ROOT / "dist" / (stem + ".plugin")).read_bytes()
+        assert not data.startswith(b"PK")
+        assert data.startswith(b"# -*- coding: utf-8 -*-")
+        assert data == (ROOT / (stem + ".py")).read_bytes()
