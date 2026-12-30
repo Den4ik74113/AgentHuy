@@ -25,7 +25,7 @@
 .method constructor <init>(Lwq/facemask/LivePreview;)V
     .registers 2
 
-    .line 150
+    .line 166
     iput-object p1, p0, Lwq/facemask/LivePreview$4;->this$0:Lwq/facemask/LivePreview;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -38,12 +38,12 @@
 .method public run()V
     .registers 2
 
-    .line 153
+    .line 169
     iget-object v0, p0, Lwq/facemask/LivePreview$4;->this$0:Lwq/facemask/LivePreview;
 
     # invokes: Lwq/facemask/LivePreview;->applyGate()V
-    invoke-static {v0}, Lwq/facemask/LivePreview;->access$13(Lwq/facemask/LivePreview;)V
+    invoke-static {v0}, Lwq/facemask/LivePreview;->access$14(Lwq/facemask/LivePreview;)V
 
-    .line 154
+    .line 170
     return-void
 .end method

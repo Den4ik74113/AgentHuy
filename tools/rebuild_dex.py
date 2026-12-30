@@ -38,13 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.3 / dex 2.25: Camera2 pause/resume follows RoundVideoSession without
-# restarting the recording, split parts process sequentially off the UI thread,
-# live preview drops its thread priority, and Fruit Ninja reuses hand landmarks.
-OLD_VERSION = "1.14.2"
-NEW_VERSION = "1.14.3"
-OLD_DEX_VERSION = "2.24"
-NEW_DEX_VERSION = "2.25"
+# 1.14.8 / dex 2.26: smooth camera switching hides the live layer and drops
+# stale frames until the new camera settles, without stalling the UI thread.
+OLD_VERSION = "1.14.8"
+NEW_VERSION = "1.14.8"
+OLD_DEX_VERSION = "2.26"
+NEW_DEX_VERSION = "2.26"
 
 
 def fail(msg):

@@ -2152,6 +2152,64 @@ def test_track_poller_skips_ordinary_mode(plugin, monkeypatch):
     assert plugin._track_poll_stop.waited is True
 
 
+def test_smooth_switch_starts_hide_for_mask_preview_only(plugin, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        plugin, "_preview_call",
+        lambda attr, name, value: calls.append((attr, name, value)))
+
+    # Ordinary camera mode has no live mask preview: leave it untouched.
+    plugin._preview_active = False
+    plugin._on_camera_switch_begin(object())
+    assert calls == []
+
+    plugin._preview_active = True
+
+    class _Cls:
+        def getName(self):
+            return "org.telegram.ui.Components.InstantCameraView2"
+
+    class _View:
+        def getClass(self):
+            return _Cls()
+
+    plugin._on_camera_switch_begin(_View())
+    assert calls == [("_preview_switch", "beginCameraSwitch", True)]
+    assert plugin.get_setting("smooth_switch", True) is True
+
+
+def test_smooth_switch_setting_can_be_disabled(plugin, monkeypatch):
+    calls = []
+    plugin._preview_active = True
+    plugin.set_setting("smooth_switch", False)
+    monkeypatch.setattr(plugin, "_preview_call",
+                        lambda *args: calls.append(args))
+    plugin._on_camera_switch_begin(object())
+    assert calls == []
+
+
+def test_camera_switch_hook_begins_hide_before_host_flip(plugin, monkeypatch):
+    calls = []
+    plugin._preview_active = True
+    plugin._front = True
+    monkeypatch.setattr(
+        plugin, "_preview_call",
+        lambda attr, name, value: calls.append((attr, name, value)))
+
+    class _Method:
+        def getName(self):
+            return "switchCameraX"
+
+    class _Param:
+        method = _Method()
+        thisObject = object()
+
+    hook = fm._CamSwitchHook(plugin)
+    hook.before_hooked_method(_Param())
+    assert calls == [("_preview_switch", "beginCameraSwitch", False)]
+    assert hook.switched_from is True
+
+
 def test_camera_switch_away_keeps_mask_mode_but_drops_force_override(
         plugin, monkeypatch):
     plugin._mask_mode = True

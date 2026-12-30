@@ -10,8 +10,8 @@ import facemask as fm
 def test_dex_blob_intact():
     raw = zlib.decompress(base64.b64decode(fm.DEX_B64.strip()))
     assert raw[:4] == b"dex\n"
-    assert len(raw) == 195696
-    assert hashlib.sha256(raw).hexdigest() == "24b33d466cdf8f6eb12108d6730667c55d6fb3fca78c530c61f6fb781fdfafe4"
+    assert len(raw) == 198088
+    assert hashlib.sha256(raw).hexdigest() == "8ae9cd551879d4ab66d5f40dd1906ab21c392f2d40f2dcd9a3e1041257571603"
     # Заголовок DEX: размер, SHA-1 подпись и adler32-контрольная сумма.
     assert struct.unpack_from("<I", raw, 32)[0] == len(raw)
     assert hashlib.sha1(raw[32:]).digest() == raw[12:32]
@@ -26,6 +26,7 @@ def test_dex_contains_mask_timeline_and_hot_swap():
     assert b"applyConfig" in raw
     assert b"FruitNinjaView" in raw
     assert b"setFruitNinja" in raw
+    assert b"beginCameraSwitch" in raw
 
 
 def test_core_so_blob_intact():
@@ -42,5 +43,5 @@ def test_blob_cache_reuses():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.14.7"
-    assert fm.DEX_VERSION == "2.25"  # dex: single MediaPipe Landmarker + post-processing mask
+    assert fm.__version__ == "1.14.8"
+    assert fm.DEX_VERSION == "2.26"  # dex: single MediaPipe Landmarker + post-processing mask

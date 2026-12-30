@@ -319,6 +319,13 @@ def test_overlay_settings_defaults(plugin):
     assert "swap_cameras" not in items
 
 
+def test_smooth_switch_setting_is_shown_for_all_modes(plugin):
+    items = {getattr(it, "key", None): it for it in plugin.create_settings()}
+    item = items["smooth_switch"]
+    assert item.default is True
+    assert "всех режимах" in item.subtext
+
+
 def test_camera_allowed_respects_settings(plugin):
     plugin._front = True
     assert plugin._camera_allowed(plugin._effective_front())

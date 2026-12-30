@@ -185,6 +185,52 @@ def test_recordings_never_use_the_encoder_overlay():
     assert "self._process_video(" in prepare
 
 
+def test_camera_switch_hides_stale_live_frames_until_new_camera_settles():
+    src = preview_source()
+    assert "public static void beginCameraSwitch(boolean camera2)" in src
+    assert "public static void setCameraAllowed(boolean allowed)" in src
+    begin = src[src.index("public static void beginCameraSwitch"):
+                src.index("private void handleSwitchFrame")]
+    assert "preview.switchGeneration++;" in begin
+    assert "preview.queue.clear();" in begin
+    assert "preview.busy = false;" in begin
+    assert "MaskPose.clear();" in begin
+    assert "TrackSignals.clearHand();" in begin
+    assert "preview.switching = true;" in begin
+    assert "hideForSwitch" in begin
+    hide = src[src.index("private void hideForSwitch()"):
+               src.index("private long textureTimestamp()")]
+    assert "view.setImageBitmap(null);" in hide
+    assert "displayedFrame = null;" in hide
+    assert "view.setVisibility(android.view.View.INVISIBLE);" in hide
+    # Sampling waits for a fresh new-camera timestamp and a settle window,
+    # with a bounded wait so a timestamp-less camera cannot hide the layer forever.
+    assert "SWITCH_CAMERA2_HIDE_MS = 900" in src
+    assert "SWITCH_SETTLE_MS = 260" in src
+    assert "SWITCH_MAX_HIDE_MS = 2500" in src
+    assert "private void handleSwitchFrame()" in src
+    assert "ts != switchBaselineTimestamp" in src
+    # Frames from the old camera are tagged and dropped on both workers and UI.
+    assert "final int generation;" in src
+    assert "new Frame(target, frameMs, nowMs, switchGeneration)" in src
+    worker = src[src.index("private final class Worker"):
+                 src.index("private final class GestureWorker")]
+    assert worker.count("item.generation != switchGeneration || switching") >= 2
+    gesture = src[src.index("private final class GestureWorker"):]
+    assert "if (switching)" in gesture
+    show = src[src.index("private final Runnable showRunnable"):
+               src.index("private final Runnable gateRunnable")]
+    assert "if (switching)" in show
+    gate = src[src.index("private void applyGate()"):
+               src.index("public static synchronized void stop()")]
+    assert "showLayer && cameraAllowed && !suspended && !switching" in gate
+    # Repeated SurfaceTexture timestamps are skipped so a torn-down camera
+    # surface cannot repaint the same static frame.
+    assert "lastSampledTimestamp" in src
+    assert "STALE_FRAME_MAX_MS = 400" in src
+    assert "sampleTs == lastSampledTimestamp" in src
+
+
 def test_mask_gate_is_installed_in_the_rebuild():
     gate = (JAVA / "MaskGate.java").read_text(encoding="utf-8")
     assert "public static synchronized void configure(String spec)" in gate

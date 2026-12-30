@@ -55,6 +55,19 @@ public final class LivePreview implements Runnable {
      * this long; only a really closed window stops the preview.
      */
     private static final long SURFACE_GRACE_MS = 6000;
+    /**
+     * Smooth camera switching.  The live layer stays hidden from the switch
+     * hook until the old/static frame is gone and the new camera has delivered
+     * fresh settled frames; Camera2's recorder also plays a ~0.9 s synthetic
+     * blur/crossfade transition that must not be covered by a stale mask frame.
+     */
+    private static final long SWITCH_SETTLE_MS = 260;
+    private static final long SWITCH_CAMERA2_HIDE_MS = 900;
+    private static final long SWITCH_FAST_HIDE_MS = 280;
+    private static final long SWITCH_NO_TIMESTAMP_MS = 500;
+    private static final long SWITCH_MAX_HIDE_MS = 2500;
+    /** Re-sample a repeated SurfaceTexture timestamp only after this long. */
+    private static final long STALE_FRAME_MAX_MS = 400;
 
     private static volatile LivePreview current;
     /**
@@ -137,6 +150,9 @@ public final class LivePreview implements Runnable {
             if (!running || suspended) {
                 return;
             }
+            if (switching) {
+                return;
+            }
             updateOverlays();
             if (!showLayer || !cameraAllowed || frame == null || frame.isRecycled()) {
                 view.setImageBitmap(null);
@@ -151,6 +167,12 @@ public final class LivePreview implements Runnable {
         @Override
         public void run() {
             applyGate();
+        }
+    };
+    private final Runnable switchHideRunnable = new Runnable() {
+        @Override
+        public void run() {
+            hideForSwitch();
         }
     };
     private boolean detached;
@@ -170,6 +192,17 @@ public final class LivePreview implements Runnable {
      */
     private volatile boolean suspended;
     private volatile boolean busy;
+    /** True while a camera switch is hidden; sampling waits for fresh frames. */
+    private volatile boolean switching;
+    /** Bumped on every switch so frames from the old camera are dropped. */
+    private volatile int switchGeneration;
+    private long switchStartedAt;
+    private long switchReadyAt;
+    private long switchMinHiddenMs;
+    private long switchBaselineTimestamp;
+    /** Last SurfaceTexture timestamp sampled; repeated timestamps are static frames. */
+    private long lastSampledTimestamp = -1;
+    private long lastSampleAt;
     private int bufferIndex;
     private boolean logged;
     private long processed;
@@ -341,6 +374,109 @@ public final class LivePreview implements Runnable {
     }
 
     /**
+     * Smooth camera switch: hides the processed frame immediately, drops
+     * queued/stale frames and pauses sampling until the new camera delivers
+     * fresh settled frames.  The host's own transition (snapshot/flip or GL
+     * blur/crossfade) is then visible instead of a static old frame, and the
+     * UI thread is not blocked by getBitmap() while the camera reopens.
+     *
+     * <p>Called from the switchCamera/switchCameraX/setFrontface hooks for
+     * every camera mode; with no mask preview running it is a no-op, so
+     * ordinary camera modes stay untouched.  {@code camera2} selects the
+     * longer transition window of the Camera2 recorder.</p>
+     */
+    public static void beginCameraSwitch(boolean camera2) {
+        final LivePreview preview = current;
+        if (preview == null || !preview.running || preview.suspended) {
+            return;
+        }
+        preview.switchGeneration++;
+        preview.switchStartedAt = SystemClock.uptimeMillis();
+        preview.switchReadyAt = 0;
+        preview.switchMinHiddenMs = camera2
+                ? SWITCH_CAMERA2_HIDE_MS : SWITCH_FAST_HIDE_MS;
+        preview.switchBaselineTimestamp = preview.textureTimestamp();
+        preview.lastSampledTimestamp = -1;
+        preview.queue.clear();
+        preview.busy = false;
+        MaskPose.clear();
+        TrackSignals.clearGesture();
+        TrackSignals.clearHand();
+        preview.switching = true;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            preview.hideForSwitch();
+        } else {
+            preview.ui.post(preview.switchHideRunnable);
+        }
+        Diag.log("preview: camera switch begin");
+    }
+
+    /** UI thread: clear the old processed frame so the host transition shows. */
+    private void hideForSwitch() {
+        if (!running || !switching) {
+            return;
+        }
+        latencyMs = -1;
+        view.setImageBitmap(null);
+        displayedFrame = null;
+        view.setVisibility(android.view.View.INVISIBLE);
+        hud.setVisibility(android.view.View.GONE);
+        flash.setAlpha(0f);
+    }
+
+    private long textureTimestamp() {
+        try {
+            SurfaceTexture surface = texture.getSurfaceTexture();
+            if (surface != null) {
+                return Math.max(0L, surface.getTimestamp());
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "timestamp", t);
+        }
+        return 0L;
+    }
+
+    /**
+     * UI thread: waits for a fresh new-camera frame and a short settle window
+     * before showing the mask layer again.  Frames are not sampled meanwhile.
+     */
+    private void handleSwitchFrame() {
+        long now = SystemClock.uptimeMillis();
+        long elapsed = now - switchStartedAt;
+        long ts = textureTimestamp();
+        if (switchReadyAt == 0) {
+            boolean fresh = ts > 0 && ts != switchBaselineTimestamp;
+            if (fresh || elapsed >= SWITCH_NO_TIMESTAMP_MS) {
+                switchReadyAt = now;
+                if (fresh) {
+                    // The settle check below must see a newer frame too, so a
+                    // single stale frame from the old camera cannot end it.
+                    switchBaselineTimestamp = ts;
+                }
+                Diag.log(fresh
+                        ? "preview: camera switch fresh frame"
+                        : "preview: camera switch fallback settle");
+            }
+        }
+        boolean ready = switchReadyAt != 0
+                && now - switchReadyAt >= SWITCH_SETTLE_MS
+                && elapsed >= switchMinHiddenMs;
+        if (elapsed < SWITCH_MAX_HIDE_MS) {
+            if (!ready) {
+                return;
+            }
+            if (ts > 0 && ts == switchBaselineTimestamp) {
+                // Timestamp never changed (camera still on the old surface):
+                // keep hiding instead of painting a static frame.
+                return;
+            }
+        }
+        switching = false;
+        applyGate();
+        Diag.log("preview: camera switch done");
+    }
+
+    /**
      * Opens or closes the overlay without touching the camera or the tracker.
      * Called from the settings/UI thread when the active camera changes.
      */
@@ -457,7 +593,7 @@ public final class LivePreview implements Runnable {
     }
 
     private void applyGate() {
-        if (showLayer && cameraAllowed && !suspended) {
+        if (showLayer && cameraAllowed && !suspended && !switching) {
             view.setVisibility(android.view.View.VISIBLE);
         } else {
             view.setImageBitmap(null);
@@ -552,7 +688,7 @@ public final class LivePreview implements Runnable {
         }
         int[] target;
         synchronized (gestureLock) {
-            if (!running || suspended
+            if (!running || suspended || switching
                     || !(TrackSignals.gesturesEnabled() || fruitNinjaWanted())
                     || gestureScratch == null || gesturePending != null) {
                 return false;
@@ -562,7 +698,7 @@ public final class LivePreview implements Runnable {
         }
         System.arraycopy(pixels, 0, target, 0, size * size);
         synchronized (gestureLock) {
-            if (!running) {
+            if (!running || switching) {
                 return false;
             }
             gesturePending = target;
@@ -674,6 +810,11 @@ public final class LivePreview implements Runnable {
             surfaceLostAt = 0;
             Diag.log("preview: camera texture ready again");
         }
+        if (switching) {
+            handleSwitchFrame();
+            ui.postDelayed(this, intervalMs);
+            return;
+        }
         if (!logged) {
             logged = true;
             String line = "preview: parent=" + parent.getClass().getName()
@@ -688,6 +829,15 @@ public final class LivePreview implements Runnable {
             // Both sample buffers may still be on screen / waiting for the
             // UI; sampling over them would tear the visible mask.
             if (target != null) {
+            // A camera switch/teardown can leave the same SurfaceTexture
+            // frame on screen for hundreds of ms.  Sampling it again painted
+            // static frames over the host transition; only a new frame counts
+            // (with a timeout for devices whose timestamp stays constant).
+            long sampleTs = textureTimestamp();
+            long sampleNow = SystemClock.uptimeMillis();
+            boolean repeated = sampleTs > 0 && sampleTs == lastSampledTimestamp
+                    && sampleNow - lastSampleAt < STALE_FRAME_MAX_MS;
+            if (!repeated) {
             boolean ok = false;
             // The camera preview surface runs one or two frames behind the
             // encoder.  The pose must be stamped with the time the captured
@@ -734,9 +884,12 @@ public final class LivePreview implements Runnable {
                 Log.e(TAG, "sample", t);
             }
             if (ok) {
-                if (queue.offer(new Frame(target, frameMs, nowMs))) {
+                lastSampledTimestamp = sampleTs;
+                lastSampleAt = sampleNow;
+                if (queue.offer(new Frame(target, frameMs, nowMs, switchGeneration))) {
                     busy = true;
                 }
+            }
             }
             }
         }
@@ -886,11 +1039,14 @@ public final class LivePreview implements Runnable {
         final long stampMs;
         /** Actual sample time, used for the engine's smoothing clock. */
         final long sampleMs;
+        /** Camera session generation; frames from before a switch are stale. */
+        final int generation;
 
-        Frame(Bitmap bitmap, long stampMs, long sampleMs) {
+        Frame(Bitmap bitmap, long stampMs, long sampleMs, int generation) {
             this.bitmap = bitmap;
             this.stampMs = stampMs;
             this.sampleMs = sampleMs;
+            this.generation = generation;
         }
     }
 
@@ -1009,6 +1165,12 @@ public final class LivePreview implements Runnable {
                         busy = false;
                         continue;
                     }
+                    if (item.generation != switchGeneration || switching) {
+                        // Camera switch in flight: never run or paint a frame
+                        // from the previous camera during the transition.
+                        busy = false;
+                        continue;
+                    }
                     // A disabled camera no longer stops sampling: the raw
                     // camera TextureView is what the user sees, while the
                     // worker keeps publishing face/gesture tracking.  The
@@ -1035,6 +1197,12 @@ public final class LivePreview implements Runnable {
                         // The processed pixels already contain the live mask;
                         // no pose needs to be published for the recording.
                         local.process(pixels, size, size, timestamp);
+                        if (item.generation != switchGeneration || switching) {
+                            // A switch started while this frame was in the
+                            // engine: discard the stale masked result.
+                            busy = false;
+                            continue;
+                        }
                         if (showLayer) {
                             frame.setPixels(pixels, 0, size, 0, 0, size, size);
                             if (LandmarkTrace.enabled()) {
@@ -1218,6 +1386,10 @@ public final class LivePreview implements Runnable {
                         returnFrame(frame);
                         continue;
                     }
+                    if (switching) {
+                        returnFrame(frame);
+                        continue;
+                    }
                     if (gestures == null || gestureBitmap == null) {
                         returnFrame(frame);
                         continue;
@@ -1238,6 +1410,12 @@ public final class LivePreview implements Runnable {
                     } catch (Throwable t) {
                         Log.w(TAG, "gesture", t);
                         TrackSignals.setGestureError("gesture " + t);
+                        TrackSignals.clearHand();
+                    }
+                    if (switching) {
+                        // A switch started during detect(): do not keep hand
+                        // points/gestures from the old camera.
+                        TrackSignals.clearGesture();
                         TrackSignals.clearHand();
                     }
                     if (gestures.isFailed()) {
