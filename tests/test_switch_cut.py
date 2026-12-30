@@ -963,3 +963,111 @@ def test_prepare_hooks_use_expected_priorities(sc_plugin, monkeypatch):
     fm_plugin._hook_video_send()
     assert len(fm_calls) == 1
     assert fm_calls[0][1] == {"priority": 100}
+
+
+class _FakeFilesDir:
+    def __init__(self, path):
+        self._path = str(path)
+
+    def getAbsolutePath(self):
+        return self._path
+
+
+class _FakeCtx:
+    def __init__(self, files_dir):
+        self._files_dir = str(files_dir)
+
+    def getFilesDir(self):
+        return _FakeFilesDir(self._files_dir)
+
+
+def test_file_log_and_settings_tail(monkeypatch, tmp_path):
+    p = sc.SwitchCutPlugin()
+    p._init_state()
+    ctx = _FakeCtx(tmp_path)
+    monkeypatch.setattr(p, "_ctx", lambda: ctx)
+    with sc._LOG_LOCK:
+        sc._LOG.clear()
+    p._log("first line")
+    p._log("second line")
+    log_file = tmp_path / "switch_cut" / "log.txt"
+    assert log_file.exists()
+    text = log_file.read_text(encoding="utf-8")
+    assert "first line" in text and "second line" in text
+    assert "second line" in p._log_tail(1)
+
+    rows = p.create_settings()
+    assert any(getattr(r, "text", None) == "Файл лога"
+               and str(log_file) in str(getattr(r, "subtext", "")) for r in rows)
+    assert any(getattr(r, "text", None) == "Последние строки"
+               and "second line" in str(getattr(r, "subtext", "")) for r in rows)
+
+    p._clear_log()
+    assert log_file.read_text(encoding="utf-8") == ""
+    assert "лог пуст" in p._log_tail()
+    with sc._LOG_LOCK:
+        sc._LOG.clear()
+
+
+def test_hook_session_registers_resume_and_logs_failures(sc_plugin, monkeypatch):
+    p = sc_plugin
+    logs = []
+    monkeypatch.setattr(p, "_log", logs.append)
+
+    class _M:
+        def __init__(self, name, argc=0):
+            self._name = name
+            self._argc = argc
+
+        def getName(self):
+            return self._name
+
+        def getParameterTypes(self):
+            return [None] * self._argc
+
+    class _Cls:
+        def getDeclaredMethods(self):
+            return [_M("start"), _M("pauseRecording"), _M("resumeRecording"),
+                    _M("handleRecordingStarted"), _M("finish", 1),
+                    _M("cancel"), _M("release"), _M("other")]
+
+    class _Class:
+        @staticmethod
+        def forName(name):
+            return _Cls()
+
+    registered = []
+
+    def fake_hook(method, hook, **kw):
+        registered.append((method.getName(), type(hook).__name__))
+        return object()
+
+    monkeypatch.setattr(sc, "jclass", lambda name: _Class)
+    monkeypatch.setattr(p, "hook_method", fake_hook)
+    p._hook_session()
+    assert [n for n, _ in registered] == [
+        "start", "pauseRecording", "resumeRecording",
+        "handleRecordingStarted", "finish", "cancel", "release"]
+    assert "хуков Camera2: 7" in logs[-1]
+
+    monkeypatch.setattr(p, "hook_method", lambda method, hook, **kw: None)
+    p._hook_session()
+    assert any("hook_method=None" in line for line in logs)
+    assert logs[-1] == "хуков Camera2: 0"
+
+
+def test_hook_all_isolates_failures(sc_plugin, monkeypatch):
+    p = sc_plugin
+    logs = []
+    calls = []
+    monkeypatch.setattr(p, "_log", logs.append)
+    monkeypatch.setattr(p, "_hook_prepare",
+                        lambda: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(p, "_hook_camera", lambda: calls.append("camera"))
+    monkeypatch.setattr(p, "_hook_encoder", lambda: calls.append("encoder"))
+    monkeypatch.setattr(p, "_hook_session", lambda: calls.append("session"))
+    monkeypatch.setattr(p, "_hook_own_paths", lambda: calls.append("own"))
+    p._hook_all()
+    assert calls == ["camera", "encoder", "session", "own"]
+    assert any("хуки (prepareSendingVideo)" in line and "boom" in line
+               for line in logs)

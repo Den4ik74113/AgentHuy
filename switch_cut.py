@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import base64
+import collections
 import hashlib
 import os
 import re
@@ -16,9 +17,12 @@ SWITCH_CUT_MAX_SEC = 10.0
 OWN_PATH_TTL_SEC = 1800.0
 OWN_PATH_MAX = 128
 SNAP_MAX = 64
+LOG_MAX_BYTES = 262144
+_LOG = collections.deque(maxlen=200)
+_LOG_LOCK = threading.Lock()
 
 from base_plugin import BasePlugin, MethodHook
-from ui.settings import Header, Input, Switch
+from ui.settings import Header, Input, Switch, Text
 from ui.bulletin import BulletinHelper
 from android_utils import run_on_ui_thread, log
 from java import jboolean, jclass, jdouble, jfloat, jint, jlong
@@ -27,7 +31,7 @@ __id__ = "switch_cut"
 __name__ = "Switch Cut"
 __description__ = "Вырезает зависание после смены камеры в кружках (постобработка, оригинал не тронут)"
 __author__ = "@wqiwss"
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 __min_version__ = "11.9.1"
 
 # dex только с триммером (TrimPipeline/SwitchTrim/YuvUtil), без масок и .so
@@ -207,6 +211,10 @@ class _CamHook(MethodHook):
             state = int(args[0]) if args else -1
         except Exception:
             state = -1
+        try:
+            p._log("InstantCameraView.send(state=%d)" % state)
+        except Exception:
+            pass
         view = getattr(param, "thisObject", None)
         if state in (3, 4):
             try:
@@ -253,6 +261,10 @@ class _CamSwitchHook(MethodHook):
         except Exception:
             will_act = True
         if not will_act:
+            try:
+                self.p._log("%s: хост не выполнит переключение, пропускаю" % name)
+            except Exception:
+                pass
             return
         try:
             self.p._record_switch()
@@ -477,6 +489,7 @@ class _SessionStartHook(MethodHook):
                 p._c2_finished = False
                 p._c2_pause_pending = False
                 p._legacy_resuming = False
+                p._log("RoundVideoSession.start")
         except Exception:
             pass
 
@@ -505,6 +518,7 @@ class _SessionPauseHook(MethodHook):
         try:
             p._ensure_state()
             p._c2_pause_seq = int(getattr(p, "_c2_pause_seq", 0) or 0) + 1
+            p._log("RoundVideoSession.pauseRecording")
             if not getattr(p, "_recording", False):
                 p._c2_pause_pending = True
                 return
@@ -513,6 +527,32 @@ class _SessionPauseHook(MethodHook):
                 p._mark_pause(True)
         except Exception:
             p._log("session pause: " + traceback.format_exc()[-300:])
+
+    afterHookedMethod = after_hooked_method
+
+
+class _SessionResumeHook(MethodHook):
+    """RoundVideoSession.resumeRecording: возврат к записи Camera2 (после паузы)."""
+
+    def __init__(self, plugin):
+        self.p = plugin
+
+    def before_hooked_method(self, param):
+        pass
+
+    beforeHookedMethod = before_hooked_method
+
+    def after_hooked_method(self, param):
+        try:
+            res = param.getResult()
+        except Exception:
+            res = True
+        if res is not None and not bool(res):
+            self.p._log("resumeRecording отклонён хостом")
+            return
+        # Пауза закрывается в handleRecordingStarted, когда камера реально
+        # открылась: иначе время переоткрытия попало бы в таймлайн смен.
+        self.p._log("resumeRecording принят, ждём handleRecordingStarted")
 
     afterHookedMethod = after_hooked_method
 
@@ -561,6 +601,7 @@ class _SessionStartedHook(MethodHook):
                         or getattr(p, "_recording_paused_at", None) is not None):
                     p._mark_pause(False)
                 p._rec_paused = False
+                p._log("запись продолжена после паузы")
         except Exception:
             p._log("session started: " + traceback.format_exc()[-300:])
 
@@ -588,6 +629,11 @@ class _SessionLifecycleHook(MethodHook):
         p = self.p
         try:
             p._ensure_state()
+            try:
+                mname = str(param.method.getName())
+            except Exception:
+                mname = "?"
+            p._log("RoundVideoSession.%s" % mname)
             p._finish_session()
             p._c2_new_start = False
             p._c2_finished = True
@@ -675,24 +721,132 @@ class SwitchCutPlugin(BasePlugin):
 
     def on_plugin_load(self):
         self._init_state()
+        self._log("on_plugin_load, версия " + __version__)
+        try:
+            self._log("настройки: enabled=%s, switch_cut=%s" % (
+                bool(self.get_setting("enabled", True)),
+                self.get_setting("switch_cut", SWITCH_CUT_DEFAULT)))
+        except Exception as exc:
+            self._log("настройки недоступны: %r" % (exc,))
         try:
             self._hook_all()
         except Exception:
             self._log("хуки не поставлены: " + traceback.format_exc())
         self._log("плагин загружен, версия " + __version__)
 
+    def on_plugin_unload(self):
+        self._log("плагин выгружен")
+
     def create_settings(self):
-        return [
+        rows = [
             Header(text="Обрезка смены камеры"),
             Switch(key="enabled", text="Обрезать кружки после смены камеры", default=True,
                    subtext="Вырезает зависание при переключении камер; оригинал не изменяется"),
             Input(key="switch_cut", text="Обрезка после смены камеры, с", default=SWITCH_CUT_DEFAULT,
                   subtext="Сколько секунд вырезать после переключения; зависание при смене камеры вырезается целиком; 0 — выключить"),
+            Header(text="Диагностика"),
+            Text(text="Показать лог", subtext="Последние 80 строк",
+                 create_sub_fragment=self._log_rows),
+            Text(text="Скопировать лог", subtext="Весь лог в буфер обмена",
+                 icon="msg_copy", on_click=self._copy_log),
+            Text(text="Очистить лог", subtext="Стереть файл лога",
+                 icon="msg_delete", on_click=self._clear_log),
+            Text(text="Файл лога", subtext=self._log_path() or "недоступен"),
+            Text(text="Последние строки", subtext=self._log_tail()),
         ]
+        return rows
+
+    def _ctx(self):
+        return jclass("org.telegram.messenger.ApplicationLoader").applicationContext
+
+    def _log_path(self):
+        try:
+            root = os.path.join(
+                str(self._ctx().getFilesDir().getAbsolutePath()), "switch_cut")
+            if not os.path.isdir(root):
+                os.makedirs(root, exist_ok=True)
+            return os.path.join(root, "log.txt")
+        except Exception:
+            return ""
+
+    def _log_text(self):
+        path = self._log_path()
+        if path:
+            try:
+                with open(path, "r", encoding="utf-8", errors="replace") as f:
+                    return f.read()
+            except Exception:
+                pass
+        with _LOG_LOCK:
+            return "\n".join(_LOG)
+
+    def _log_tail(self, limit=12):
+        text = self._log_text()
+        if not text.strip():
+            return "лог пуст"
+        tail = "\n".join(text.rstrip("\n").splitlines()[-limit:])
+        if len(tail) > 1200:
+            tail = tail[-1200:]
+        return tail or "лог пуст"
+
+    def _log_rows(self):
+        lines = [ln for ln in self._log_text().splitlines() if ln.strip()]
+        lines = lines[-80:] or ["лог пуст"]
+        return [Text(text=ln[:400]) for ln in lines]
+
+    def _copy_log(self, context=None):
+        text = self._log_text().strip() or "лог пуст"
+        try:
+            clip = jclass("android.content.ClipData")
+            cm = self._ctx().getSystemService("clipboard")
+            cm.setPrimaryClip(clip.newPlainText("switch_cut", text))
+            self._info("Лог switch_cut скопирован")
+        except Exception as exc:
+            self._error("Не удалось скопировать лог: " + str(exc)[:100])
+        self._refresh_settings()
+
+    def _clear_log(self, context=None):
+        with _LOG_LOCK:
+            _LOG.clear()
+            try:
+                path = self._log_path()
+                if path:
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write("")
+            except Exception:
+                pass
+        self._info("Лог switch_cut очищен")
+        self._refresh_settings()
+
+    def _refresh_settings(self):
+        try:
+            self.set_setting("_refresh", int(time.time()), reload_settings=True)
+        except Exception:
+            pass
 
     def _log(self, msg):
+        text = str(msg)
+        line = time.strftime("%H:%M:%S ") + text
+        with _LOG_LOCK:
+            _LOG.append(line)
+            try:
+                path = self._log_path()
+                if path:
+                    with open(path, "a", encoding="utf-8") as f:
+                        f.write(line + "\n")
+                    if os.path.getsize(path) > LOG_MAX_BYTES:
+                        with open(path, "r", encoding="utf-8", errors="replace") as f:
+                            data = f.read()
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(data[-(LOG_MAX_BYTES // 2):])
+            except Exception:
+                pass
         try:
-            log("switch_cut: " + str(msg))
+            log("switch_cut: " + text)
+        except Exception:
+            pass
+        try:
+            self.log(text)
         except Exception:
             pass
 
@@ -768,13 +922,19 @@ class SwitchCutPlugin(BasePlugin):
 
     # ---------------- хуки ----------------
     def _hook_all(self):
-        self._hook_prepare()
-        self._hook_camera()
-        self._hook_encoder()
-        self._hook_session()
-        self._hook_own_paths()
+        for name, fn in (
+                ("prepareSendingVideo", self._hook_prepare),
+                ("камера", self._hook_camera),
+                ("кодировщик", self._hook_encoder),
+                ("Camera2", self._hook_session),
+                ("свои файлы", self._hook_own_paths)):
+            try:
+                fn()
+            except Exception:
+                self._log("хуки (%s): %s" % (name, traceback.format_exc()[-500:]))
 
     def _hook_prepare(self):
+        cnt = 0
         try:
             Class = jclass("java.lang.Class")
             cls = Class.forName("org.telegram.messenger.SendMessagesHelper")
@@ -782,22 +942,33 @@ class SwitchCutPlugin(BasePlugin):
             for m in cls.getDeclaredMethods():
                 if str(m.getName()) == "prepareSendingVideo":
                     try:
-                        self.hook_method(m, hook)
-                        self._hooked.append(m)
+                        res = self.hook_method(m, hook)
+                        if res is None:
+                            self._log("hook prepareSendingVideo не поставлен (hook_method=None)")
+                        else:
+                            self._hooked.append(m)
+                            cnt += 1
                     except Exception:
                         self._log("hook prepareSendingVideo: " + traceback.format_exc()[-300:])
         except Exception:
             self._log("SendMessagesHelper: " + traceback.format_exc()[-300:])
+        self._log("хуков prepareSendingVideo: %d" % cnt)
 
     def _hook_camera(self):
-        Class = jclass("java.lang.Class")
+        try:
+            Class = jclass("java.lang.Class")
+        except Exception:
+            self._log("хуки камеры: " + traceback.format_exc()[-300:])
+            return
         cnt = 0
         for cname in ("org.telegram.ui.Components.InstantCameraView",
                       "org.telegram.ui.Components.InstantCameraView2",
                       "org.telegram.ui.Components.InstantCameraViewBase"):
+            short = cname.split(".")[-1]
             try:
                 cls = Class.forName(cname)
-            except Exception:
+            except Exception as exc:
+                self._log("класс камеры не найден: %s (%s)" % (short, exc))
                 continue
             try:
                 for m in cls.getDeclaredMethods():
@@ -818,16 +989,23 @@ class SwitchCutPlugin(BasePlugin):
                     else:
                         continue
                     try:
-                        self.hook_method(m, hook)
-                        cnt += 1
-                    except Exception:
-                        pass
+                        res = self.hook_method(m, hook)
+                        if res is None:
+                            self._log("hook %s.%s не поставлен (hook_method=None)" % (short, n))
+                        else:
+                            cnt += 1
+                    except Exception as exc:
+                        self._log("hook %s.%s: %s" % (short, n, exc))
             except Exception:
-                self._log(cname.split(".")[-1] + ": " + traceback.format_exc()[-300:])
+                self._log(short + ": " + traceback.format_exc()[-300:])
         self._log("хуков камеры: %d" % cnt)
 
     def _hook_encoder(self):
-        Class = jclass("java.lang.Class")
+        try:
+            Class = jclass("java.lang.Class")
+        except Exception:
+            self._log("хуки кодировщика: " + traceback.format_exc()[-300:])
+            return
         try:
             cls = Class.forName("org.telegram.ui.Components.InstantCameraView$EncoderRenderer")
         except Exception:
@@ -848,14 +1026,21 @@ class SwitchCutPlugin(BasePlugin):
             else:
                 continue
             try:
-                self.hook_method(m, hook)
-                cnt += 1
-            except Exception:
-                pass
+                res = self.hook_method(m, hook)
+                if res is None:
+                    self._log("hook EncoderRenderer.%s не поставлен (hook_method=None)" % n)
+                else:
+                    cnt += 1
+            except Exception as exc:
+                self._log("hook EncoderRenderer.%s: %s" % (n, exc))
         self._log("хуков кодировщика: %d" % cnt)
 
     def _hook_session(self):
-        Class = jclass("java.lang.Class")
+        try:
+            Class = jclass("java.lang.Class")
+        except Exception:
+            self._log("хуки Camera2: " + traceback.format_exc()[-300:])
+            return
         try:
             cls = Class.forName("org.telegram.utils.recorder.round.RoundVideoSession")
         except Exception:
@@ -873,6 +1058,8 @@ class SwitchCutPlugin(BasePlugin):
                 hook = _SessionStartHook(self)
             elif n == "pauseRecording" and argc == 0:
                 hook = _SessionPauseHook(self)
+            elif n == "resumeRecording" and argc == 0:
+                hook = _SessionResumeHook(self)
             elif n == "handleRecordingStarted" and argc == 0:
                 hook = _SessionStartedHook(self)
             elif n in ("finish", "cancel", "release"):
@@ -880,31 +1067,45 @@ class SwitchCutPlugin(BasePlugin):
             else:
                 continue
             try:
-                self.hook_method(m, hook)
-                cnt += 1
-            except Exception:
-                pass
+                res = self.hook_method(m, hook)
+                if res is None:
+                    self._log("hook RoundVideoSession.%s не поставлен (hook_method=None)" % n)
+                else:
+                    cnt += 1
+            except Exception as exc:
+                self._log("hook RoundVideoSession.%s: %s" % (n, exc))
         self._log("хуков Camera2: %d" % cnt)
 
     def _hook_own_paths(self):
-        Class = jclass("java.lang.Class")
+        try:
+            Class = jclass("java.lang.Class")
+        except Exception:
+            self._log("хуки своих файлов: " + traceback.format_exc()[-300:])
+            return
+        cnt = 0
         for cname, mname, kind in (
                 ("org.telegram.ui.Components.TelegramRoundVideoUpload",
                  "onOutputStarted", "output"),
                 ("org.telegram.ui.Components.InstantCameraView2",
                  "completeSend", "complete")):
+            short = cname.split(".")[-1]
             try:
                 cls = Class.forName(cname)
                 hook = _OwnPathHook(self, kind)
                 for m in cls.getDeclaredMethods():
                     if str(m.getName()) == mname:
                         try:
-                            self.hook_method(m, hook)
-                            self._hooked.append(m)
-                        except Exception:
-                            pass
-            except Exception:
-                pass
+                            res = self.hook_method(m, hook)
+                            if res is None:
+                                self._log("hook %s.%s не поставлен (hook_method=None)" % (short, mname))
+                            else:
+                                self._hooked.append(m)
+                                cnt += 1
+                        except Exception as exc:
+                            self._log("hook %s.%s: %s" % (short, mname, exc))
+            except Exception as exc:
+                self._log("класс %s не найден: %s" % (short, exc))
+        self._log("хуков своих файлов: %d" % cnt)
 
     # ---------------- запись: время и паузы ----------------
     def _recording_elapsed(self):
@@ -1145,6 +1346,7 @@ class SwitchCutPlugin(BasePlugin):
         now = time.monotonic()
         with self._own_paths_lock:
             own = self._own_paths
+            added = key not in own
             own[key] = now
             if len(own) > OWN_PATH_MAX:
                 for old_key in sorted(own, key=own.get)[:len(own) - OWN_PATH_MAX]:
@@ -1159,6 +1361,8 @@ class SwitchCutPlugin(BasePlugin):
                 self._session_candidate_paths.add(key)
             else:
                 self._path_snapshots[key] = (self._last_snapshot, now)
+        if added:
+            self._log("свой файл: %s" % os.path.basename(text))
 
     def _remember_own_file(self, value):
         self._remember_own_path(value)
@@ -1347,6 +1551,7 @@ class SwitchCutPlugin(BasePlugin):
 
     def _on_prepare_video(self, param):
         self._ensure_state()
+        self._log("prepareSendingVideo: хук вызван")
         if self._is_own_resend():
             self._log("  -> повторный вызов после обрезки, пропускаю")
             return
@@ -1377,7 +1582,12 @@ class SwitchCutPlugin(BasePlugin):
         path = str(args[path_i])
         self._log("  -> кружок: %s" % path)
         if not self._is_own_round_path(path):
-            self._log("  -> чужой кружок, не обрезаю: " + path)
+            with self._own_paths_lock:
+                own_n = len(self._own_paths)
+            with self._snap_lock:
+                snap_n = len(self._path_snapshots)
+            self._log("  -> чужой кружок, не обрезаю (своих путей: %d, снимков: %d): %s" % (
+                own_n, snap_n, path))
             return
         if self._switch_cut_ms() <= 0:
             self._log("  -> обрезка выключена (switch_cut=0)")
