@@ -219,6 +219,37 @@ def test_own_path_hooks_remember_output_and_player_files(sc_plugin, tmp_path):
     assert p._is_own_round_path(str(player))
 
 
+def test_legacy_view_files_remembered_after_show_camera_and_on_send(
+        sc_plugin, tmp_path, monkeypatch):
+    p = sc_plugin
+    clock = [100.0]
+    monkeypatch.setattr(sc.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(p, "_get_field_value",
+                        lambda obj, name: getattr(obj, name, None))
+    early = tmp_path / "early.mp4"
+    late = tmp_path / "late.mp4"
+    file_of = lambda path: types.SimpleNamespace(
+        getAbsolutePath=lambda: str(path))
+
+    # showCamera создаёт cameraFile внутри метода: before его не видит,
+    # after должен запомнить.
+    hook = sc._CamShowHook(p)
+    hook.before_hooked_method(_Param(this=types.SimpleNamespace()))
+    hook.after_hooked_method(
+        _Param(this=types.SimpleNamespace(cameraFile=file_of(early))))
+    assert p._is_own_round_path(str(early))
+
+    # send(1) завершает legacy-запись: файл должен запомниться до finish.
+    p._start_session()
+    clock[0] = 105.0
+    p._camera_switches = [1.5]
+    sc._CamHook(p).before_hooked_method(
+        _Param(args=[1], this=types.SimpleNamespace(cameraFile=file_of(late))))
+    assert p._is_own_round_path(str(late))
+    assert p._snapshot_for_path(str(late)) == (5.0, [1.5])
+    assert p._recording is False
+
+
 def test_legacy_pause_resume_and_cancel(sc_plugin, monkeypatch):
     p = sc_plugin
     clock = [100.0]

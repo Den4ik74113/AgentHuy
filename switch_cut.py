@@ -31,7 +31,7 @@ __id__ = "switch_cut"
 __name__ = "Switch Cut"
 __description__ = "Вырезает зависание после смены камеры в кружках (постобработка, оригинал не тронут)"
 __author__ = "@wqiwss"
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 __min_version__ = "11.9.1"
 
 # dex только с триммером (TrimPipeline/SwitchTrim/YuvUtil), без масок и .so
@@ -216,7 +216,7 @@ class _CamHook(MethodHook):
         except Exception:
             pass
         view = getattr(param, "thisObject", None)
-        if state in (3, 4):
+        if state in (1, 3, 4):
             try:
                 p._remember_view_files(view)
             except Exception:
@@ -295,6 +295,11 @@ class _CamShowHook(MethodHook):
 
     def after_hooked_method(self, param):
         p = self.p
+        # Legacy showCamera создаёт cameraFile внутри метода — запоминаем после.
+        try:
+            p._remember_view_files(getattr(param, "thisObject", None))
+        except Exception:
+            pass
         # showCamera — возврат камеры после паузы (в т.ч. legacy через destroy).
         try:
             if getattr(p, "_rec_paused", False):
