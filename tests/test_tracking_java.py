@@ -410,13 +410,13 @@ def test_python_settings_and_poller_are_wired():
 def test_switch_trim_java_helper_and_pipeline_are_wired():
     src = _read(JAVA / "SwitchTrim.java")
     for name in ("public static synchronized void configure(String spec)",
-                 "public static void observe(Image image",
+                 "public static void observe(MediaCodec.BufferInfo info, MediaCodec encoder)",
                  "public static boolean keepVideo(MediaCodec.BufferInfo info)",
                  "public static boolean keepAudio(MediaCodec.BufferInfo info)",
-                 "PARAMETER_KEY_REQUEST_SYNC_FRAME", "isStatic(byte[] a, byte[] b)"):
+                 "PARAMETER_KEY_REQUEST_SYNC_FRAME"):
         assert name in src
     smali = _read(DEX_EXTRA / "SwitchTrim.smali")
-    assert ".method public static observe(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;Landroid/media/MediaCodec;)V" in smali
+    assert ".method public static observe(Landroid/media/MediaCodec$BufferInfo;Landroid/media/MediaCodec;)V" in smali
     assert ".method public static keepVideo(Landroid/media/MediaCodec$BufferInfo;)Z" in smali
     assert ".method public static keepAudio(Landroid/media/MediaCodec$BufferInfo;)Z" in smali
     assert ".method public static declared-synchronized configure(Ljava/lang/String;)V" in smali

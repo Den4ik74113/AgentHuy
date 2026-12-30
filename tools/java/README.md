@@ -22,11 +22,10 @@ sampling playback frames and clear the stale pose on resume; the worker and
 Camera2 session stay alive because `RoundVideoSession.resumeRecording()` does
 not call `showCamera()`.
 
-`SwitchTrim` handles a recorded camera switch that leaves a frozen picture:
-`VideoPipeline` calls `observe` on decoded luma after each switch, `keepVideo`
-and `keepAudio` drop the static interval and shift the kept timestamps, and a
-sync frame is requested on the encoder when the picture changes so the trimmed
-stream stays decodable.
+`SwitchTrim` cuts the configured interval after each recorded camera switch:
+`VideoPipeline` calls `observe` with the frame timing so a sync frame is
+requested at the first kept frame, while `keepVideo` and `keepAudio` drop the
+cut interval and shift the kept timestamps.
 
 `EncoderMaskOverlay` is not attached to the encoder: the mask is drawn only by
 the live preview, so the recorded file stays clean and the mask is rendered

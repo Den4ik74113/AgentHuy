@@ -569,20 +569,25 @@ def patch_video_pipeline(path):
         text = replace_once(text, old, new, "VideoPipeline fruit ninja overlay")
 
     # A camera switch can leave a frozen picture in the recorded file.
-    # SwitchTrim observes decoded luma, drops identical frames inside the
-    # configured post-switch window, requests a sync frame when the picture
-    # changes and shifts the remaining timestamps.
-    observe_old = (
+    # SwitchTrim cuts a fixed interval after each switch, requests a sync
+    # frame at the first kept frame and shifts the remaining timestamps.
+    observe_legacy = (
         "    invoke-static {v8, v0}, Lwq/facemask/SwitchTrim;->observe"
         "(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;)V\n"
     )
-    observe_new = (
+    observe_prev = (
         "    invoke-static {v8, v0, v2}, Lwq/facemask/SwitchTrim;->observe"
         "(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;"
         "Landroid/media/MediaCodec;)V\n"
     )
-    if observe_old in text:
-        text = text.replace(observe_old, observe_new, 1)
+    observe_new = (
+        "    invoke-static {v0, v2}, Lwq/facemask/SwitchTrim;->observe"
+        "(Landroid/media/MediaCodec$BufferInfo;Landroid/media/MediaCodec;)V\n"
+    )
+    if observe_legacy in text:
+        text = text.replace(observe_legacy, observe_new, 1)
+    elif observe_prev in text:
+        text = text.replace(observe_prev, observe_new, 1)
     elif observe_new not in text:
         old = (
             "    if-eqz v8, :cond_492\n\n"

@@ -331,7 +331,7 @@ def test_switch_cut_setting_is_a_numeric_input(plugin):
     item = items["switch_cut"]
     assert item.default == "1.5"
     assert "смены камеры" in item.text
-    assert "статичная" in item.subtext
+    assert "вырезать" in item.subtext
 
 
 def test_camera_allowed_respects_settings(plugin):
