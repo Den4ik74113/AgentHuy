@@ -38,12 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.9 / dex 2.27: bound the smooth-switch hide and keep full-rate preview
-# sampling on repeated SurfaceTexture timestamps; reset switch state on reuse.
-OLD_VERSION = "1.14.8"
-NEW_VERSION = "1.14.9"
-OLD_DEX_VERSION = "2.26"
-NEW_DEX_VERSION = "2.27"
+# 1.14.10 / dex 2.28: keep the last masked frame visible during camera
+# switches and drop only stale-generation frames without hiding the layer.
+OLD_VERSION = "1.14.9"
+NEW_VERSION = "1.14.10"
+OLD_DEX_VERSION = "2.27"
+NEW_DEX_VERSION = "2.28"
 
 
 def fail(msg):

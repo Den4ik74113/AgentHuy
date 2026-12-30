@@ -2152,7 +2152,7 @@ def test_track_poller_skips_ordinary_mode(plugin, monkeypatch):
     assert plugin._track_poll_stop.waited is True
 
 
-def test_smooth_switch_starts_hide_for_mask_preview_only(plugin, monkeypatch):
+def test_smooth_switch_starts_generation_reset_for_mask_preview_only(plugin, monkeypatch):
     calls = []
     monkeypatch.setattr(
         plugin, "_preview_call",
@@ -2188,7 +2188,7 @@ def test_smooth_switch_setting_can_be_disabled(plugin, monkeypatch):
     assert calls == []
 
 
-def test_camera_switch_hook_begins_hide_before_host_flip(plugin, monkeypatch):
+def test_camera_switch_hook_begins_switch_before_host_flip(plugin, monkeypatch):
     calls = []
     plugin._preview_active = True
     plugin._front = True
@@ -2360,7 +2360,7 @@ def test_camera_switch_hook_skips_legacy_noop_and_nested_delegate(
     assert switched == []
 
     # exteraless switchCamera() delegates to switchCameraX(): only the inner
-    # hook hides and updates once.
+    # hook bumps the generation and updates once.
     delegated = _View()
     delegated.useCameraX = True
     delegated.cameraThread = object()

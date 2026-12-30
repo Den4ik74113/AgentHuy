@@ -88,13 +88,13 @@ def test_live_preview_samples_gestures_on_a_dedicated_worker():
     assert "private Bitmap acquireBuffer()" in src
     assert "private Bitmap displayedFrame;" in src
     assert "private volatile boolean busy;" in src
-    assert "postShow(frame);" in src
-    assert "postShow(null);" in src
+    assert "postShow(frame, item.generation);" in src
+    assert "postShow(null, item.generation);" in src
     assert "new GestureTracker(parent.getContext(), modelPath)" in src
     assert "TrackSignals.setGestureError" in src
     # The raw frame must be offered to the gesture worker before the mask
     # engine overwrites `pixels` with the masked image.
-    copy_at = src.index("offerGestureFrame(pixels, item.stampMs)")
+    copy_at = src.index("offerGestureFrame(pixels, item.stampMs,")
     process_at = src.index("local.process(pixels", copy_at)
     assert copy_at < process_at
     # Gesture recognition lives on its own thread so the face landmarker and
@@ -104,7 +104,7 @@ def test_live_preview_samples_gestures_on_a_dedicated_worker():
     start_gesture = src.index("gestureWorker.start();")
     start_worker = src.index("worker.start();")
     assert start_gesture < start_worker
-    assert "private boolean offerGestureFrame(int[] pixels, long stampMs)" in src
+    assert "private boolean offerGestureFrame(int[] pixels, long stampMs, int generation)" in src
     assert "gestureLock.wait(100)" in src
     worker = src[src.index("public void run() {\n            Process.setThreadPriority"):
                 src.index("} catch (Throwable t) {\n                Log.e(TAG, \"init\"")]
@@ -361,7 +361,7 @@ def test_java_helpers_are_present_as_smali():
     assert "Lwq/facemask/FruitNinjaView;->setActive(Z)V" in preview_smali
     assert ".method public static handStampMs()J" in _read(
         DEX_EXTRA / "TrackSignals.smali")
-    assert ".method private postShow(Landroid/graphics/Bitmap;)V" in preview_smali
+    assert ".method private postShow(Landroid/graphics/Bitmap;I)V" in preview_smali
     # The coalesced display runnable replaced the per-frame Show class.
     assert not (DEX_EXTRA / "LivePreview$Show.smali").exists()
     show_smali = _read(DEX_EXTRA / "LivePreview$3.smali")

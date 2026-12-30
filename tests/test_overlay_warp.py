@@ -67,7 +67,7 @@ def test_preview_display_posts_are_coalesced():
     src = preview_source()
     assert "private Bitmap pendingFrame;" in src
     assert "private boolean showPosted;" in src
-    assert "private void postShow(Bitmap frame)" in src
+    assert "private void postShow(Bitmap frame, int generation)" in src
     assert "ui.post(showRunnable);" in src
     assert "private final Runnable showRunnable" in src
     # No per-frame Runnable allocation or stale frame queue.
@@ -185,59 +185,57 @@ def test_recordings_never_use_the_encoder_overlay():
     assert "self._process_video(" in prepare
 
 
-def test_camera_switch_hides_stale_live_frames_until_new_camera_settles():
+def test_camera_switch_keeps_last_mask_and_drops_stale_generation():
     src = preview_source()
     assert "public static void beginCameraSwitch(boolean camera2)" in src
     assert "public static void setCameraAllowed(boolean allowed)" in src
     begin = src[src.index("public static void beginCameraSwitch"):
-                src.index("private void handleSwitchFrame")]
+                src.index("public static void setCameraAllowed")]
     assert "preview.switchGeneration++;" in begin
-    assert "preview.queue.clear();" in begin
-    assert "preview.busy = false;" in begin
     assert "MaskPose.clear();" in begin
+    assert "TrackSignals.clearGesture();" in begin
     assert "TrackSignals.clearHand();" in begin
-    assert "preview.switching = true;" in begin
-    assert "hideForSwitch" in begin
-    hide = src[src.index("private void hideForSwitch()"):
-               src.index("private long textureTimestamp()")]
-    assert "view.setImageBitmap(null);" in hide
-    assert "displayedFrame = null;" in hide
-    assert "view.setVisibility(android.view.View.INVISIBLE);" in hide
-    # Sampling waits for a fresh new-camera timestamp and a settle window,
-    # with a bounded hard cap so even a constant/zero timestamp cannot leave
-    # the mask hidden or throttle preview sampling to a few frames per second.
-    assert "SWITCH_CAMERA2_HIDE_MS = 900" in src
-    assert "SWITCH_SETTLE_MS = 260" in src
-    assert "SWITCH_NO_TIMESTAMP_MS = 500" in src
-    assert "SWITCH_MAX_HIDE_MS = 2500" in src
-    assert "private void handleSwitchFrame()" in src
-    assert "ts != switchBaselineTimestamp" in src
-    switch_frame = src[src.index("private void handleSwitchFrame()"):
-                       src.index("public static void setCameraAllowed")]
-    assert "if (!ready && elapsed < SWITCH_MAX_HIDE_MS)" in switch_frame
-    assert "ts == switchBaselineTimestamp" not in switch_frame
+    # Keep the last masked frame visible during the reconnect; never hide or
+    # clear the overlay and never reset the worker's buffer ownership.
+    for gone in ("hideForSwitch", "setImageBitmap", "setVisibility",
+                 "queue.clear", "busy = false"):
+        assert gone not in begin
+    for gone in ("SWITCH_SETTLE_MS", "SWITCH_CAMERA2_HIDE_MS",
+                 "SWITCH_FAST_HIDE_MS", "SWITCH_NO_TIMESTAMP_MS",
+                 "SWITCH_MAX_HIDE_MS", "handleSwitchFrame", "hideForSwitch",
+                 "boolean switching", "switching =", "!switching",
+                 "|| switching", "if (switching)"):
+        assert gone not in src
     reuse = src[src.index("if (current != null && current.running && current.texture == textureView)"):
                 src.index("stopLocked();")]
-    assert "preview.switching = false;" in reuse
-    assert "preview.switchGeneration++;" in reuse
-    assert "preview.queue.clear();" in reuse
-    assert "preview.busy = false;" in reuse
-    # Frames from the old camera are tagged and dropped on both workers and UI.
+    assert "preview.switchGeneration++;" not in reuse
+    assert "queue.clear" not in reuse
+    assert "busy = false" not in reuse
+    assert "pendingFrame = null" not in reuse
+    assert "preview.ui.post(preview.gateRunnable);" in reuse
+    # Frames from the old camera are tagged and dropped on both workers and UI
+    # without clearing the displayed frame that remains as the transition cover.
     assert "final int generation;" in src
     assert "new Frame(target, frameMs, nowMs, switchGeneration)" in src
+    assert "private int pendingGeneration;" in src
     worker = src[src.index("private final class Worker"):
                  src.index("private final class GestureWorker")]
-    assert worker.count("item.generation != switchGeneration || switching") >= 2
+    assert worker.count("item.generation != switchGeneration") >= 2
+    assert "offerGestureFrame(pixels, item.stampMs" in worker
+    assert "postShow(frame, item.generation);" in worker
     gesture = src[src.index("private final class GestureWorker"):]
-    assert "if (switching)" in gesture
+    assert "gesturePendingGeneration" in src
+    assert gesture.count("generation != switchGeneration") >= 2
     show = src[src.index("private final Runnable showRunnable"):
                src.index("private final Runnable gateRunnable")]
-    assert "if (switching)" in show
+    assert "generation = pendingGeneration;" in show
+    assert "if (generation != switchGeneration)" in show
+    assert "Old-camera frame: keep the last masked frame on screen." in show
     gate = src[src.index("private void applyGate()"):
                src.index("public static synchronized void stop()")]
-    assert "showLayer && cameraAllowed && !suspended && !switching" in gate
-    # Repeated/constant SurfaceTexture timestamps must not throttle sampling:
-    # switch visibility is bounded separately by handleSwitchFrame().
+    assert "showLayer && cameraAllowed && !suspended" in gate
+    assert "switching" not in gate
+    # Repeated/constant SurfaceTexture timestamps must not throttle sampling.
     assert "lastSampledTimestamp" not in src
     assert "lastSampleAt" not in src
     assert "STALE_FRAME_MAX_MS" not in src
