@@ -27,7 +27,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.14.13"
+__version__ = "1.14.14"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -5568,15 +5568,6 @@ class _CamSwitchHook(MethodHook):
         # isFrontface only on a camera callback, so the field scan after
         # the method can still see the old camera.
         self.switched_from = getattr(self.p, "_front", None)
-        try:
-            # Smooth switching applies to every camera mode; without a live
-            # mask preview LivePreview.beginCameraSwitch() is a no-op, and
-            # ordinary cameras stay untouched by mask/tracking.
-            if (self.p.get_setting("smooth_switch", True)
-                    and getattr(self.p, "_preview_active", False)):
-                self.p._on_camera_switch_begin(view)
-        except Exception:
-            pass
 
     beforeHookedMethod = before_hooked_method
 
@@ -5923,7 +5914,6 @@ class FaceMaskPlugin(BasePlugin):
         self._preview_gate = None
         self._preview_trace = None
         self._preview_suspend = None
-        self._preview_switch = None
         self._preview_running = None
         self._preview_active = False
         self._preview_view = None
@@ -6337,7 +6327,6 @@ class FaceMaskPlugin(BasePlugin):
         self._preview_gate = None
         self._preview_trace = None
         self._preview_suspend = None
-        self._preview_switch = None
         self._preview_running = None
         self._preview_active = False
         self._preview_view = None
@@ -6948,8 +6937,6 @@ class FaceMaskPlugin(BasePlugin):
                    subtext="Маска добавляется при отправке (постобработка); в записываемое видео она не попадает"),
             Switch(key="live_preview", text="Показывать маску при записи", default=True,
                    subtext="Живой предпросмотр в окне кружка; на видео не влияет"),
-            Switch(key="smooth_switch", text="Плавная смена камер", default=True,
-                   subtext="Оставляет последний обработанный кадр на экране, пока открывается новая камера, и сразу заменяет его свежим: без сырых и зависших кадров; во всех режимах"),
             Switch(key="fruit_ninja", text="Fruit Ninja в живом просмотре", default=False,
                    subtext="Мини-игра: режьте фрукты пальцами; жест «Рога» включает и выключает её во время записи; нужна модель жестов"),
             Selector(key="preview_quality", text="Качество предпросмотра", default=PREVIEW_DEFAULT,
@@ -8031,7 +8018,7 @@ class FaceMaskPlugin(BasePlugin):
             if str(m.getName()) == "prepareSendingVideo":
                 try:
                     # Маска маскирует полный таймлайн и переотправляет результат;
-                    # отдельный switch_cut (priority=0) обрезает уже готовый файл.
+                    # отдельный switch_cut (priority=50) обрезает уже готовый файл.
                     self.hook_method(m, hook, priority=100)
                     self._hooked.append(m)
                 except Exception:
@@ -8323,28 +8310,6 @@ class FaceMaskPlugin(BasePlugin):
         if has_thread and thread is None:
             return False
         return True
-
-    def _on_camera_switch_begin(self, view=None):
-        """Плавная смена камеры для всех режимов: оставить маску и сбросить старые кадры.
-
-        Вызывается перед switchCamera/switchCameraX.  Живой слой сохраняет
-        последний обработанный кадр, пока новая камера открывается, а кадры
-        предыдущей камеры отбрасываются по поколению сессии.  Если живой
-        предпросмотр не запущен (обычные режимы), вызов ничего не делает;
-        маска и трекинг в обычных камерах по-прежнему не включаются.
-        """
-        if not self.get_setting("smooth_switch", True):
-            return
-        # Ordinary camera modes do not run LivePreview: leave them untouched.
-        if not getattr(self, "_preview_active", False):
-            return
-        camera2 = False
-        try:
-            if view is not None:
-                camera2 = "InstantCameraView2" in str(view.getClass().getName())
-        except Exception:
-            camera2 = False
-        self._preview_call("_preview_switch", "beginCameraSwitch", camera2)
 
     def _on_camera_switch(self, view, front=None, switched_from=None):
         """Смена камеры во время записи: не даём маске попасть в запрещённую.

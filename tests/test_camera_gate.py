@@ -2152,43 +2152,8 @@ def test_track_poller_skips_ordinary_mode(plugin, monkeypatch):
     assert plugin._track_poll_stop.waited is True
 
 
-def test_smooth_switch_starts_generation_reset_for_mask_preview_only(plugin, monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        plugin, "_preview_call",
-        lambda attr, name, value: calls.append((attr, name, value)))
-
-    # Ordinary camera mode has no live mask preview: leave it untouched.
-    plugin._preview_active = False
-    plugin._on_camera_switch_begin(object())
-    assert calls == []
-
-    plugin._preview_active = True
-
-    class _Cls:
-        def getName(self):
-            return "org.telegram.ui.Components.InstantCameraView2"
-
-    class _View:
-        def getClass(self):
-            return _Cls()
-
-    plugin._on_camera_switch_begin(_View())
-    assert calls == [("_preview_switch", "beginCameraSwitch", True)]
-    assert plugin.get_setting("smooth_switch", True) is True
-
-
-def test_smooth_switch_setting_can_be_disabled(plugin, monkeypatch):
-    calls = []
-    plugin._preview_active = True
-    plugin.set_setting("smooth_switch", False)
-    monkeypatch.setattr(plugin, "_preview_call",
-                        lambda *args: calls.append(args))
-    plugin._on_camera_switch_begin(object())
-    assert calls == []
-
-
-def test_camera_switch_hook_begins_switch_before_host_flip(plugin, monkeypatch):
+def test_camera_switch_hook_remembers_switched_from_without_preview_call(
+        plugin, monkeypatch):
     calls = []
     plugin._preview_active = True
     plugin._front = True
@@ -2206,7 +2171,7 @@ def test_camera_switch_hook_begins_switch_before_host_flip(plugin, monkeypatch):
 
     hook = fm._CamSwitchHook(plugin)
     hook.before_hooked_method(_Param())
-    assert calls == [("_preview_switch", "beginCameraSwitch", False)]
+    assert calls == []
     assert hook.switched_from is True
 
 
@@ -2302,7 +2267,7 @@ def test_camera_switch_hook_skips_rejected_camera2_switch(plugin, monkeypatch):
     hook = fm._CamSwitchHook(plugin)
     param = _Param(good)
     hook.before_hooked_method(param)
-    assert calls == [("_preview_switch", "beginCameraSwitch", True)]
+    assert calls == []
     hook.after_hooked_method(param)
     assert switched == [(good, None, True)]
 
@@ -2372,7 +2337,7 @@ def test_camera_switch_hook_skips_legacy_noop_and_nested_delegate(
     inner.before_hooked_method(inner_param)
     inner.after_hooked_method(inner_param)
     outer.after_hooked_method(outer_param)
-    assert calls == [("_preview_switch", "beginCameraSwitch", False)]
+    assert calls == []
     assert switched == [(delegated, None, True)]
 
 

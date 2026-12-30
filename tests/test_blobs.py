@@ -60,5 +60,5 @@ def test_switch_cut_dex_blob_intact():
 
 
 def test_version_bumped():
-    assert fm.__version__ == "1.14.13"
+    assert fm.__version__ == "1.14.14"
     assert fm.DEX_VERSION == "2.30"  # dex: single MediaPipe Landmarker + post-processing mask

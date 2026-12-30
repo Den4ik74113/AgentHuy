@@ -740,6 +740,7 @@ def test_load_entry_writes_dex_and_reuses_loader(sc_plugin, tmp_path,
     created = []
     entry = object()
     chmods = []
+    app_loader = object()
 
     class _File:
         def __init__(self, path):
@@ -751,6 +752,9 @@ def test_load_entry_writes_dex_and_reuses_loader(sc_plugin, tmp_path,
     class _Ctx:
         def getCodeCacheDir(self):
             return _File(str(cache_dir))
+
+        def getClassLoader(self):
+            return app_loader
 
     class _System:
         def getProperties(self):
@@ -768,10 +772,18 @@ def test_load_entry_writes_dex_and_reuses_loader(sc_plugin, tmp_path,
         def getSystemClassLoader():
             return _SysLoader()
 
+    class _DelegateLoader:
+        def __init__(self, dex_path, lib, parent):
+            created.append((str(dex_path), lib, parent))
+            self._dex_path = str(dex_path)
+
+        def loadClass(self, name):
+            assert name == "wq.switchcut.TrimPipeline"
+            return entry
+
     class _DexLoader:
         def __init__(self, dex_path, optimized, lib, parent):
-            created.append((str(dex_path), str(optimized), lib, parent))
-            self._dex_path = str(dex_path)
+            created.append((str(dex_path), lib, parent))
 
         def loadClass(self, name):
             assert name == "wq.switchcut.TrimPipeline"
@@ -782,8 +794,13 @@ def test_load_entry_writes_dex_and_reuses_loader(sc_plugin, tmp_path,
             return types.SimpleNamespace(applicationContext=_Ctx())
         if name == "java.lang.System":
             return _System()
+        if name == "android.os.Build":
+            return types.SimpleNamespace(
+                VERSION=types.SimpleNamespace(SDK_INT=27))
         if name == "java.lang.ClassLoader":
             return _ClassLoader()
+        if name == "dalvik.system.DelegateLastClassLoader":
+            return _DelegateLoader
         if name == "dalvik.system.DexClassLoader":
             return _DexLoader
         raise AssertionError(name)
@@ -794,6 +811,8 @@ def test_load_entry_writes_dex_and_reuses_loader(sc_plugin, tmp_path,
     assert p._load_entry() is entry
     assert len(created) == 1
     dex_path = created[0][0]
+    assert created[0][1] is None
+    assert created[0][2] is app_loader
     assert os.path.exists(dex_path)
     assert os.path.basename(dex_path).startswith("switch_cut_")
     assert dex_path.endswith(".dex")
@@ -802,6 +821,112 @@ def test_load_entry_writes_dex_and_reuses_loader(sc_plugin, tmp_path,
     assert store
     assert p._load_entry() is entry
     assert len(created) == 1
+
+
+def test_load_entry_falls_back_to_dex_loader_below_api_27(
+        sc_plugin, tmp_path, monkeypatch):
+    p = sc_plugin
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    store = {}
+    created = []
+    entry = object()
+    boot = object()
+
+    class _Props:
+        def get(self, key):
+            return store.get(key)
+
+        def put(self, key, value):
+            store[key] = value
+
+    class _File:
+        def __init__(self, path):
+            self._path = str(path)
+
+        def getAbsolutePath(self):
+            return self._path
+
+    class _Ctx:
+        def getCodeCacheDir(self):
+            return _File(str(cache_dir))
+
+        def getClassLoader(self):
+            raise AssertionError("legacy loader must not use app classloader")
+
+    class _System:
+        def getProperties(self):
+            return _Props()
+
+    class _ClassLoader:
+        @staticmethod
+        def getSystemClassLoader():
+            return types.SimpleNamespace(getParent=lambda: boot)
+
+    class _DexLoader:
+        def __init__(self, dex_path, optimized, lib, parent):
+            created.append((str(dex_path), str(optimized), lib, parent))
+
+        def loadClass(self, name):
+            assert name == "wq.switchcut.TrimPipeline"
+            return entry
+
+    def fake_jclass(name):
+        if name == "org.telegram.messenger.ApplicationLoader":
+            return types.SimpleNamespace(applicationContext=_Ctx())
+        if name == "java.lang.System":
+            return _System()
+        if name == "android.os.Build":
+            return types.SimpleNamespace(
+                VERSION=types.SimpleNamespace(SDK_INT=26))
+        if name == "java.lang.ClassLoader":
+            return _ClassLoader()
+        if name == "dalvik.system.DexClassLoader":
+            return _DexLoader
+        raise AssertionError(name)
+
+    monkeypatch.setattr(sc, "jclass", fake_jclass)
+    monkeypatch.setattr(sc.os, "chmod", lambda path, mode: None)
+    assert p._load_entry() is entry
+    assert len(created) == 1
+    assert created[0][1] == str(cache_dir)
+    assert created[0][2] is None
+    assert created[0][3] is boot
+
+
+def test_new_session_start_clears_stale_state_and_prevents_snapshot_race(
+        sc_plugin, tmp_path, monkeypatch):
+    p = sc_plugin
+    clock = [100.0]
+    monkeypatch.setattr(sc.time, "monotonic", lambda: clock[0])
+    a = str(tmp_path / "a.mp4")
+    b = str(tmp_path / "b.mp4")
+    stale = str(tmp_path / "stale.mp4")
+    p._remember_own_path(a)
+    _record(p, clock, 5.0, [2.0], [a])
+    assert p._snapshot_for_path(a) == (5.0, [2.0])
+
+    # New camera open: ownership/candidates are dropped, while the finished
+    # snapshot stays available for split parts prepared from that recording.
+    p._session_candidate_paths.add(p._abs_key(stale))
+    sc._SessionStartHook(p).before_hooked_method(_Param())
+    assert not p._is_own_round_path(a)
+    assert p._session_candidate_paths == set()
+    assert p._just_finished is False
+    assert p._snapshot_for_path(stale) == (5.0, [2.0])
+
+    # onOutputStarted for the next circle can arrive before
+    # handleRecordingStarted: it must not inherit the previous snapshot.
+    p._remember_own_path(b)
+    assert p._abs_key(b) in p._session_candidate_paths
+    assert p._abs_key(b) not in p._path_snapshots
+    assert p._is_own_round_path(b)
+
+    _record(p, clock, 10.0, [7.0], [b])
+    assert p._last_snapshot == (10.0, [7.0])
+    assert p._snapshot_for_path(b) == (10.0, [7.0])
+    assert p._snapshot_for_path(a) == (5.0, [2.0])
+    assert p._abs_key(b) in p._path_snapshots
 
 
 def test_prepare_hooks_use_expected_priorities(sc_plugin, monkeypatch):

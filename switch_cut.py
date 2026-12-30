@@ -452,7 +452,19 @@ class _SessionStartHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
-        pass
+        try:
+            p = self.p
+            p._ensure_state()
+            # New camera open: drop the previous circle's ownership and
+            # unfinished candidates, but keep _path_snapshots/_last_snapshot
+            # for split parts prepared after a finished recording.
+            with p._own_paths_lock:
+                p._own_paths.clear()
+            with p._snap_lock:
+                p._session_candidate_paths.clear()
+                p._just_finished = False
+        except Exception as exc:
+            self.p._log("session start hook: " + str(exc))
 
     beforeHookedMethod = before_hooked_method
 
@@ -732,13 +744,27 @@ class SwitchCutPlugin(BasePlugin):
                 pass
         System = jclass("java.lang.System")
         props = System.getProperties()
-        reg_key = "switch_cut.loader.v1.%s" % h
+        reg_key = "switch_cut.loader.v2.%s" % h
         loader = props.get(reg_key)
         if loader is None:
-            boot = jclass("java.lang.ClassLoader").getSystemClassLoader().getParent()
-            loader = jclass("dalvik.system.DexClassLoader")(dex_path, code_dir, None, boot)
+            try:
+                sdk = int(jclass("android.os.Build").VERSION.SDK_INT)
+            except Exception:
+                sdk = 0
+            if sdk >= 27:
+                loader = jclass("dalvik.system.DelegateLastClassLoader")(
+                    dex_path, None, ctx.getClassLoader())
+                kind = "DelegateLastClassLoader"
+            else:
+                boot = jclass("java.lang.ClassLoader").getSystemClassLoader().getParent()
+                loader = jclass("dalvik.system.DexClassLoader")(
+                    dex_path, code_dir, None, boot)
+                kind = "DexClassLoader"
             props.put(reg_key, loader)
-        return loader.loadClass("wq.switchcut.TrimPipeline")
+            self._log("dex-загрузчик: %s (%s)" % (kind, reg_key))
+        entry = loader.loadClass("wq.switchcut.TrimPipeline")
+        self._log("dex загружен: %d КБ" % (len(data) // 1024))
+        return entry
 
     # ---------------- хуки ----------------
     def _hook_all(self):
@@ -902,6 +928,7 @@ class SwitchCutPlugin(BasePlugin):
         self._recording_paused_at = None
         self._recording_paused_total = 0.0
         self._camera_switches = []
+        self._log("запись начата")
 
     def _finish_session(self):
         self._ensure_state()
@@ -930,6 +957,8 @@ class SwitchCutPlugin(BasePlugin):
         self._recording_paused_at = None
         self._legacy_resuming = False
         self._c2_pause_pending = False
+        self._log("запись завершена: %.2f с, смен камеры: %d" % (
+            snap[0], len(snap[1])))
 
     def _mark_pause(self, paused):
         if getattr(self, "_recording_t0", None) is None:
@@ -946,9 +975,11 @@ class SwitchCutPlugin(BasePlugin):
 
     def _record_switch(self):
         if not getattr(self, "_recording", False):
+            self._log("смена камеры до старта записи, пропускаю")
             return
         elapsed = self._recording_elapsed()
         if elapsed is None:
+            self._log("смена камеры: нет времени старта записи")
             return
         elapsed = max(0.0, float(elapsed))
         switches = getattr(self, "_camera_switches", None)
@@ -958,6 +989,7 @@ class SwitchCutPlugin(BasePlugin):
         if switches and abs(float(switches[-1]) - elapsed) < 0.02:
             return
         switches.append(elapsed)
+        self._log("смена камеры записана: %.3f с" % elapsed)
 
     def _snapshot_for_path(self, path):
         self._ensure_state()
@@ -1319,25 +1351,36 @@ class SwitchCutPlugin(BasePlugin):
             self._log("  -> повторный вызов после обрезки, пропускаю")
             return
         if not self.get_setting("enabled", True):
+            self._log("  -> плагин выключен в настройках")
             return
-        args = param.args
+        args = param.args or []
+        n = len(args)
+        names = [(_cls_name(args[i]) if args[i] is not None else "null")
+                 for i in range(n)]
+        self._log("prepareSendingVideo (%d арг.): %s" % (
+            n, ", ".join(x.split(".")[-1] for x in names)))
         info_i, path_i = self._find_args(args)
-        if path_i is None:
-            return
         info = args[info_i] if info_i is not None else None
         is_round = False
         if info is not None:
             try:
                 is_round = bool(info.roundVideo)
             except Exception:
-                is_round = False
+                self._log("  -> нет поля roundVideo: "
+                          + traceback.format_exc()[-200:])
         if not is_round:
+            self._log("  -> это не кружок (roundVideo=false), пропускаю")
+            return
+        if path_i is None:
+            self._log("  -> не нашёл путь к существующему mp4 среди аргументов")
             return
         path = str(args[path_i])
+        self._log("  -> кружок: %s" % path)
         if not self._is_own_round_path(path):
             self._log("  -> чужой кружок, не обрезаю: " + path)
             return
         if self._switch_cut_ms() <= 0:
+            self._log("  -> обрезка выключена (switch_cut=0)")
             return
         if getattr(self, "_recording", False):
             self._finish_session()
@@ -1345,6 +1388,7 @@ class SwitchCutPlugin(BasePlugin):
         if not snap or not snap[1]:
             self._log("  -> смен камеры не было, обрезка не нужна")
             return
+        self._log("  -> смены камеры: %s" % (list(snap[1]),))
         saved = [args[i] for i in range(len(args))]
         job = {
             "path": path,
@@ -1414,7 +1458,9 @@ class SwitchCutPlugin(BasePlugin):
             text = str(res)
             return "" if text in ("", "None") else text
         except Exception:
-            return traceback.format_exc()[-400:]
+            err = traceback.format_exc()[-400:]
+            self._log("ошибка вызова trim: " + err)
+            return err
 
     def _fallback_saved(self, job, saved, info):
         path = job["path"]

@@ -317,13 +317,7 @@ def test_overlay_settings_defaults(plugin):
     assert "overlay_mirror" not in items
     assert "audio_sync" not in items
     assert "swap_cameras" not in items
-
-
-def test_smooth_switch_setting_is_shown_for_all_modes(plugin):
-    items = {getattr(it, "key", None): it for it in plugin.create_settings()}
-    item = items["smooth_switch"]
-    assert item.default is True
-    assert "всех режимах" in item.subtext
+    assert "smooth_switch" not in items
 
 
 def test_camera_allowed_respects_settings(plugin):
