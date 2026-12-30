@@ -4,7 +4,21 @@
 
 
 # static fields
+.field private static final DEFAULT_FRAME_US:J = 0x8235L
+
+.field private static final GAP_MIN_US:J = 0x1d4c0L
+
+.field private static final MAX_CUTS:I = 0x80
+
+.field private static final MAX_FRAME_US:J = 0x186a0L
+
+.field private static final MAX_GAP_TRIM_US:J = 0x989680L
+
 .field private static final MAX_SWITCHES:I = 0x40
+
+.field private static final MIN_FRAME_US:J = 0x1388L
+
+.field private static final MIN_TRIM_US:J = 0x9c40L
 
 .field private static final US:J = 0xf4240L
 
@@ -14,36 +28,296 @@
 
 .field private static cutStarts:[J
 
-.field private static syncNext:I
+.field private static enabled:Z
+
+.field private static lastPtsUs:J
+
+.field private static nominalFrameUs:J
 
 
 # direct methods
 .method static constructor <clinit>()V
     .registers 2
 
-    .line 24
-    const/4 v0, 0x0
+    .line 39
+    const/16 v0, 0x80
 
     new-array v1, v0, [J
 
     sput-object v1, Lwq/facemask/SwitchTrim;->cutStarts:[J
 
-    .line 25
+    .line 40
     new-array v0, v0, [J
 
     sput-object v0, Lwq/facemask/SwitchTrim;->cutEnds:[J
 
-    .line 27
+    .line 43
+    const-wide/16 v0, -0x1
+
+    sput-wide v0, Lwq/facemask/SwitchTrim;->lastPtsUs:J
+
+    .line 44
+    const-wide/32 v0, 0x8235
+
+    sput-wide v0, Lwq/facemask/SwitchTrim;->nominalFrameUs:J
+
     return-void
 .end method
 
 .method private constructor <init>()V
     .registers 1
 
-    .line 29
+    .line 46
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 30
+    .line 47
+    return-void
+.end method
+
+.method private static addCut(JJ)V
+    .registers 11
+
+    .line 141
+    cmp-long v0, p2, p0
+
+    if-gtz v0, :cond_5
+
+    .line 142
+    return-void
+
+    .line 144
+    :cond_5
+    nop
+
+    .line 145
+    const/4 v0, 0x0
+
+    :goto_7
+    sget v1, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    if-ge v0, v1, :cond_17
+
+    sget-object v1, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aget-wide v2, v1, v0
+
+    cmp-long v1, v2, p0
+
+    if-ltz v1, :cond_14
+
+    goto :goto_17
+
+    .line 146
+    :cond_14
+    add-int/lit8 v0, v0, 0x1
+
+    goto :goto_7
+
+    .line 148
+    :cond_17
+    :goto_17
+    nop
+
+    .line 149
+    nop
+
+    .line 150
+    nop
+
+    .line 151
+    move v1, v0
+
+    :goto_1b
+    sget v2, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    if-ge v1, v2, :cond_45
+
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aget-wide v3, v2, v1
+
+    cmp-long v2, v3, p2
+
+    if-lez v2, :cond_28
+
+    goto :goto_45
+
+    .line 152
+    :cond_28
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aget-wide v3, v2, v1
+
+    cmp-long v2, v3, p0
+
+    if-gez v2, :cond_35
+
+    .line 153
+    sget-object p0, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aget-wide v2, p0, v1
+
+    move-wide p0, v2
+
+    .line 155
+    :cond_35
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aget-wide v3, v2, v1
+
+    cmp-long v2, v3, p2
+
+    if-lez v2, :cond_42
+
+    .line 156
+    sget-object p2, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aget-wide v2, p2, v1
+
+    move-wide p2, v2
+
+    .line 158
+    :cond_42
+    add-int/lit8 v1, v1, 0x1
+
+    goto :goto_1b
+
+    .line 160
+    :cond_45
+    :goto_45
+    sub-int v2, v1, v0
+
+    .line 161
+    if-nez v2, :cond_79
+
+    .line 162
+    sget v1, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    array-length v2, v2
+
+    if-lt v1, v2, :cond_51
+
+    .line 163
+    return-void
+
+    .line 165
+    :cond_51
+    sget v1, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    :goto_53
+    if-gt v1, v0, :cond_64
+
+    .line 169
+    sget-object v1, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aput-wide p0, v1, v0
+
+    .line 170
+    sget-object p0, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aput-wide p2, p0, v0
+
+    .line 171
+    sget p0, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    add-int/lit8 p0, p0, 0x1
+
+    sput p0, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    .line 172
+    return-void
+
+    .line 166
+    :cond_64
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    sget-object v3, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    add-int/lit8 v4, v1, -0x1
+
+    aget-wide v5, v3, v4
+
+    aput-wide v5, v2, v1
+
+    .line 167
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    sget-object v3, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aget-wide v4, v3, v4
+
+    aput-wide v4, v2, v1
+
+    .line 165
+    add-int/lit8 v1, v1, -0x1
+
+    goto :goto_53
+
+    .line 174
+    :cond_79
+    sget-object v3, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aput-wide p0, v3, v0
+
+    .line 175
+    sget-object p0, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aput-wide p2, p0, v0
+
+    .line 176
+    add-int/lit8 v2, v2, -0x1
+
+    .line 177
+    if-lez v2, :cond_a5
+
+    .line 178
+    nop
+
+    :goto_86
+    sget p0, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    if-lt v1, p0, :cond_90
+
+    .line 182
+    sget p0, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    sub-int/2addr p0, v2
+
+    sput p0, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    goto :goto_a5
+
+    .line 179
+    :cond_90
+    sget-object p0, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    sub-int p1, v1, v2
+
+    sget-object p2, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aget-wide v3, p2, v1
+
+    aput-wide v3, p0, p1
+
+    .line 180
+    sget-object p0, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    sget-object p2, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aget-wide v3, p2, v1
+
+    aput-wide v3, p0, p1
+
+    .line 178
+    add-int/lit8 v1, v1, 0x1
+
+    goto :goto_86
+
+    .line 184
+    :cond_a5
+    :goto_a5
     return-void
 .end method
 
@@ -54,7 +328,7 @@
 
     monitor-enter v0
 
-    .line 107
+    .line 133
     :try_start_3
     const-string v1, ""
 
@@ -62,12 +336,12 @@
     :try_end_8
     .catchall {:try_start_3 .. :try_end_8} :catchall_a
 
-    .line 108
+    .line 134
     monitor-exit v0
 
     return-void
 
-    .line 106
+    .line 132
     :catchall_a
     move-exception v1
 
@@ -80,76 +354,88 @@
 .end method
 
 .method public static declared-synchronized configure(Ljava/lang/String;)V
-    .registers 18
+    .registers 20
 
     const-class v1, Lwq/facemask/SwitchTrim;
 
     monitor-enter v1
 
-    .line 34
-    const/4 v2, 0x0
+    .line 51
+    const/16 v2, 0x80
 
-    :try_start_4
+    :try_start_5
     new-array v0, v2, [J
 
     sput-object v0, Lwq/facemask/SwitchTrim;->cutStarts:[J
 
-    .line 35
+    .line 52
     new-array v0, v2, [J
 
     sput-object v0, Lwq/facemask/SwitchTrim;->cutEnds:[J
 
-    .line 36
-    sput v2, Lwq/facemask/SwitchTrim;->cutCount:I
+    .line 53
+    const/4 v3, 0x0
 
-    .line 37
-    sput v2, Lwq/facemask/SwitchTrim;->syncNext:I
-    :try_end_10
-    .catchall {:try_start_4 .. :try_end_10} :catchall_df
+    sput v3, Lwq/facemask/SwitchTrim;->cutCount:I
 
-    .line 38
-    if-nez p0, :cond_14
+    .line 54
+    sput-boolean v3, Lwq/facemask/SwitchTrim;->enabled:Z
 
-    .line 39
+    .line 55
+    const-wide/16 v4, -0x1
+
+    sput-wide v4, Lwq/facemask/SwitchTrim;->lastPtsUs:J
+
+    .line 56
+    const-wide/32 v4, 0x8235
+
+    sput-wide v4, Lwq/facemask/SwitchTrim;->nominalFrameUs:J
+    :try_end_1b
+    .catchall {:try_start_5 .. :try_end_1b} :catchall_f4
+
+    .line 57
+    if-nez p0, :cond_1f
+
+    .line 58
     monitor-exit v1
 
     return-void
 
-    .line 41
-    :cond_14
-    :try_start_14
+    .line 60
+    :cond_1f
+    :try_start_1f
     invoke-virtual/range {p0 .. p0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object v0
 
-    .line 42
+    .line 61
     invoke-virtual {v0}, Ljava/lang/String;->length()I
 
-    move-result v3
-    :try_end_1c
-    .catchall {:try_start_14 .. :try_end_1c} :catchall_df
+    move-result v4
+    :try_end_27
+    .catchall {:try_start_1f .. :try_end_27} :catchall_f4
 
-    if-nez v3, :cond_20
+    if-nez v4, :cond_2b
 
-    .line 43
+    .line 62
     monitor-exit v1
 
     return-void
 
-    .line 45
-    :cond_20
-    :try_start_20
-    const-string v3, ";"
+    .line 64
+    :cond_2b
+    :try_start_2b
+    const-string v4, ";"
 
-    invoke-virtual {v0, v3}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+    invoke-virtual {v0, v4}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
-    move-result-object v3
-    :try_end_26
-    .catchall {:try_start_20 .. :try_end_26} :catchall_df
+    move-result-object v4
+    :try_end_31
+    .catchall {:try_start_2b .. :try_end_31} :catchall_f4
 
-    .line 48
-    :try_start_26
-    aget-object v0, v3, v2
+    .line 67
+    :try_start_31
+    aget-object v0, v4, v3
 
     invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
@@ -157,73 +443,73 @@
 
     invoke-static {v0}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
 
-    move-result-wide v4
-    :try_end_30
-    .catchall {:try_start_26 .. :try_end_30} :catchall_dc
+    move-result-wide v5
+    :try_end_3b
+    .catchall {:try_start_31 .. :try_end_3b} :catchall_f1
 
-    .line 49
+    .line 68
     nop
 
-    .line 52
-    const-wide/16 v6, 0x0
+    .line 71
+    const-wide/16 v7, 0x0
 
-    cmp-long v0, v4, v6
+    cmp-long v0, v5, v7
 
-    if-gtz v0, :cond_39
+    if-gtz v0, :cond_44
 
-    .line 53
+    .line 72
     monitor-exit v1
 
     return-void
 
-    .line 56
-    :cond_39
-    const-wide/16 v6, 0x2710
+    .line 75
+    :cond_44
+    const-wide/16 v7, 0x2710
 
-    cmp-long v0, v4, v6
+    cmp-long v0, v5, v7
 
-    if-lez v0, :cond_40
+    if-lez v0, :cond_4b
 
-    .line 57
-    move-wide v4, v6
+    .line 76
+    move-wide v5, v7
 
-    .line 59
-    :cond_40
-    const-wide/16 v6, 0x3e8
+    .line 78
+    :cond_4b
+    const-wide/16 v7, 0x3e8
 
-    mul-long v4, v4, v6
+    mul-long v5, v5, v7
 
-    .line 60
-    const/16 v6, 0x40
+    .line 79
+    const/16 v7, 0x40
 
-    :try_start_46
-    new-array v7, v6, [J
+    :try_start_51
+    new-array v8, v7, [J
 
-    .line 61
+    .line 80
     nop
 
-    .line 62
-    const/4 v8, 0x1
-
+    .line 81
     const/4 v9, 0x1
 
-    const/4 v10, 0x0
+    const/4 v10, 0x1
 
-    :goto_4c
-    array-length v0, v3
-    :try_end_4d
-    .catchall {:try_start_46 .. :try_end_4d} :catchall_df
+    const/4 v11, 0x0
 
-    if-ge v9, v0, :cond_87
+    :goto_57
+    array-length v0, v4
+    :try_end_58
+    .catchall {:try_start_51 .. :try_end_58} :catchall_f4
 
-    if-lt v10, v6, :cond_52
+    if-ge v10, v0, :cond_92
 
-    goto :goto_87
+    if-lt v11, v7, :cond_5d
 
-    .line 64
-    :cond_52
-    :try_start_52
-    aget-object v0, v3, v9
+    goto :goto_92
+
+    .line 83
+    :cond_5d
+    :try_start_5d
+    aget-object v0, v4, v10
 
     invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
@@ -231,236 +517,261 @@
 
     invoke-static {v0}, Ljava/lang/Double;->parseDouble(Ljava/lang/String;)D
 
-    move-result-wide v11
-
-    .line 65
-    const-wide/16 v13, 0x0
-
-    cmpg-double v0, v11, v13
-
-    if-ltz v0, :cond_84
-
-    invoke-static {v11, v12}, Ljava/lang/Double;->isNaN(D)Z
-
-    move-result v0
-
-    if-nez v0, :cond_84
-
-    invoke-static {v11, v12}, Ljava/lang/Double;->isInfinite(D)Z
-
-    move-result v0
-    :try_end_6c
-    .catchall {:try_start_52 .. :try_end_6c} :catchall_83
-
-    if-eqz v0, :cond_6f
-
-    .line 66
-    goto :goto_84
-
-    .line 68
-    :cond_6f
-    add-int/lit8 v13, v10, 0x1
-
-    const-wide v14, 0x412e848000000000L    # 1000000.0
-
-    mul-double v11, v11, v14
-
-    const-wide/high16 v14, 0x3fe0000000000000L    # 0.5
-
-    add-double/2addr v11, v14
-
-    double-to-long v11, v11
-
-    :try_start_7c
-    aput-wide v11, v7, v10
-    :try_end_7e
-    .catchall {:try_start_7c .. :try_end_7e} :catchall_80
-
-    .line 69
-    move v10, v13
-
-    goto :goto_84
-
-    :catchall_80
-    move-exception v0
-
-    move v10, v13
-
-    goto :goto_84
-
-    :catchall_83
-    move-exception v0
-
-    .line 62
-    :cond_84
-    :goto_84
-    add-int/lit8 v9, v9, 0x1
-
-    goto :goto_4c
-
-    .line 72
-    :cond_87
-    :goto_87
-    if-nez v10, :cond_8b
-
-    .line 73
-    monitor-exit v1
-
-    return-void
-
-    .line 75
-    :cond_8b
-    nop
-
-    :goto_8c
-    if-lt v8, v10, :cond_be
+    move-result-wide v12
 
     .line 84
-    :try_start_8e
-    new-array v0, v10, [J
+    const-wide/16 v14, 0x0
+
+    cmpg-double v0, v12, v14
+
+    if-ltz v0, :cond_8f
+
+    invoke-static {v12, v13}, Ljava/lang/Double;->isNaN(D)Z
+
+    move-result v0
+
+    if-nez v0, :cond_8f
+
+    invoke-static {v12, v13}, Ljava/lang/Double;->isInfinite(D)Z
+
+    move-result v0
+    :try_end_77
+    .catchall {:try_start_5d .. :try_end_77} :catchall_8e
+
+    if-eqz v0, :cond_7a
 
     .line 85
-    new-array v3, v10, [J
-
-    .line 86
-    nop
+    goto :goto_8f
 
     .line 87
-    const/4 v6, 0x0
+    :cond_7a
+    add-int/lit8 v14, v11, 0x1
 
-    :goto_94
-    if-lt v2, v10, :cond_9e
+    const-wide v15, 0x412e848000000000L    # 1000000.0
 
-    .line 100
-    sput-object v0, Lwq/facemask/SwitchTrim;->cutStarts:[J
+    mul-double v12, v12, v15
 
-    .line 101
-    sput-object v3, Lwq/facemask/SwitchTrim;->cutEnds:[J
+    const-wide/high16 v15, 0x3fe0000000000000L    # 0.5
 
-    .line 102
-    sput v6, Lwq/facemask/SwitchTrim;->cutCount:I
-    :try_end_9c
-    .catchall {:try_start_8e .. :try_end_9c} :catchall_df
+    add-double/2addr v12, v15
 
-    .line 103
-    monitor-exit v1
+    double-to-long v12, v12
 
-    return-void
+    :try_start_87
+    aput-wide v12, v8, v11
+    :try_end_89
+    .catchall {:try_start_87 .. :try_end_89} :catchall_8b
 
     .line 88
-    :cond_9e
-    :try_start_9e
-    aget-wide v8, v7, v2
+    move v11, v14
 
-    .line 89
-    add-long v11, v8, v4
+    goto :goto_8f
 
-    .line 90
-    if-lez v6, :cond_b5
-
-    add-int/lit8 v13, v6, -0x1
-
-    aget-wide v14, v3, v13
-
-    cmp-long v16, v8, v14
-
-    if-gtz v16, :cond_b5
-
-    .line 91
-    aget-wide v8, v3, v13
-
-    cmp-long v14, v11, v8
-
-    if-lez v14, :cond_bb
-
-    .line 92
-    aput-wide v11, v3, v13
-
-    .line 94
-    goto :goto_bb
-
-    .line 96
-    :cond_b5
-    aput-wide v8, v0, v6
-
-    .line 97
-    aput-wide v11, v3, v6
-
-    .line 98
-    add-int/lit8 v6, v6, 0x1
-
-    .line 87
-    :cond_bb
-    :goto_bb
-    add-int/lit8 v2, v2, 0x1
-
-    goto :goto_94
-
-    .line 76
-    :cond_be
-    aget-wide v11, v7, v8
-
-    .line 77
-    add-int/lit8 v0, v8, -0x1
-
-    .line 78
-    nop
-
-    :goto_c3
-    if-ltz v0, :cond_d5
-
-    aget-wide v13, v7, v0
-
-    cmp-long v3, v13, v11
-
-    if-gtz v3, :cond_cc
-
-    goto :goto_d5
-
-    .line 79
-    :cond_cc
-    add-int/lit8 v3, v0, 0x1
-
-    aget-wide v13, v7, v0
-
-    aput-wide v13, v7, v3
-
-    .line 80
-    add-int/lit8 v0, v0, -0x1
-
-    goto :goto_c3
-
-    .line 82
-    :cond_d5
-    :goto_d5
-    add-int/lit8 v0, v0, 0x1
-
-    aput-wide v11, v7, v0
-    :try_end_d9
-    .catchall {:try_start_9e .. :try_end_d9} :catchall_df
-
-    .line 75
-    add-int/lit8 v8, v8, 0x1
-
-    goto :goto_8c
-
-    .line 49
-    :catchall_dc
+    :catchall_8b
     move-exception v0
 
-    .line 50
+    move v11, v14
+
+    goto :goto_8f
+
+    :catchall_8e
+    move-exception v0
+
+    .line 81
+    :cond_8f
+    :goto_8f
+    add-int/lit8 v10, v10, 0x1
+
+    goto :goto_57
+
+    .line 91
+    :cond_92
+    :goto_92
+    if-nez v11, :cond_96
+
+    .line 92
     monitor-exit v1
 
     return-void
 
-    .line 33
-    :catchall_df
+    .line 94
+    :cond_96
+    const/4 v0, 0x1
+
+    :goto_97
+    if-lt v0, v11, :cond_d3
+
+    .line 103
+    :try_start_99
+    new-array v0, v2, [J
+
+    .line 104
+    new-array v4, v2, [J
+
+    .line 105
+    nop
+
+    .line 106
+    const/4 v7, 0x0
+
+    :goto_9f
+    if-lt v3, v11, :cond_a2
+
+    goto :goto_bc
+
+    .line 107
+    :cond_a2
+    aget-wide v12, v8, v3
+
+    .line 108
+    add-long v14, v12, v5
+
+    .line 109
+    if-lez v7, :cond_b9
+
+    add-int/lit8 v10, v7, -0x1
+
+    aget-wide v16, v4, v10
+
+    cmp-long v18, v12, v16
+
+    if-gtz v18, :cond_b9
+
+    .line 110
+    aget-wide v12, v4, v10
+
+    cmp-long v16, v14, v12
+
+    if-lez v16, :cond_d0
+
+    .line 111
+    aput-wide v14, v4, v10
+    :try_end_b8
+    .catchall {:try_start_99 .. :try_end_b8} :catchall_f4
+
+    .line 113
+    goto :goto_d0
+
+    .line 115
+    :cond_b9
+    if-lt v7, v2, :cond_ca
+
+    .line 116
+    nop
+
+    .line 122
+    :goto_bc
+    if-nez v7, :cond_c0
+
+    .line 123
+    monitor-exit v1
+
+    return-void
+
+    .line 125
+    :cond_c0
+    :try_start_c0
+    sput-object v0, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    .line 126
+    sput-object v4, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    .line 127
+    sput v7, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    .line 128
+    sput-boolean v9, Lwq/facemask/SwitchTrim;->enabled:Z
+    :try_end_c8
+    .catchall {:try_start_c0 .. :try_end_c8} :catchall_f4
+
+    .line 129
+    monitor-exit v1
+
+    return-void
+
+    .line 118
+    :cond_ca
+    :try_start_ca
+    aput-wide v12, v0, v7
+
+    .line 119
+    aput-wide v14, v4, v7
+
+    .line 120
+    add-int/lit8 v7, v7, 0x1
+
+    .line 106
+    :cond_d0
+    :goto_d0
+    add-int/lit8 v3, v3, 0x1
+
+    goto :goto_9f
+
+    .line 95
+    :cond_d3
+    aget-wide v12, v8, v0
+
+    .line 96
+    add-int/lit8 v4, v0, -0x1
+
+    .line 97
+    nop
+
+    :goto_d8
+    if-ltz v4, :cond_ea
+
+    aget-wide v14, v8, v4
+
+    cmp-long v7, v14, v12
+
+    if-gtz v7, :cond_e1
+
+    goto :goto_ea
+
+    .line 98
+    :cond_e1
+    add-int/lit8 v7, v4, 0x1
+
+    aget-wide v14, v8, v4
+
+    aput-wide v14, v8, v7
+
+    .line 99
+    add-int/lit8 v4, v4, -0x1
+
+    goto :goto_d8
+
+    .line 101
+    :cond_ea
+    :goto_ea
+    add-int/lit8 v4, v4, 0x1
+
+    aput-wide v12, v8, v4
+    :try_end_ee
+    .catchall {:try_start_ca .. :try_end_ee} :catchall_f4
+
+    .line 94
+    add-int/lit8 v0, v0, 0x1
+
+    goto :goto_97
+
+    .line 68
+    :catchall_f1
     move-exception v0
 
-    :try_start_e0
+    .line 69
     monitor-exit v1
-    :try_end_e1
-    .catchall {:try_start_e0 .. :try_end_e1} :catchall_df
+
+    return-void
+
+    .line 50
+    :catchall_f4
+    move-exception v0
+
+    :try_start_f5
+    monitor-exit v1
+    :try_end_f6
+    .catchall {:try_start_f5 .. :try_end_f6} :catchall_f4
 
     throw v0
 .end method
@@ -468,7 +779,7 @@
 .method public static keepAudio(Landroid/media/MediaCodec$BufferInfo;)Z
     .registers 1
 
-    .line 150
+    .line 251
     invoke-static {p0}, Lwq/facemask/SwitchTrim;->keepSample(Landroid/media/MediaCodec$BufferInfo;)Z
 
     move-result p0
@@ -479,7 +790,7 @@
 .method private static keepSample(Landroid/media/MediaCodec$BufferInfo;)Z
     .registers 15
 
-    .line 155
+    .line 256
     const/4 v0, 0x1
 
     if-eqz p0, :cond_36
@@ -491,14 +802,14 @@
 
     goto :goto_36
 
-    .line 158
+    .line 259
     :cond_8
     iget-wide v1, p0, Landroid/media/MediaCodec$BufferInfo;->presentationTimeUs:J
 
-    .line 159
+    .line 260
     nop
 
-    .line 160
+    .line 261
     const/4 v3, 0x0
 
     const-wide/16 v4, 0x0
@@ -514,36 +825,36 @@
 
     goto :goto_1e
 
-    .line 161
+    .line 262
     :cond_15
     sget-object v9, Lwq/facemask/SwitchTrim;->cutStarts:[J
 
     aget-wide v10, v9, v6
 
-    .line 162
+    .line 263
     cmp-long v9, v1, v10
 
     if-gez v9, :cond_26
 
-    .line 163
+    .line 264
     nop
 
-    .line 171
+    .line 272
     :goto_1e
     cmp-long v3, v7, v4
 
     if-lez v3, :cond_25
 
-    .line 172
+    .line 273
     sub-long/2addr v1, v7
 
     iput-wide v1, p0, Landroid/media/MediaCodec$BufferInfo;->presentationTimeUs:J
 
-    .line 174
+    .line 275
     :cond_25
     return v0
 
-    .line 165
+    .line 266
     :cond_26
     sget-object v9, Lwq/facemask/SwitchTrim;->cutEnds:[J
 
@@ -551,33 +862,33 @@
     :try_end_2a
     .catchall {:try_start_3 .. :try_end_2a} :catchall_34
 
-    .line 166
+    .line 267
     cmp-long v9, v1, v12
 
     if-gez v9, :cond_2f
 
-    .line 167
+    .line 268
     return v3
 
-    .line 169
+    .line 270
     :cond_2f
     sub-long/2addr v12, v10
 
     add-long/2addr v7, v12
 
-    .line 160
+    .line 261
     add-int/lit8 v6, v6, 0x1
 
     goto :goto_10
 
-    .line 175
+    .line 276
     :catchall_34
     move-exception p0
 
-    .line 176
+    .line 277
     return v0
 
-    .line 156
+    .line 257
     :cond_36
     :goto_36
     return v0
@@ -586,7 +897,7 @@
 .method public static keepVideo(Landroid/media/MediaCodec$BufferInfo;)Z
     .registers 1
 
-    .line 145
+    .line 246
     invoke-static {p0}, Lwq/facemask/SwitchTrim;->keepSample(Landroid/media/MediaCodec$BufferInfo;)Z
 
     move-result p0
@@ -595,121 +906,238 @@
 .end method
 
 .method public static observe(Landroid/media/MediaCodec$BufferInfo;Landroid/media/MediaCodec;)V
-    .registers 6
+    .registers 12
 
-    .line 116
-    if-eqz p0, :cond_2d
+    .line 193
+    :try_start_0
+    sget-boolean v0, Lwq/facemask/SwitchTrim;->enabled:Z
 
-    :try_start_2
-    sget v0, Lwq/facemask/SwitchTrim;->cutCount:I
+    if-eqz v0, :cond_7f
 
-    if-nez v0, :cond_7
+    if-nez p0, :cond_8
 
-    goto :goto_2d
+    goto/16 :goto_7f
 
-    .line 119
-    :cond_7
+    .line 196
+    :cond_8
     iget-wide v0, p0, Landroid/media/MediaCodec$BufferInfo;->presentationTimeUs:J
 
-    .line 120
+    .line 197
     const-wide/16 v2, 0x0
 
     cmp-long p0, v0, v2
 
-    if-gez p0, :cond_10
+    if-gez p0, :cond_11
 
-    .line 121
+    .line 198
     return-void
 
-    .line 123
-    :cond_10
-    :goto_10
-    sget p0, Lwq/facemask/SwitchTrim;->syncNext:I
+    .line 200
+    :cond_11
+    sget-wide v4, Lwq/facemask/SwitchTrim;->lastPtsUs:J
 
-    sget v2, Lwq/facemask/SwitchTrim;->cutCount:I
+    .line 201
+    cmp-long p0, v4, v2
 
-    if-ge p0, v2, :cond_2c
+    if-ltz p0, :cond_50
 
-    sget-object p0, Lwq/facemask/SwitchTrim;->cutEnds:[J
+    cmp-long p0, v0, v4
 
-    sget v2, Lwq/facemask/SwitchTrim;->syncNext:I
+    if-lez p0, :cond_50
 
-    aget-wide v2, p0, v2
+    .line 202
+    sub-long v2, v0, v4
+
+    .line 203
+    const-wide/32 v6, 0x1d4c0
+
+    cmp-long p0, v2, v6
+
+    if-lez p0, :cond_3f
+
+    .line 204
+    sget-wide v2, Lwq/facemask/SwitchTrim;->nominalFrameUs:J
+
+    add-long/2addr v2, v4
+
+    .line 205
+    nop
+
+    .line 206
+    sub-long v6, v0, v2
+
+    const-wide/32 v8, 0x9c40
+
+    cmp-long p0, v6, v8
+
+    if-ltz p0, :cond_50
+
+    .line 207
+    const-wide/32 v8, 0x989680
+
+    cmp-long p0, v6, v8
+
+    if-lez p0, :cond_3a
+
+    .line 208
+    add-long/2addr v8, v2
+
+    goto :goto_3b
+
+    .line 207
+    :cond_3a
+    move-wide v8, v0
+
+    .line 210
+    :goto_3b
+    invoke-static {v2, v3, v8, v9}, Lwq/facemask/SwitchTrim;->addCut(JJ)V
+
+    goto :goto_4f
+
+    .line 212
+    :cond_3f
+    const-wide/16 v6, 0x1388
+
+    cmp-long p0, v2, v6
+
+    if-ltz p0, :cond_4f
+
+    .line 213
+    const-wide/32 v6, 0x186a0
+
+    invoke-static {v6, v7, v2, v3}, Ljava/lang/Math;->min(JJ)J
+
+    move-result-wide v2
+
+    sput-wide v2, Lwq/facemask/SwitchTrim;->nominalFrameUs:J
+
+    goto :goto_50
+
+    .line 212
+    :cond_4f
+    :goto_4f
+    nop
+
+    .line 216
+    :cond_50
+    :goto_50
+    sget-wide v2, Lwq/facemask/SwitchTrim;->lastPtsUs:J
 
     cmp-long p0, v0, v2
 
-    if-gez p0, :cond_21
+    if-lez p0, :cond_58
 
-    .line 127
-    goto :goto_2c
+    .line 217
+    sput-wide v0, Lwq/facemask/SwitchTrim;->lastPtsUs:J
 
-    .line 124
-    :cond_21
+    .line 219
+    :cond_58
+    if-eqz p1, :cond_81
+
+    cmp-long p0, v0, v4
+
+    if-lez p0, :cond_81
+
+    .line 220
+    const/4 p0, 0x0
+
+    :goto_5f
+    sget v2, Lwq/facemask/SwitchTrim;->cutCount:I
+
+    if-lt p0, v2, :cond_64
+
+    .line 228
+    goto :goto_81
+
+    .line 221
+    :cond_64
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutEnds:[J
+
+    aget-wide v6, v2, p0
+
+    .line 222
+    cmp-long v2, v6, v4
+
+    if-lez v2, :cond_7c
+
+    cmp-long v2, v6, v0
+
+    if-gtz v2, :cond_7c
+
+    sget-object v2, Lwq/facemask/SwitchTrim;->cutStarts:[J
+
+    aget-wide v6, v2, p0
+
+    cmp-long v2, v6, v0
+
+    if-gez v2, :cond_7c
+
+    .line 223
     invoke-static {p1}, Lwq/facemask/SwitchTrim;->requestSync(Landroid/media/MediaCodec;)V
+    :try_end_7b
+    .catchall {:try_start_0 .. :try_end_7b} :catchall_80
 
-    .line 125
-    sget p0, Lwq/facemask/SwitchTrim;->syncNext:I
+    .line 224
+    goto :goto_81
 
+    .line 220
+    :cond_7c
     add-int/lit8 p0, p0, 0x1
 
-    sput p0, Lwq/facemask/SwitchTrim;->syncNext:I
-    :try_end_2a
-    .catchall {:try_start_2 .. :try_end_2a} :catchall_2b
+    goto :goto_5f
 
-    goto :goto_10
-
-    .line 127
-    :catchall_2b
-    move-exception p0
-
-    .line 129
-    :cond_2c
-    :goto_2c
+    .line 194
+    :cond_7f
+    :goto_7f
     return-void
 
-    .line 117
-    :cond_2d
-    :goto_2d
+    .line 228
+    :catchall_80
+    move-exception p0
+
+    .line 230
+    :cond_81
+    :goto_81
     return-void
 .end method
 
 .method private static requestSync(Landroid/media/MediaCodec;)V
     .registers 4
 
-    .line 132
+    .line 233
     if-nez p0, :cond_3
 
-    .line 133
+    .line 234
     return-void
 
-    .line 136
+    .line 237
     :cond_3
     :try_start_3
     new-instance v0, Landroid/os/Bundle;
 
     invoke-direct {v0}, Landroid/os/Bundle;-><init>()V
 
-    .line 137
+    .line 238
     const-string v1, "request-sync"
 
     const/4 v2, 0x0
 
     invoke-virtual {v0, v1, v2}, Landroid/os/Bundle;->putInt(Ljava/lang/String;I)V
 
-    .line 138
+    .line 239
     invoke-virtual {p0, v0}, Landroid/media/MediaCodec;->setParameters(Landroid/os/Bundle;)V
     :try_end_11
     .catchall {:try_start_3 .. :try_end_11} :catchall_12
 
     goto :goto_13
 
-    .line 139
+    .line 240
     :catchall_12
     move-exception p0
 
     :goto_13
     nop
 
-    .line 141
+    .line 242
     return-void
 .end method

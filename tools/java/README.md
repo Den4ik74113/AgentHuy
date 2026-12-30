@@ -22,10 +22,12 @@ sampling playback frames and clear the stale pose on resume; the worker and
 Camera2 session stay alive because `RoundVideoSession.resumeRecording()` does
 not call `showCamera()`.
 
-`SwitchTrim` cuts the configured interval after each recorded camera switch:
-`VideoPipeline` calls `observe` with the frame timing so a sync frame is
-requested at the first kept frame, while `keepVideo` and `keepAudio` drop the
-cut interval and shift the kept timestamps.
+`SwitchTrim` cuts the configured fixed interval after each recorded camera
+switch and also removes the actual PTS gap of a slow reopen (merged with the
+fixed interval, up to 10 s). `VideoPipeline` calls `observe` with the decoded
+frame timing: it detects missing-frame gaps and requests a sync frame at the
+first kept frame after any cut, while `keepVideo` and `keepAudio` drop the cut
+intervals and shift the kept timestamps by the same amount.
 
 `EncoderMaskOverlay` is not attached to the encoder: the mask is drawn only by
 the live preview, so the recorded file stays clean and the mask is rendered

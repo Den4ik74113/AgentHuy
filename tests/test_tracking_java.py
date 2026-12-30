@@ -411,12 +411,17 @@ def test_switch_trim_java_helper_and_pipeline_are_wired():
     src = _read(JAVA / "SwitchTrim.java")
     for name in ("public static synchronized void configure(String spec)",
                  "public static void observe(MediaCodec.BufferInfo info, MediaCodec encoder)",
+                 "private static void addCut(long start, long end)",
+                 "private static void requestSync(MediaCodec encoder)",
                  "public static boolean keepVideo(MediaCodec.BufferInfo info)",
                  "public static boolean keepAudio(MediaCodec.BufferInfo info)",
+                 "GAP_MIN_US", "MAX_GAP_TRIM_US",
                  "PARAMETER_KEY_REQUEST_SYNC_FRAME"):
         assert name in src
     smali = _read(DEX_EXTRA / "SwitchTrim.smali")
     assert ".method public static observe(Landroid/media/MediaCodec$BufferInfo;Landroid/media/MediaCodec;)V" in smali
+    assert ".method private static addCut(JJ)V" in smali
+    assert ".method private static requestSync(Landroid/media/MediaCodec;)V" in smali
     assert ".method public static keepVideo(Landroid/media/MediaCodec$BufferInfo;)Z" in smali
     assert ".method public static keepAudio(Landroid/media/MediaCodec$BufferInfo;)Z" in smali
     assert ".method public static declared-synchronized configure(Ljava/lang/String;)V" in smali

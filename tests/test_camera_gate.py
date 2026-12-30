@@ -2424,7 +2424,7 @@ def test_camera_switch_away_keeps_mask_mode_but_drops_force_override(
     assert plugin._mask_force_cam is None
 
 
-def test_camera_switch_records_trim_timeline_during_recording(plugin, monkeypatch):
+def test_camera_switch_hook_records_trim_time_before_host_flip(plugin, monkeypatch):
     plugin._mask_mode = True
     plugin._recording = True
     plugin._recording_t0 = 100.0
@@ -2432,23 +2432,45 @@ def test_camera_switch_records_trim_timeline_during_recording(plugin, monkeypatc
     plugin._recording_paused_total = 0.0
     plugin._camera_switches = []
     plugin._front = True
+    plugin._preview_active = False
     plugin._preview_view = None
     plugin.set_setting("use_front", True)
     plugin.set_setting("use_back", True)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
     monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
     monkeypatch.setattr(plugin, "_mark_recording_camera", lambda allowed: None)
-    monkeypatch.setattr(plugin, "_recording_elapsed", lambda: 2.25)
+    elapsed = [2.25]
+    monkeypatch.setattr(plugin, "_recording_elapsed", lambda: elapsed[0])
 
-    plugin._on_camera_switch(object(), front=False)
+    class _Method:
+        def getName(self):
+            return "switchCamera"
+
+    class _Param:
+        method = _Method()
+        thisObject = object()
+
+    hook = fm._CamSwitchHook(plugin)
+    hook.before_hooked_method(_Param())
     assert plugin._camera_switches == [2.25]
-    # A duplicate hook at the same instant must not add a second cut.
-    plugin._on_camera_switch(object(), front=True)
+
+    # A nested/duplicate before hook at the same instant is ignored.
+    fm._CamSwitchHook(plugin).before_hooked_method(_Param())
     assert plugin._camera_switches == [2.25]
+
+    # The host method may return after a long reopen; after_hooked_method must
+    # not add a delayed second cut.
+    elapsed[0] = 4.5
+    hook.after_hooked_method(_Param())
+    assert plugin._camera_switches == [2.25]
+
+    # A later real switch still records its own time.
+    fm._CamSwitchHook(plugin).before_hooked_method(_Param())
+    assert plugin._camera_switches == [2.25, 4.5]
 
     plugin._recording = False
-    plugin._on_camera_switch(object(), front=False)
-    assert plugin._camera_switches == [2.25]
+    plugin._remember_camera_switch()
+    assert plugin._camera_switches == [2.25, 4.5]
 
 
 def test_switch_trim_spec_scales_and_slices_parts(plugin):

@@ -38,12 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.11 / dex 2.29: trim the frozen picture after recorded camera switches
-# and shift video/audio timestamps by the same removed intervals.
-OLD_VERSION = "1.14.10"
-NEW_VERSION = "1.14.11"
-OLD_DEX_VERSION = "2.28"
-NEW_DEX_VERSION = "2.29"
+# 1.14.12 / dex 2.30: trim the actual recorded camera-switch PTS gap (plus
+# the configured fixed interval) and shift video/audio timestamps accordingly.
+OLD_VERSION = "1.14.11"
+NEW_VERSION = "1.14.12"
+OLD_DEX_VERSION = "2.29"
+NEW_DEX_VERSION = "2.30"
 
 
 def fail(msg):
@@ -569,8 +569,9 @@ def patch_video_pipeline(path):
         text = replace_once(text, old, new, "VideoPipeline fruit ninja overlay")
 
     # A camera switch can leave a frozen picture in the recorded file.
-    # SwitchTrim cuts a fixed interval after each switch, requests a sync
-    # frame at the first kept frame and shifts the remaining timestamps.
+    # SwitchTrim cuts a fixed interval after each switch plus the actual PTS
+    # gap of a slow reopen, requests a sync frame at the first kept frame and
+    # shifts the remaining timestamps.
     observe_legacy = (
         "    invoke-static {v8, v0}, Lwq/facemask/SwitchTrim;->observe"
         "(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;)V\n"
