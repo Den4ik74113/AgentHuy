@@ -148,6 +148,7 @@ def test_fruit_ninja_timeline_start_pause_and_idempotent_finish(plugin,
 
 def test_legacy_resume_clears_fruit_ninja_pause(plugin, monkeypatch):
     calls = []
+    plugin._mask_mode = True
 
     def fake_ninja(name, *args):
         calls.append((name, args[0].value if args else None))
@@ -190,6 +191,7 @@ def test_finish_hooks_capture_fruit_ninja_and_clear_scenario_game(
                         lambda wait=False: None)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
 
+    plugin._mask_mode = True
     plugin._scenario_game_on = True
     plugin._recording = True
     fm._SessionLifecycleHook(plugin).after_hooked_method(
@@ -213,6 +215,8 @@ def test_prepare_video_applies_the_recorded_mask_timeline(plugin, tmp_path,
     path.write_bytes(b"0" * 2000)
     param = _Param([_Info(), str(path)])
     plugin._remember_own_path(str(path))
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
 
     plugin._busy = False
     plugin._passthrough = False
@@ -252,6 +256,7 @@ def test_prepare_video_applies_the_recorded_mask_timeline(plugin, tmp_path,
 
 def test_switch_restarts_dead_preview_on_the_same_view(plugin, monkeypatch):
     view = object()
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._front = True
     plugin._recording_t0 = 10.0
@@ -274,6 +279,7 @@ def test_switch_restarts_dead_preview_on_the_same_view(plugin, monkeypatch):
 
 def test_switch_does_not_restart_live_preview(plugin, monkeypatch):
     view = object()
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._front = True
     plugin._recording_t0 = 10.0
@@ -331,6 +337,8 @@ def test_prepare_video_passes_camera_windows_to_postprocessing(plugin, tmp_path,
     path.write_bytes(b"0" * 2000)
     param = _Param([_Info(), str(path)])
     plugin._remember_own_path(str(path))
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
 
     plugin._busy = False
     plugin._passthrough = False
@@ -384,6 +392,7 @@ class _HookParam:
 
 def test_video_player_hook_stops_live_preview(plugin, monkeypatch):
     calls = []
+    plugin._mask_mode = True
     monkeypatch.setattr(plugin, "_stop_live_preview", lambda: calls.append(True))
     hook = fm._VideoPlayerHook(plugin)
     hook.before_hooked_method(object())
@@ -392,6 +401,7 @@ def test_video_player_hook_stops_live_preview(plugin, monkeypatch):
 
 def test_legacy_toggle_pause_stops_live_preview(plugin, monkeypatch):
     calls = []
+    plugin._mask_mode = True
     monkeypatch.setattr(plugin, "_stop_live_preview", lambda: calls.append(True))
     monkeypatch.setattr(plugin, "_log", lambda msg: None)
     fm._LegacyToggleHook(plugin).before_hooked_method(object())
@@ -399,6 +409,7 @@ def test_legacy_toggle_pause_stops_live_preview(plugin, monkeypatch):
 
 
 def test_legacy_pause_and_resume_keep_recording_timeline(plugin, monkeypatch):
+    plugin._mask_mode = True
     preview_stops = []
     probe_stops = []
     ninja = []
@@ -465,6 +476,7 @@ def test_legacy_pause_and_resume_keep_recording_timeline(plugin, monkeypatch):
 
 def test_legacy_show_camera_keeps_recording_timeline(plugin, monkeypatch):
     calls = []
+    plugin._mask_mode = True
 
     def fake_ninja(name, *args):
         calls.append((name, args[0].value if args else None))
@@ -501,6 +513,7 @@ def test_legacy_show_camera_keeps_recording_timeline(plugin, monkeypatch):
 
 
 def test_camera_show_after_clears_legacy_resuming(plugin, monkeypatch):
+    plugin._mask_mode = True
     started = []
     stopped = []
     monkeypatch.setattr(plugin, "_stop_pause_probe",
@@ -517,6 +530,7 @@ def test_camera_show_after_clears_legacy_resuming(plugin, monkeypatch):
 
 def test_real_destroy_finishes_timelines_and_lifecycle_stops_probe(
         plugin, monkeypatch):
+    plugin._mask_mode = True
     finished = []
     stopped = []
     monkeypatch.setattr(plugin, "_finish_mask_timeline",
@@ -564,6 +578,7 @@ def test_real_destroy_finishes_timelines_and_lifecycle_stops_probe(
 
 def test_camera2_session_pause_suspends_and_resume_restores_preview(
         plugin, monkeypatch):
+    plugin._mask_mode = True
     calls = []
     probes = []
     restarted = []
@@ -631,6 +646,7 @@ def test_camera2_session_pause_suspends_and_resume_restores_preview(
 def test_camera2_first_start_initializes_recording_and_nested_pause(
         plugin, monkeypatch):
     session = object()
+    plugin._mask_mode = True
     monkeypatch.setattr(plugin, "_start_tracking_poller", lambda: None)
     monkeypatch.setattr(plugin, "_effective_front", lambda: True)
     monkeypatch.setattr(plugin, "_camera_allowed", lambda front: True)
@@ -719,6 +735,7 @@ def test_camera2_full_preview_is_not_resumable(plugin, monkeypatch):
     monkeypatch.setattr(plugin, "_start_pause_probe",
                         lambda: probes.append("start"))
     monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._rec_paused = False
     plugin._cam_view = gone
@@ -733,6 +750,7 @@ def test_camera2_full_preview_is_not_resumable(plugin, monkeypatch):
 
 def test_camera2_lifecycle_finishes_timeline(plugin, monkeypatch):
     finished = []
+    plugin._mask_mode = True
     monkeypatch.setattr(plugin, "_finish_mask_timeline",
                         lambda: finished.append(True))
     plugin._recording = True
@@ -776,6 +794,7 @@ def test_camera2_stale_recording_started_is_ignored(plugin):
     class _Session:
         pass
 
+    plugin._mask_mode = True
     plugin._recording = False
     plugin._rec_paused = False
     plugin._c2_new_start = True
@@ -790,6 +809,7 @@ def test_camera2_stale_recording_started_is_ignored(plugin):
 
 
 def test_camera_destroy_releases_the_pause_probe(plugin, monkeypatch):
+    plugin._mask_mode = True
     stopped = []
     monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
     monkeypatch.setattr(plugin, "_configure_tracking", lambda **kw: None)
@@ -804,6 +824,7 @@ def test_camera_destroy_releases_the_pause_probe(plugin, monkeypatch):
 
 
 def test_final_send_releases_the_pause_probe(plugin, monkeypatch):
+    plugin._mask_mode = True
     stopped = []
     monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
     monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
@@ -830,6 +851,7 @@ def test_final_send_releases_the_pause_probe(plugin, monkeypatch):
 
 def test_pause_probe_is_started_on_pause_preview_and_legacy_pause(
         plugin, monkeypatch):
+    plugin._mask_mode = True
     started = []
     stopped = []
     suspended = []
@@ -882,6 +904,7 @@ def test_pause_probe_is_started_on_pause_preview_and_legacy_pause(
 
 def test_send_pause_keeps_preview_alive_for_camera2_resume(
         plugin, monkeypatch):
+    plugin._mask_mode = True
     stopped = []
     remembered = []
     monkeypatch.setattr(plugin, "_stop_live_preview",
@@ -965,6 +988,7 @@ def test_camera_hooks_include_video_playback(plugin):
 
 
 def test_background_preview_tracks_with_hidden_mask(plugin, monkeypatch):
+    plugin._mask_mode = True
     plugin.set_setting("live_preview", False)
     plugin.set_setting("track_gestures", True)
     plugin._entry = object()
@@ -1296,6 +1320,7 @@ def test_camera_selection_popup_falls_back_to_root_then_stock(
 def test_mask_force_cam_allows_only_the_chosen_camera(plugin, monkeypatch):
     plugin.set_setting("use_front", False)
     plugin.set_setting("use_back", False)
+    plugin._mask_mode = True
     plugin._mask_force_cam = True
     assert plugin._camera_allowed(True) is True
     assert plugin._camera_allowed(False) is False
@@ -1331,6 +1356,7 @@ def test_mask_force_cam_clears_when_recording_ends(plugin, monkeypatch):
     monkeypatch.setattr(plugin, "_finish_mask_timeline", lambda: None)
     monkeypatch.setattr(plugin, "_drain_diag", lambda: None)
 
+    plugin._mask_mode = True
     plugin._mask_force_cam = True
     fm._CamStopHook(plugin).before_hooked_method(object())
     assert plugin._mask_force_cam is None
@@ -1502,6 +1528,7 @@ def test_mask_only_scenario_actions_skip_the_ui_thread(plugin, monkeypatch):
                         lambda fn: ui_calls.append(fn))
 
     plugin._entry = object()
+    plugin._mask_mode = True
     plugin._track_test = False
     plugin._recording = True
     plugin._rec_paused = False
@@ -1546,6 +1573,8 @@ def test_prepare_video_skips_circle_recorded_only_on_forbidden_cameras(plugin,
     path.write_bytes(b"0" * 2000)
     param = _Param([_Info(), str(path)])
     plugin._remember_own_path(str(path))
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
 
     plugin._busy = False
     plugin._passthrough = False
@@ -1575,6 +1604,8 @@ def test_prepare_video_queues_split_parts_and_slices_them(plugin, tmp_path,
     p2.write_bytes(b"0" * 2000)
     durs = {p1.name: 10.0, p2.name: 5.0}
 
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
     plugin._allowed_recorded = True
     plugin._camera_blocked = True
     plugin._camera_windows = [(4.0, 6.0), (11.0, 12.0)]
@@ -1651,6 +1682,8 @@ def test_prepare_video_skips_foreign_and_cached_round_videos(plugin, tmp_path,
     param = _Param([info, str(path)])
     finished = []
     processed = []
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
     plugin._busy = False
     plugin._passthrough = False
     plugin._recording = False
@@ -1681,6 +1714,8 @@ def test_prepare_video_processes_own_path_once(plugin, tmp_path, monkeypatch):
     tmp = str(path)[:-4] + ".facemask.mp4"
     plugin._remember_own_path(str(path))
     assert plugin._is_own_round_path(str(path)) is True
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
     processed = []
     resent = []
     plugin._busy = False
@@ -1733,6 +1768,8 @@ def test_prepare_video_failure_sends_original_without_not_ready(
     path = tmp_path / "round.mp4"
     path.write_bytes(b"0" * 2000)
     plugin._remember_own_path(str(path))
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
     info = _Info()
     param = _Param([info, str(path)])
     plugin._busy = False
@@ -1779,6 +1816,7 @@ def test_prepare_video_failure_sends_original_without_not_ready(
 
 def test_camera_round_files_are_registered_for_ownership(plugin, tmp_path,
                                                          monkeypatch):
+    plugin._mask_mode = True
     path = tmp_path / "round.mp4"
     path.write_bytes(b"0" * 2000)
 
@@ -1820,6 +1858,7 @@ def test_ownership_registry_is_reset_for_a_new_recording(plugin, tmp_path,
     assert plugin._is_own_round_path(str(old)) is False
 
     plugin._remember_own_path(str(old))
+    plugin._mask_mode = True
     plugin._own_view = object()
     plugin._recording = False
     monkeypatch.setattr(plugin, "_start_tracking_poller", lambda: None)
@@ -1896,3 +1935,232 @@ def test_resend_passthrough_is_bound_to_its_thread(plugin, monkeypatch):
     plugin._passthrough_tid = -1
     assert plugin._is_own_resend() is False
     plugin._passthrough = False
+
+
+def test_ordinary_menu_entry_resets_mask_state_and_starts_no_preview(
+        plugin, monkeypatch):
+    started = []
+    stopped = []
+
+    def fake_open(view, front):
+        # openCamera() synchronously calls InstantCameraView.showCamera().
+        fm._CamShowHook(plugin).before_hooked_method(
+            _HookParam(args=[False], this=view))
+        return True
+
+    monkeypatch.setattr(plugin, "_invoke_open_camera", fake_open)
+    monkeypatch.setattr(plugin, "_stop_live_preview",
+                        lambda: stopped.append(True))
+    monkeypatch.setattr(plugin, "_start_live_preview", started.append)
+
+    # A stale mask state from the previous circle must not leak into the
+    # ordinary entry.
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
+    plugin._mask_force_cam = True
+    assert plugin._open_camera_from_menu("view", False, False) is True
+    assert plugin._mask_pending is None
+    assert plugin._mask_force_cam is None
+    assert plugin._mask_mode is False
+    assert plugin._recording_mask_mode is False
+
+    fm._CamShowHook(plugin).after_hooked_method(_HookParam(this="view"))
+    assert started == []
+    assert stopped == [True]
+
+
+def test_ordinary_menu_entry_drops_unconsumed_pending_choice(plugin,
+                                                              monkeypatch):
+    monkeypatch.setattr(plugin, "_invoke_open_camera",
+                        lambda view, front: True)
+    plugin._mask_mode = True
+    assert plugin._open_camera_from_menu("view", False, False) is True
+    assert plugin._mask_pending is None
+    assert plugin._mask_force_cam is None
+    fm._SessionStartHook(plugin).before_hooked_method(_HookParam())
+    assert plugin._mask_mode is False
+
+
+def test_mask_menu_entry_keeps_mask_mode_through_show_and_session_start(
+        plugin, monkeypatch):
+    started = []
+    monkeypatch.setattr(plugin, "_start_live_preview", started.append)
+    monkeypatch.setattr(plugin, "_stop_pause_probe", lambda wait=False: None)
+    monkeypatch.setattr(plugin, "_stop_live_preview", lambda: None)
+
+    plugin._mask_pending = True
+    plugin._mask_force_cam = True
+    view = object()
+    fm._CamShowHook(plugin).before_hooked_method(
+        _HookParam(args=[False], this=view))
+    assert plugin._mask_mode is True
+    assert plugin._recording_mask_mode is True
+    assert plugin._mask_force_cam is True
+    # Camera2 showCamera() calls session.start() right after our before hook;
+    # that start must keep the choice already resolved by showCamera.
+    fm._SessionStartHook(plugin).before_hooked_method(_HookParam())
+    assert plugin._mask_mode is True
+    assert plugin._recording_mask_mode is True
+    assert plugin._mask_force_cam is True
+    assert plugin._mask_open_resolved is False
+    fm._CamShowHook(plugin).after_hooked_method(_HookParam(this=view))
+    assert started == [view]
+
+
+def test_direct_session_start_without_menu_is_ordinary_even_after_mask(
+        plugin):
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
+    plugin._mask_force_cam = True
+    plugin._mask_pending = None
+    fm._SessionStartHook(plugin).before_hooked_method(_HookParam())
+    assert plugin._mask_mode is False
+    assert plugin._recording_mask_mode is False
+    assert plugin._mask_force_cam is None
+    fm._SessionStartHook(plugin).after_hooked_method(
+        _HookParam(result=True, this=object()))
+    assert getattr(plugin, "_c2_new_start", False) is False
+
+
+def test_ordinary_mode_hooks_and_timelines_do_nothing(plugin, monkeypatch):
+    def fail(label):
+        def _fn(*args, **kwargs):
+            raise AssertionError(label)
+        return _fn
+
+    plugin._mask_mode = False
+    plugin._recording_mask_mode = False
+    plugin._track_test = False
+    for name in ("_remember_mask_timeline", "_start_fruit_ninja_timeline",
+                 "_configure_tracking", "_start_tracking_poller",
+                 "_start_fruit_ninja_timeline", "_finish_mask_timeline",
+                 "_finish_fruit_ninja_timeline", "_fix_snapshot",
+                 "_on_video_player", "_set_preview_camera",
+                 "_mark_recording_pause", "_begin_camera2_recording"):
+        monkeypatch.setattr(plugin, name, fail(name))
+
+    class _Param:
+        args = (720, 720)
+
+    plugin._on_encoder_surface(_Param())
+    assert plugin._recording is False
+    assert plugin._recording_mask_mode is False
+    plugin._on_encoder_destroy()
+    fm._VideoPlayerHook(plugin).before_hooked_method(object())
+    fm._LegacyToggleHook(plugin).before_hooked_method(object())
+    assert plugin._rec_paused is False
+    assert getattr(plugin, "_legacy_resuming", False) is False
+    fm._CamHook(plugin).before_hooked_method(
+        _HookParam(args=[4], this=object()))
+    fm._CamHook(plugin).before_hooked_method(
+        _HookParam(args=[3], this=object()))
+    fm._CamStopHook(plugin).before_hooked_method(object())
+    fm._SessionPauseHook(plugin, False).after_hooked_method(
+        _HookParam(result=True))
+    fm._SessionPauseHook(plugin, True).before_hooked_method(_HookParam())
+    fm._SessionPauseHook(plugin, True).after_hooked_method(_HookParam())
+    fm._SessionRecordingStartedHook(plugin).after_hooked_method(
+        _HookParam(this=object()))
+    fm._SessionLifecycleHook(plugin).after_hooked_method(
+        _HookParam(result=True))
+    plugin._start_live_preview(object())
+    plugin._start_pause_probe()
+    assert plugin._recording is False
+
+
+def test_ordinary_mode_does_not_register_or_process_round_files(
+        plugin, tmp_path, monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+    part = tmp_path / "ur_1_part_001.mp4"
+    part.write_bytes(b"0" * 2000)
+    plugin._mask_mode = False
+    plugin._recording_mask_mode = False
+
+    class _File:
+        def getAbsolutePath(self):
+            return str(path)
+
+    monkeypatch.setattr(plugin, "_get_field_value", lambda obj, name: _File())
+    fm._OwnPathHook(plugin, "output").before_hooked_method(
+        _HookParam(args=[1, _File()]))
+    assert plugin._is_own_round_path(str(path)) is False
+
+    processed = []
+    resent = []
+    plugin._busy = False
+    plugin._passthrough = False
+
+    def fail_find_args(args):
+        raise AssertionError("ordinary mode must not inspect send args")
+
+    monkeypatch.setattr(plugin, "_find_args", fail_find_args)
+    monkeypatch.setattr(plugin, "_process_video",
+                        lambda *a, **kw: processed.append(True))
+    monkeypatch.setattr(plugin, "_resend",
+                        lambda method, saved: resent.append(saved))
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+
+    # Even a path remembered by hand and a split-part filename are skipped:
+    # ordinary recording snapshot disables post-processing entirely.
+    plugin._remember_own_path(str(path))
+    info = _Info()
+    param = _Param([info, str(path)])
+    plugin._on_prepare_video(param)
+    assert param.result == "not-called"
+    assert processed == [] and resent == []
+    assert info.notReadyYet is True
+    assert path.read_bytes() == b"0" * 2000
+
+    part_info = _Info()
+    part_param = _Param([part_info, str(part)])
+    plugin._on_prepare_video(part_param)
+    assert part_param.result == "not-called"
+    assert processed == [] and resent == []
+
+
+def test_track_poller_skips_ordinary_mode(plugin, monkeypatch):
+    class _Stop:
+        def __init__(self):
+            self.waited = False
+
+        def is_set(self):
+            return self.waited
+
+        def wait(self, timeout):
+            self.waited = True
+            return True
+
+    def fail(label):
+        def _fn(*args, **kwargs):
+            raise AssertionError(label)
+        return _fn
+
+    plugin._entry = object()
+    plugin._mask_mode = False
+    plugin._recording_mask_mode = False
+    plugin._track_test = False
+    plugin._recording = True
+    plugin._rec_paused = False
+    plugin._track_poll_stop = _Stop()
+    monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
+    monkeypatch.setattr(plugin, "_track_call", fail("track_call"))
+    monkeypatch.setattr(plugin, "_update_track_hud", fail("hud"))
+    monkeypatch.setattr(plugin, "_scenario_engine", fail("engine"))
+
+    plugin._track_poll_loop()
+    assert plugin._track_poll_stop.waited is True
+
+
+def test_camera_switch_away_keeps_mask_mode_but_drops_force_override(
+        plugin, monkeypatch):
+    plugin._mask_mode = True
+    plugin._mask_force_cam = True
+    plugin._recording = True
+    plugin._front = True
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: False)
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_mark_recording_camera", lambda allowed: None)
+    plugin._on_camera_switch(object(), front=False)
+    assert plugin._mask_mode is True
+    assert plugin._mask_force_cam is None

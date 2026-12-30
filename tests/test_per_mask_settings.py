@@ -195,6 +195,7 @@ def test_encoder_surface_only_marks_a_new_recording(plugin):
     class _Param:
         args = (720, 720)
 
+    plugin._mask_mode = True
     plugin._preview_active = True
     plugin._preview_cfg = "mask=cat"
     plugin._front = True
@@ -214,6 +215,7 @@ def test_encoder_surface_only_marks_a_new_recording(plugin):
 
 
 def test_live_preview_off_still_resets_the_recording_timeline(plugin):
+    plugin._mask_mode = True
     plugin._busy = False
     plugin._recording = False
     plugin._recording_t0 = 10.0
@@ -333,6 +335,7 @@ def test_camera_allowed_respects_settings(plugin):
 
 def test_camera_switch_gates_overlay_without_killing_worker(plugin, monkeypatch):
     gates = []
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._camera_blocked = False
     plugin._front = True
@@ -358,6 +361,7 @@ def test_camera_switch_gates_overlay_without_killing_worker(plugin, monkeypatch)
 def test_camera_switch_uses_setfrontface_hint(plugin, monkeypatch):
     # Если поля view не удалось прочитать, setFrontface(boolean) — источник истины.
     gates = []
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._camera_blocked = False
     plugin._front = None
@@ -377,6 +381,7 @@ def test_camera_switch_overrides_stale_field_scan(plugin, monkeypatch):
     # Некоторые сборки обновляют isFrontface только в колбэке камеры: после
     # switchCamera() скан ещё видит старую камеру. Инверсия важнее скана.
     gates = []
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._camera_blocked = False
     plugin._front = True
@@ -396,6 +401,7 @@ def test_setfrontface_overrides_stale_field_scan(plugin, monkeypatch):
     # setFrontface(boolean) — прямой аргумент метода: даже если поле ещё
     # старое, оверлей обязан закрыться для отключённой камеры.
     gates = []
+    plugin._mask_mode = True
     plugin._recording = True
     plugin._camera_blocked = False
     plugin._front = True
@@ -418,6 +424,7 @@ def test_encoder_surface_rechecks_camera_gate(plugin, monkeypatch):
     class _Param:
         args = (720, 720)
 
+    plugin._mask_mode = True
     plugin._preview_active = True
     plugin._preview_cfg = "mask=cat"
     plugin._front = False

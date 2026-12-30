@@ -341,6 +341,7 @@ def test_recording_gestures_dispatch_all_actions_without_toggle(
     monkeypatch.setattr(fm, "run_on_ui_thread",
                         lambda fn: (dispatched.append("ui"), fn()))
     plugin._entry = object()
+    plugin._mask_mode = True
     plugin._track_test = False
     plugin.set_setting("track_gestures", False)
 
@@ -435,6 +436,7 @@ def test_active_fruit_ninja_keeps_only_game_actions_during_recording_and_pause(
     monkeypatch.setattr(plugin, "_log", lambda msg: logs.append(str(msg)))
     monkeypatch.setattr(plugin, "_stop_pause_probe", lambda wait=False: None)
     plugin._entry = object()
+    plugin._mask_mode = True
     plugin._track_test = False
     plugin.set_setting("track_gestures", False)
     plugin.set_setting("fruit_ninja", True)
@@ -531,6 +533,7 @@ def test_gesture_rules_enable_probe_and_tracking_without_toggle(
     }]))
     plugin._scenario = None
     plugin._scenario_key = None
+    plugin._mask_mode = True
     plugin._recording = False
     plugin._rec_paused = False
 

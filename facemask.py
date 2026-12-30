@@ -27,7 +27,7 @@ __id__ = "facemask"
 __name__ = "Face Masks"
 __description__ = "3D-маски на лице для кружков. Быстрый импорт (OBJ-prebake, GLB→OBJ), настройки для каждой маски отдельно, прогрев ядра"
 __author__ = "@wqiwss"
-__version__ = "1.14.6"
+__version__ = "1.14.7"
 __min_version__ = "11.9.1"
 
 # dex с ядром (детектор, 3D-рендер, видеоконвейер). Подставляется скриптом pack_plugin.py
@@ -5054,10 +5054,24 @@ class _SessionStartHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
+        p = self.p
         try:
+            if getattr(p, "_mask_open_resolved", False):
+                # showCamera hook already resolved the menu choice for this
+                # open; session.start() runs right after it in the same call.
+                p._mask_open_resolved = False
+            else:
+                # Direct session.start() without showCamera must not inherit
+                # the previous mask recording's mode.
+                pending = getattr(p, "_mask_pending", None)
+                p._mask_mode = bool(pending) if pending is not None else False
+                p._recording_mask_mode = p._mask_mode
+                p._mask_pending = None
+            if not p._mask_mode:
+                p._mask_force_cam = None
             # start() сразу создаёт output generation и async onOutputStarted;
             # старые пути сбрасываем до этого, а не в _on_encoder_surface.
-            self.p._clear_own_paths()
+            p._clear_own_paths()
         except Exception:
             pass
 
@@ -5065,7 +5079,7 @@ class _SessionStartHook(MethodHook):
 
     def after_hooked_method(self, param):
         try:
-            if bool(param.getResult()):
+            if bool(param.getResult()) and getattr(self.p, "_mask_mode", False):
                 self.p._c2_new_start = True
                 self.p._c2_session = param.thisObject
         except Exception:
@@ -5091,6 +5105,8 @@ class _SessionPauseHook(MethodHook):
     def before_hooked_method(self, param):
         if not self.resume:
             return
+        if not getattr(self.p, "_mask_mode", False):
+            return
         try:
             # The probe owns a Camera1 session.  Release it before
             # RoundVideoSession reopens the recording camera; otherwise the
@@ -5107,6 +5123,8 @@ class _SessionPauseHook(MethodHook):
         except Exception:
             ok = True
         if not ok:
+            return
+        if not getattr(self.p, "_mask_mode", False):
             return
         try:
             if self.resume:
@@ -5167,6 +5185,8 @@ class _SessionRecordingStartedHook(MethodHook):
         new_start = bool(getattr(self, "_new_start", False))
         self._new_start = False
         seq = int(getattr(self, "_seq", 0) or 0)
+        if not getattr(p, "_mask_mode", False):
+            return
         state = p._camera2_state(getattr(p, "_cam_view", None), param.thisObject)
         if state and state not in ("RECORDING", "PAUSING"):
             # handleRecordingStarted() returns early unless the session was
@@ -5239,6 +5259,13 @@ class _SessionLifecycleHook(MethodHook):
         if res is not None and not bool(res):
             return
         p = self.p
+        if not getattr(p, "_mask_mode", False):
+            p._recording = False
+            p._rec_paused = False
+            p._mask_force_cam = None
+            p._c2_new_start = False
+            p._c2_session = None
+            return
         try:
             p._finish_mask_timeline()
         except Exception:
@@ -5313,6 +5340,8 @@ class _LegacyToggleHook(MethodHook):
 
     def before_hooked_method(self, param):
         p = self.p
+        if not getattr(p, "_mask_mode", False):
+            return
         view = getattr(param, "thisObject", None)
         try:
             p._remember_view_files(view)
@@ -5379,6 +5408,8 @@ class _VideoPlayerHook(MethodHook):
     def before_hooked_method(self, param):
         try:
             p = self.p
+            if not getattr(p, "_mask_mode", False):
+                return
             if getattr(p, "_recording", False) or getattr(p, "_rec_paused", False):
                 try:
                     p._remember_view_files(getattr(param, "thisObject", None))
@@ -5403,6 +5434,8 @@ class _CamHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
+        if not getattr(self.p, "_mask_mode", False):
+            return
         try:
             state = int(param.args[0])
         except Exception:
@@ -5519,20 +5552,51 @@ class _CamShowHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
-        pass
+        p = self.p
+        try:
+            args = getattr(param, "args", None) or ()
+            from_paused = bool(args[0]) if args else False
+        except Exception:
+            from_paused = False
+        if from_paused or getattr(p, "_recording", False):
+            return
+        # New camera open: consume the menu choice made just before openCamera.
+        # A direct start without the menu has no pending choice and stays
+        # ordinary, never inheriting the previous mask recording's mode.
+        pending = getattr(p, "_mask_pending", None)
+        p._mask_mode = bool(pending) if pending is not None else False
+        p._recording_mask_mode = p._mask_mode
+        p._mask_pending = None
+        p._mask_open_resolved = True
+        if not p._mask_mode:
+            p._mask_force_cam = None
+            p._rec_paused = False
+            p._cam_view = None
+        try:
+            p._clear_own_paths()
+        except Exception:
+            pass
 
     beforeHookedMethod = before_hooked_method
 
     def after_hooked_method(self, param):
+        p = self.p
         try:
+            p._mask_open_resolved = False
+            if not getattr(p, "_mask_mode", False):
+                try:
+                    p._stop_live_preview()
+                except Exception:
+                    pass
+                return
             view = getattr(param, "thisObject", None)
-            self.p._own_view = view
-            self.p._remember_view_files(view)
-            self.p._legacy_resuming = False
-            self.p._stop_pause_probe(wait=True)
-            self.p._start_live_preview(param.thisObject)
+            p._own_view = view
+            p._remember_view_files(view)
+            p._legacy_resuming = False
+            p._stop_pause_probe(wait=True)
+            p._start_live_preview(param.thisObject)
         except Exception:
-            self.p._log("live preview: " + traceback.format_exc()[-500:])
+            p._log("live preview: " + traceback.format_exc()[-500:])
 
     afterHookedMethod = after_hooked_method
 
@@ -5543,6 +5607,13 @@ class _CamStopHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
+        if not getattr(self.p, "_mask_mode", False):
+            self.p._recording = False
+            self.p._rec_paused = False
+            self.p._cam_view = None
+            self.p._mask_force_cam = None
+            self.p._mask_open_resolved = False
+            return
         try:
             self.p._remember_view_files(getattr(param, "thisObject", None))
         except Exception:
@@ -5612,6 +5683,8 @@ class _OwnPathHook(MethodHook):
         self.kind = kind
 
     def before_hooked_method(self, param):
+        if not getattr(self.p, "_mask_mode", False):
+            return
         try:
             args = getattr(param, "args", None) or ()
             if self.kind == "output":
@@ -5643,6 +5716,8 @@ class _SyncSnapshotHook(MethodHook):
         self.p = plugin
 
     def before_hooked_method(self, param):
+        if not getattr(self.p, "_mask_mode", False):
+            return
         try:
             self.p._fix_snapshot(param)
         except Exception:
@@ -5774,6 +5849,13 @@ class FaceMaskPlugin(BasePlugin):
         # Camera chosen from the "with mask" menu entry: the mask stays on for
         # that camera even when its use_front/use_back switch is off.
         self._mask_force_cam = None
+        # Ordinary camera entries (and direct starts without the menu) must do
+        # nothing: only an explicit "with mask" choice enables live masks,
+        # tracking, scenarios and post-processing.
+        self._mask_pending = None
+        self._mask_mode = False
+        self._recording_mask_mode = False
+        self._mask_open_resolved = False
         # Mask changes made while a circle is being recorded.  Post-processing
         # replays them at the matching video time instead of collapsing the
         # whole circle to the last mask.
@@ -8127,6 +8209,8 @@ class FaceMaskPlugin(BasePlugin):
         сканирования полей: некоторые сборки обновляют isFrontface
         асинхронно, и сканирование успевает прочитать старую камеру.
         """
+        if not getattr(self, "_mask_mode", False):
+            return
         try:
             scanned = self._remember_camera(view)
         except Exception:
@@ -8325,18 +8409,27 @@ class FaceMaskPlugin(BasePlugin):
         return True
 
     def _open_camera_from_menu(self, view, front, with_mask):
+        self._mask_pending = bool(with_mask)
         self._mask_force_cam = bool(front) if with_mask else None
         if view is None:
+            self._mask_pending = None
+            self._mask_force_cam = None
             return False
         try:
             ok = self._invoke_open_camera(view, front)
         except Exception:
+            self._mask_pending = None
             self._mask_force_cam = None
             self._log("меню камеры: " + traceback.format_exc()[-400:])
             return False
         if not ok:
+            self._mask_pending = None
             self._mask_force_cam = None
             self._log("меню камеры: openCamera не найден")
+        elif self._mask_pending is not None:
+            # openCamera is synchronous; a leftover choice means no camera
+            # hook consumed it, so it must not leak into a later direct start.
+            self._mask_pending = None
         return ok
 
     def _on_audio_long_click(self, param):
@@ -8480,14 +8573,18 @@ class FaceMaskPlugin(BasePlugin):
                 class _Click(dynamic_proxy(Runnable)):
                     def run(self):
                         selected[0] = True
+                        plugin._mask_pending = bool(with_mask)
                         plugin._mask_force_cam = bool(front) if with_mask else None
                         plugin._set_view_field(view, "cameraSelectionPopup", None)
                         try:
                             callback.run()
                         except Exception:
+                            plugin._mask_pending = None
                             if with_mask:
                                 plugin._mask_force_cam = None
                             plugin._log("меню камеры: " + traceback.format_exc()[-400:])
+                        if plugin._mask_pending is not None:
+                            plugin._mask_pending = None
                 return _Click()
 
             icon_front = (self._resource_id(view, "drawable",
@@ -9067,6 +9164,8 @@ class FaceMaskPlugin(BasePlugin):
 
     def _start_pause_probe(self):
         """Запускает лёгкую камеру-пробу для жеста продолжения записи."""
+        if not getattr(self, "_mask_mode", False):
+            return
         if getattr(self, "_track_test", False):
             return
         if not self._gestures_enabled():
@@ -9296,6 +9395,13 @@ class FaceMaskPlugin(BasePlugin):
             try:
                 if self._entry is None:
                     event.wait(0.25)
+                    continue
+                if not (getattr(self, "_mask_mode", False)
+                        or getattr(self, "_track_test", False)
+                        or self._live_preview_running()):
+                    # Ordinary camera modes must not run tracking or game
+                    # rules at all; only mask mode or the settings preview.
+                    event.wait(0.12)
                     continue
                 # Supervisor: recording with emotions/gestures enabled must
                 # keep tracking even if the live preview was stopped (surface
@@ -9969,6 +10075,8 @@ class FaceMaskPlugin(BasePlugin):
 
     def _start_live_preview(self, view):
         """Включает живой предпросмотр в окне кружка (без второй сессии камеры)."""
+        if not getattr(self, "_mask_mode", False):
+            return
         if view is None or self._busy:
             return
         if getattr(self, "_rec_paused", False) or getattr(self, "_pause_probe_cls", None) is not None:
@@ -10246,6 +10354,12 @@ class FaceMaskPlugin(BasePlugin):
         # The encoder surface only marks the real start of a circle now: the
         # mask is never drawn into the recorded file.  The live preview is a
         # pure viewfinder and the mask is added by post-processing on send.
+        mask_mode = bool(getattr(self, "_mask_mode", False))
+        self._recording_mask_mode = mask_mode
+        if not mask_mode:
+            self._recording = False
+            self._rec_paused = False
+            return
         was_recording = getattr(self, "_recording", False)
         self._recording = True
         if not was_recording:
@@ -10301,6 +10415,8 @@ class FaceMaskPlugin(BasePlugin):
         self._on_encoder_surface(None)
 
     def _on_encoder_destroy(self):
+        if not getattr(self, "_mask_mode", False):
+            return
         if getattr(self, "_rec_paused", False) \
                 and getattr(self, "_recording", False):
             # Legacy pause releases the encoder EGL surface to write the pause
@@ -10493,13 +10609,16 @@ class FaceMaskPlugin(BasePlugin):
         return False
 
     def _on_prepare_video(self, param):
+        if self._is_own_resend():
+            self._log("  -> повторный вызов после обработки, пропускаю")
+            return
+        if not getattr(self, "_recording_mask_mode", False):
+            self._log("  -> обычный режим камеры, маску не накладываю")
+            return
         args = param.args
         n = len(args)
         names = [(_cls_name(args[i]) if args[i] is not None else "null") for i in range(n)]
         self._log("prepareSendingVideo вызван (%d арг.): %s" % (n, ", ".join(x.split(".")[-1] for x in names)))
-        if self._is_own_resend():
-            self._log("  -> повторный вызов после обработки, пропускаю")
-            return
         self._drain_diag()
         if not self.get_setting("enabled", True):
             self._log("  -> плагин выключен в настройках")
