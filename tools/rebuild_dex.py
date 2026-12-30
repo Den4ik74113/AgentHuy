@@ -38,12 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.8 / dex 2.26: smooth camera switching hides the live layer and drops
-# stale frames until the new camera settles, without stalling the UI thread.
+# 1.14.9 / dex 2.27: bound the smooth-switch hide and keep full-rate preview
+# sampling on repeated SurfaceTexture timestamps; reset switch state on reuse.
 OLD_VERSION = "1.14.8"
-NEW_VERSION = "1.14.8"
+NEW_VERSION = "1.14.9"
 OLD_DEX_VERSION = "2.26"
-NEW_DEX_VERSION = "2.26"
+NEW_DEX_VERSION = "2.27"
 
 
 def fail(msg):

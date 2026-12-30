@@ -2210,6 +2210,206 @@ def test_camera_switch_hook_begins_hide_before_host_flip(plugin, monkeypatch):
     assert hook.switched_from is True
 
 
+def test_setfrontface_state_only_does_not_hide_or_switch(plugin, monkeypatch):
+    plugin._preview_active = True
+    plugin._mask_mode = True
+    plugin._recording = True
+    plugin._front = True
+    calls = []
+    switched = []
+    monkeypatch.setattr(plugin, "_preview_call",
+                        lambda attr, name, value: calls.append((attr, name, value)))
+    monkeypatch.setattr(plugin, "_on_camera_switch",
+                        lambda *args: switched.append(args))
+
+    class _Method:
+        def getName(self):
+            return "setFrontface"
+
+    class _Param:
+        method = _Method()
+        thisObject = object()
+        args = [False]
+
+    hook = fm._CamSwitchHook(plugin)
+    hook.before_hooked_method(_Param())
+    hook.after_hooked_method(_Param())
+
+    assert calls == []
+    assert switched == []
+    assert plugin._front is True
+
+
+def test_camera_switch_hook_skips_rejected_camera2_switch(plugin, monkeypatch):
+    plugin._preview_active = True
+    plugin._front = True
+    calls = []
+    switched = []
+    monkeypatch.setattr(plugin, "_preview_call",
+                        lambda attr, name, value: calls.append((attr, name, value)))
+    monkeypatch.setattr(plugin, "_on_camera_switch",
+                        lambda *args: switched.append(args))
+
+    class _Cls:
+        def getName(self):
+            return "org.telegram.ui.Components.InstantCameraView2"
+
+    class _State:
+        def __init__(self, can_control):
+            self.can_control = can_control
+
+        def canControlCamera(self):
+            return self.can_control
+
+    class _View:
+        def getClass(self):
+            return _Cls()
+
+    class _Method:
+        def getName(self):
+            return "switchCamera"
+
+    class _Param:
+        method = _Method()
+
+        def __init__(self, view):
+            self.thisObject = view
+
+    rejected = []
+    for session, can_control, flipping in (
+            (None, True, False),
+            (object(), False, False),
+            (object(), True, True)):
+        view = _View()
+        view.session = session
+        view.stateInfo = _State(can_control)
+        view.capabilities = object()
+        view.cameraFlipInProgress = flipping
+        rejected.append(view)
+    for view in rejected:
+        hook = fm._CamSwitchHook(plugin)
+        param = _Param(view)
+        hook.before_hooked_method(param)
+        hook.after_hooked_method(param)
+    assert calls == []
+    assert switched == []
+
+    good = _View()
+    good.session = object()
+    good.stateInfo = _State(True)
+    good.capabilities = object()
+    good.cameraFlipInProgress = False
+    hook = fm._CamSwitchHook(plugin)
+    param = _Param(good)
+    hook.before_hooked_method(param)
+    assert calls == [("_preview_switch", "beginCameraSwitch", True)]
+    hook.after_hooked_method(param)
+    assert switched == [(good, None, True)]
+
+
+def test_camera_switch_hook_skips_legacy_noop_and_nested_delegate(
+        plugin, monkeypatch):
+    plugin._preview_active = True
+    plugin._front = True
+    calls = []
+    switched = []
+    monkeypatch.setattr(plugin, "_preview_call",
+                        lambda attr, name, value: calls.append((attr, name, value)))
+    monkeypatch.setattr(plugin, "_on_camera_switch",
+                        lambda *args: switched.append(args))
+
+    class _Cls:
+        def getName(self):
+            return "org.telegram.ui.Components.InstantCameraView"
+
+    class _View:
+        def getClass(self):
+            return _Cls()
+
+    class _Method:
+        def __init__(self, name):
+            self.name = name
+
+        def getName(self):
+            return self.name
+
+    class _Param:
+        def __init__(self, view, name):
+            self.thisObject = view
+            self.method = _Method(name)
+
+    # extera legacy switchCamera() returns when cameraThread is null.
+    no_thread = _View()
+    no_thread.cameraThread = None
+    hook = fm._CamSwitchHook(plugin)
+    param = _Param(no_thread, "switchCamera")
+    hook.before_hooked_method(param)
+    hook.after_hooked_method(param)
+    assert calls == []
+    assert switched == []
+
+    # exteraless switchCameraX() returns when useCameraX is false.
+    not_x = _View()
+    not_x.useCameraX = False
+    not_x.cameraThread = object()
+    hook = fm._CamSwitchHook(plugin)
+    param = _Param(not_x, "switchCameraX")
+    hook.before_hooked_method(param)
+    hook.after_hooked_method(param)
+    assert calls == []
+    assert switched == []
+
+    # exteraless switchCamera() delegates to switchCameraX(): only the inner
+    # hook hides and updates once.
+    delegated = _View()
+    delegated.useCameraX = True
+    delegated.cameraThread = object()
+    outer = fm._CamSwitchHook(plugin)
+    inner = fm._CamSwitchHook(plugin)
+    outer_param = _Param(delegated, "switchCamera")
+    inner_param = _Param(delegated, "switchCameraX")
+    outer.before_hooked_method(outer_param)
+    inner.before_hooked_method(inner_param)
+    inner.after_hooked_method(inner_param)
+    outer.after_hooked_method(outer_param)
+    assert calls == [("_preview_switch", "beginCameraSwitch", False)]
+    assert switched == [(delegated, None, True)]
+
+
+def test_switch_restarts_dead_preview_before_recording_on_active_view(
+        plugin, monkeypatch):
+    view = object()
+    plugin._mask_mode = True
+    plugin._recording = False
+    plugin._front = True
+    plugin._preview_active = True
+    plugin._preview_view = view
+    started = []
+
+    def fail_timeline(allowed):
+        raise AssertionError("pre-recording switch must not touch the timeline")
+
+    monkeypatch.setattr(plugin, "_remember_camera", lambda target: True)
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_live_preview_running", lambda: False)
+    monkeypatch.setattr(plugin, "_mark_recording_camera", fail_timeline)
+    monkeypatch.setattr(plugin, "_start_live_preview", started.append)
+
+    plugin._on_camera_switch(view)
+    assert started == [view]
+    assert plugin._recording is False
+
+    # Paused playback and a switched-to different view must not revive here.
+    started.clear()
+    plugin._preview_view = object()
+    plugin._on_camera_switch(view)
+    assert started == []
+    plugin._preview_view = view
+    plugin._rec_paused = True
+    plugin._on_camera_switch(view)
+    assert started == []
+
+
 def test_camera_switch_away_keeps_mask_mode_but_drops_force_override(
         plugin, monkeypatch):
     plugin._mask_mode = True

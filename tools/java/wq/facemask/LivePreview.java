@@ -66,8 +66,6 @@ public final class LivePreview implements Runnable {
     private static final long SWITCH_FAST_HIDE_MS = 280;
     private static final long SWITCH_NO_TIMESTAMP_MS = 500;
     private static final long SWITCH_MAX_HIDE_MS = 2500;
-    /** Re-sample a repeated SurfaceTexture timestamp only after this long. */
-    private static final long STALE_FRAME_MAX_MS = 400;
 
     private static volatile LivePreview current;
     /**
@@ -200,9 +198,6 @@ public final class LivePreview implements Runnable {
     private long switchReadyAt;
     private long switchMinHiddenMs;
     private long switchBaselineTimestamp;
-    /** Last SurfaceTexture timestamp sampled; repeated timestamps are static frames. */
-    private long lastSampledTimestamp = -1;
-    private long lastSampleAt;
     private int bufferIndex;
     private boolean logged;
     private long processed;
@@ -354,6 +349,18 @@ public final class LivePreview implements Runnable {
             if (cfg != null && cfg.length() > 0) {
                 preview.updateConfig(cfg);
             }
+            // Reusing the same live view after a switch must not leave the
+            // layer hidden in a stale switch state or consume old-camera frames.
+            preview.switchGeneration++;
+            preview.switching = false;
+            preview.switchStartedAt = 0;
+            preview.switchReadyAt = 0;
+            preview.switchBaselineTimestamp = 0;
+            preview.queue.clear();
+            preview.busy = false;
+            synchronized (preview.showLock) {
+                preview.pendingFrame = null;
+            }
             preview.ui.post(preview.gateRunnable);
             return "";
         }
@@ -396,7 +403,6 @@ public final class LivePreview implements Runnable {
         preview.switchMinHiddenMs = camera2
                 ? SWITCH_CAMERA2_HIDE_MS : SWITCH_FAST_HIDE_MS;
         preview.switchBaselineTimestamp = preview.textureTimestamp();
-        preview.lastSampledTimestamp = -1;
         preview.queue.clear();
         preview.busy = false;
         MaskPose.clear();
@@ -448,11 +454,6 @@ public final class LivePreview implements Runnable {
             boolean fresh = ts > 0 && ts != switchBaselineTimestamp;
             if (fresh || elapsed >= SWITCH_NO_TIMESTAMP_MS) {
                 switchReadyAt = now;
-                if (fresh) {
-                    // The settle check below must see a newer frame too, so a
-                    // single stale frame from the old camera cannot end it.
-                    switchBaselineTimestamp = ts;
-                }
                 Diag.log(fresh
                         ? "preview: camera switch fresh frame"
                         : "preview: camera switch fallback settle");
@@ -461,15 +462,8 @@ public final class LivePreview implements Runnable {
         boolean ready = switchReadyAt != 0
                 && now - switchReadyAt >= SWITCH_SETTLE_MS
                 && elapsed >= switchMinHiddenMs;
-        if (elapsed < SWITCH_MAX_HIDE_MS) {
-            if (!ready) {
-                return;
-            }
-            if (ts > 0 && ts == switchBaselineTimestamp) {
-                // Timestamp never changed (camera still on the old surface):
-                // keep hiding instead of painting a static frame.
-                return;
-            }
+        if (!ready && elapsed < SWITCH_MAX_HIDE_MS) {
+            return;
         }
         switching = false;
         applyGate();
@@ -829,68 +823,56 @@ public final class LivePreview implements Runnable {
             // Both sample buffers may still be on screen / waiting for the
             // UI; sampling over them would tear the visible mask.
             if (target != null) {
-            // A camera switch/teardown can leave the same SurfaceTexture
-            // frame on screen for hundreds of ms.  Sampling it again painted
-            // static frames over the host transition; only a new frame counts
-            // (with a timeout for devices whose timestamp stays constant).
-            long sampleTs = textureTimestamp();
-            long sampleNow = SystemClock.uptimeMillis();
-            boolean repeated = sampleTs > 0 && sampleTs == lastSampledTimestamp
-                    && sampleNow - lastSampleAt < STALE_FRAME_MAX_MS;
-            if (!repeated) {
-            boolean ok = false;
-            // The camera preview surface runs one or two frames behind the
-            // encoder.  The pose must be stamped with the time the captured
-            // image was produced, otherwise the mask trails the face in the
-            // live layer.  getTimestamp() is in System.nanoTime() timebase on
-            // conforming cameras; implausible values fall back to wall time.
-            long nowMs = SystemClock.uptimeMillis();
-            long frameMs = frameStamp(nowMs);
-            try {
-                int vw = texture.getWidth();
-                int vh = texture.getHeight();
-                if (vw > 0 && vh > 0) {
-                    if (vw == vh) {
-                        // The usual round-video layout is square.  getBitmap()
-                        // can scale the view directly into the sample, so the
-                        // full-size copy + Canvas draw is skipped entirely.
-                        if (texture.getBitmap(target) != null) {
-                            ok = true;
-                        }
-                    } else {
-                        // A non-square camera parent: copy once, then crop the
-                        // central square.  Never feed a stretched frame to the
-                        // landmarker.
-                        if (fullBuffer == null || fullBuffer.getWidth() != vw
-                                || fullBuffer.getHeight() != vh) {
-                            if (fullBuffer != null) {
-                                fullBuffer.recycle();
+                boolean ok = false;
+                // The camera preview surface runs one or two frames behind the
+                // encoder.  The pose must be stamped with the time the captured
+                // image was produced, otherwise the mask trails the face in the
+                // live layer.  getTimestamp() is in System.nanoTime() timebase on
+                // conforming cameras; implausible values fall back to wall time.
+                long nowMs = SystemClock.uptimeMillis();
+                long frameMs = frameStamp(nowMs);
+                try {
+                    int vw = texture.getWidth();
+                    int vh = texture.getHeight();
+                    if (vw > 0 && vh > 0) {
+                        if (vw == vh) {
+                            // The usual round-video layout is square.  getBitmap()
+                            // can scale the view directly into the sample, so the
+                            // full-size copy + Canvas draw is skipped entirely.
+                            if (texture.getBitmap(target) != null) {
+                                ok = true;
                             }
-                            fullBuffer = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
-                        }
-                        if (texture.getBitmap(fullBuffer) != null) {
-                            int side = Math.min(vw, vh);
-                            int left = (vw - side) / 2;
-                            int top = (vh - side) / 2;
-                            Canvas canvas = new Canvas(target);
-                            canvas.drawBitmap(fullBuffer,
-                                    new Rect(left, top, left + side, top + side),
-                                    new Rect(0, 0, size, size), FILTER_PAINT);
-                            ok = true;
+                        } else {
+                            // A non-square camera parent: copy once, then crop the
+                            // central square.  Never feed a stretched frame to the
+                            // landmarker.
+                            if (fullBuffer == null || fullBuffer.getWidth() != vw
+                                    || fullBuffer.getHeight() != vh) {
+                                if (fullBuffer != null) {
+                                    fullBuffer.recycle();
+                                }
+                                fullBuffer = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+                            }
+                            if (texture.getBitmap(fullBuffer) != null) {
+                                int side = Math.min(vw, vh);
+                                int left = (vw - side) / 2;
+                                int top = (vh - side) / 2;
+                                Canvas canvas = new Canvas(target);
+                                canvas.drawBitmap(fullBuffer,
+                                        new Rect(left, top, left + side, top + side),
+                                        new Rect(0, 0, size, size), FILTER_PAINT);
+                                ok = true;
+                            }
                         }
                     }
+                } catch (Throwable t) {
+                    Log.e(TAG, "sample", t);
                 }
-            } catch (Throwable t) {
-                Log.e(TAG, "sample", t);
-            }
-            if (ok) {
-                lastSampledTimestamp = sampleTs;
-                lastSampleAt = sampleNow;
-                if (queue.offer(new Frame(target, frameMs, nowMs, switchGeneration))) {
-                    busy = true;
+                if (ok) {
+                    if (queue.offer(new Frame(target, frameMs, nowMs, switchGeneration))) {
+                        busy = true;
+                    }
                 }
-            }
-            }
             }
         }
         ui.postDelayed(this, intervalMs);

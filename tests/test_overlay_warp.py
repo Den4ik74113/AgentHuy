@@ -204,12 +204,24 @@ def test_camera_switch_hides_stale_live_frames_until_new_camera_settles():
     assert "displayedFrame = null;" in hide
     assert "view.setVisibility(android.view.View.INVISIBLE);" in hide
     # Sampling waits for a fresh new-camera timestamp and a settle window,
-    # with a bounded wait so a timestamp-less camera cannot hide the layer forever.
+    # with a bounded hard cap so even a constant/zero timestamp cannot leave
+    # the mask hidden or throttle preview sampling to a few frames per second.
     assert "SWITCH_CAMERA2_HIDE_MS = 900" in src
     assert "SWITCH_SETTLE_MS = 260" in src
+    assert "SWITCH_NO_TIMESTAMP_MS = 500" in src
     assert "SWITCH_MAX_HIDE_MS = 2500" in src
     assert "private void handleSwitchFrame()" in src
     assert "ts != switchBaselineTimestamp" in src
+    switch_frame = src[src.index("private void handleSwitchFrame()"):
+                       src.index("public static void setCameraAllowed")]
+    assert "if (!ready && elapsed < SWITCH_MAX_HIDE_MS)" in switch_frame
+    assert "ts == switchBaselineTimestamp" not in switch_frame
+    reuse = src[src.index("if (current != null && current.running && current.texture == textureView)"):
+                src.index("stopLocked();")]
+    assert "preview.switching = false;" in reuse
+    assert "preview.switchGeneration++;" in reuse
+    assert "preview.queue.clear();" in reuse
+    assert "preview.busy = false;" in reuse
     # Frames from the old camera are tagged and dropped on both workers and UI.
     assert "final int generation;" in src
     assert "new Frame(target, frameMs, nowMs, switchGeneration)" in src
@@ -224,11 +236,14 @@ def test_camera_switch_hides_stale_live_frames_until_new_camera_settles():
     gate = src[src.index("private void applyGate()"):
                src.index("public static synchronized void stop()")]
     assert "showLayer && cameraAllowed && !suspended && !switching" in gate
-    # Repeated SurfaceTexture timestamps are skipped so a torn-down camera
-    # surface cannot repaint the same static frame.
-    assert "lastSampledTimestamp" in src
-    assert "STALE_FRAME_MAX_MS = 400" in src
-    assert "sampleTs == lastSampledTimestamp" in src
+    # Repeated/constant SurfaceTexture timestamps must not throttle sampling:
+    # switch visibility is bounded separately by handleSwitchFrame().
+    assert "lastSampledTimestamp" not in src
+    assert "lastSampleAt" not in src
+    assert "STALE_FRAME_MAX_MS" not in src
+    run = src[src.index("public void run()"):
+              src.index("private static final Paint FILTER_PAINT")]
+    assert "new Frame(target, frameMs, nowMs, switchGeneration)" in run
 
 
 def test_mask_gate_is_installed_in_the_rebuild():
