@@ -405,3 +405,29 @@ def test_python_settings_and_poller_are_wired():
     assert 'self._ninja_call("setPaused", jboolean(bool(paused)))' in src
     assert 'self._ninja_call("startRecording")' in src
     assert 'self._ninja_call("finishRecording")' in src
+
+
+def test_switch_trim_java_helper_and_pipeline_are_wired():
+    src = _read(JAVA / "SwitchTrim.java")
+    for name in ("public static synchronized void configure(String spec)",
+                 "public static void observe(Image image",
+                 "public static boolean keepVideo(MediaCodec.BufferInfo info)",
+                 "public static boolean keepAudio(MediaCodec.BufferInfo info)",
+                 "PARAMETER_KEY_REQUEST_SYNC_FRAME", "isStatic(byte[] a, byte[] b)"):
+        assert name in src
+    smali = _read(DEX_EXTRA / "SwitchTrim.smali")
+    assert ".method public static observe(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;Landroid/media/MediaCodec;)V" in smali
+    assert ".method public static keepVideo(Landroid/media/MediaCodec$BufferInfo;)Z" in smali
+    assert ".method public static keepAudio(Landroid/media/MediaCodec$BufferInfo;)Z" in smali
+    assert ".method public static declared-synchronized configure(Ljava/lang/String;)V" in smali
+    rebuild = _read(REBUILD)
+    for marker in ("SwitchTrim;->observe", "SwitchTrim;->keepVideo",
+                   "SwitchTrim;->keepAudio"):
+        assert marker in rebuild
+    plugin = _read(PLUGIN)
+    for marker in ('key="switch_cut"', "def _set_switch_trim(self, spec):",
+                   "self._set_switch_trim(switch_trim)",
+                   'self._set_switch_trim("")',
+                   "def _recording_trim_spec(self, duration=0.0):",
+                   "def _part_trim_spec(self, offset, part_dur, total_dur):"):
+        assert marker in plugin

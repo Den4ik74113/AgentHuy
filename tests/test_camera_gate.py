@@ -2422,3 +2422,189 @@ def test_camera_switch_away_keeps_mask_mode_but_drops_force_override(
     plugin._on_camera_switch(object(), front=False)
     assert plugin._mask_mode is True
     assert plugin._mask_force_cam is None
+
+
+def test_camera_switch_records_trim_timeline_during_recording(plugin, monkeypatch):
+    plugin._mask_mode = True
+    plugin._recording = True
+    plugin._recording_t0 = 100.0
+    plugin._recording_paused_at = None
+    plugin._recording_paused_total = 0.0
+    plugin._camera_switches = []
+    plugin._front = True
+    plugin._preview_view = None
+    plugin.set_setting("use_front", True)
+    plugin.set_setting("use_back", True)
+    monkeypatch.setattr(plugin, "_remember_camera", lambda view: None)
+    monkeypatch.setattr(plugin, "_set_preview_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_mark_recording_camera", lambda allowed: None)
+    monkeypatch.setattr(plugin, "_recording_elapsed", lambda: 2.25)
+
+    plugin._on_camera_switch(object(), front=False)
+    assert plugin._camera_switches == [2.25]
+    # A duplicate hook at the same instant must not add a second cut.
+    plugin._on_camera_switch(object(), front=True)
+    assert plugin._camera_switches == [2.25]
+
+    plugin._recording = False
+    plugin._on_camera_switch(object(), front=False)
+    assert plugin._camera_switches == [2.25]
+
+
+def test_switch_trim_spec_scales_and_slices_parts(plugin):
+    plugin._camera_switches = [2.0, 8.0]
+    plugin._mask_timeline_total = 10.0
+    plugin.set_setting("switch_cut", "1.5")
+    assert plugin._switch_cut_ms() == 1500
+    assert plugin._recording_trim_spec(20.0) == "1500;4.000;16.000"
+    assert plugin._part_trim_spec(0.0, 10.0, 20.0) == "1500;4.000"
+    assert plugin._part_trim_spec(10.0, 10.0, 20.0) == "1500;6.000"
+
+    plugin.set_setting("switch_cut", "0")
+    assert plugin._recording_trim_spec(20.0) == ""
+    plugin.set_setting("switch_cut", "1,25")
+    assert plugin._switch_cut_ms() == 1250
+    plugin.set_setting("switch_cut", "100")
+    assert plugin._switch_cut_ms() == 10000
+    plugin.set_setting("switch_cut", "oops")
+    assert plugin._switch_cut_ms() == 1500
+
+    plugin._camera_switches = []
+    plugin.set_setting("switch_cut", "1.5")
+    assert plugin._recording_trim_spec(20.0) == ""
+
+
+def test_set_switch_trim_reuses_the_cached_method(plugin):
+    calls = []
+
+    class _Method:
+        def invoke(self, obj, spec):
+            calls.append((obj, spec))
+
+    plugin._switch_trim_configure = _Method()
+    plugin._set_switch_trim("1500;4.000")
+    plugin._set_switch_trim(None)
+    assert calls == [(None, "1500;4.000"), (None, "")]
+
+
+def test_process_video_sets_and_clears_switch_trim(plugin, monkeypatch):
+    calls = []
+
+    def call(name, *args):
+        calls.append((name,) + args)
+        return ""
+
+    monkeypatch.setattr(plugin, "_cfg", lambda video=False: "mask=dog")
+    monkeypatch.setattr(plugin, "_mp4_duration", lambda path: 5.0)
+    monkeypatch.setattr(plugin, "_ensure_entry", lambda: None)
+    monkeypatch.setattr(plugin, "_tracker_counters", lambda: None)
+    monkeypatch.setattr(plugin, "_call", call)
+    monkeypatch.setattr(plugin, "_call0",
+                        lambda name: "" if name == "lastInfo" else "0")
+    monkeypatch.setattr(plugin, "_set_switch_trim",
+                        lambda spec: calls.append(("trim", spec)))
+    monkeypatch.setattr(plugin, "_set_video_gate", lambda spec: None)
+    monkeypatch.setattr(plugin, "_set_mask_timeline", lambda spec: None)
+    monkeypatch.setattr(plugin, "_set_fruit_ninja_overlay", lambda spec: None)
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+
+    err = plugin._process_video("in.mp4", "out.mp4",
+                                switch_trim="1500;2.000")
+    assert err == ""
+    assert ("trim", "1500;2.000") in calls
+    assert ("trim", "") in calls
+    assert ("processVideo", "in.mp4", "out.mp4", "mask=dog") in calls
+
+
+def test_prepare_video_passes_switch_trim_to_postprocessing(plugin, tmp_path,
+                                                            monkeypatch):
+    path = tmp_path / "round.mp4"
+    path.write_bytes(b"0" * 2000)
+    param = _Param([_Info(), str(path)])
+    plugin._remember_own_path(str(path))
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+    plugin._recording_t0 = 100.0
+    plugin._camera_windows = []
+    plugin._camera_switches = [2.0]
+    plugin._blocked_since = None
+    plugin._camera_blocked = False
+    plugin._allowed_recorded = True
+    plugin._entry = None
+    plugin._mask_timeline = []
+    plugin._mask_timeline_total = 5.0
+
+    calls = {}
+
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_mp4_duration", lambda target: 5.0)
+    monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_resend", lambda method, saved: None)
+    monkeypatch.setattr(plugin, "_bg", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+    monkeypatch.setattr(plugin, "_error", lambda msg: None)
+
+    def process(src, dst, progress_cb=None, gate="", mask_timeline="", **kw):
+        calls.update(kw)
+        open(dst, "wb").write(b"1" * 2000)
+        return ""
+
+    monkeypatch.setattr(plugin, "_process_video", process)
+    plugin._on_prepare_video(param)
+
+    assert calls["switch_trim"] == "1500;2.000"
+    assert param.result is None
+
+
+def test_part_switch_trim_uses_part_offset_in_send_job(plugin, tmp_path,
+                                                       monkeypatch):
+    folder = tmp_path / "ur_parts"
+    folder.mkdir()
+    p1 = folder / "ur_7_part_001.mp4"
+    p2 = folder / "ur_7_part_002.mp4"
+    p1.write_bytes(b"0" * 2000)
+    p2.write_bytes(b"0" * 2000)
+    durs = {p1.name: 10.0, p2.name: 5.0}
+
+    plugin._mask_mode = True
+    plugin._recording_mask_mode = True
+    plugin._allowed_recorded = True
+    plugin._camera_blocked = False
+    plugin._camera_windows = []
+    plugin._blocked_since = None
+    plugin._recording_t0 = 100.0
+    plugin._camera_switches = [12.0]
+    plugin._mask_timeline = []
+    plugin._mask_timeline_total = 15.0
+    plugin._entry = None
+    plugin._busy = False
+    plugin._passthrough = False
+    plugin._recording = False
+
+    calls = {}
+
+    def process(src, dst, progress_cb=None, gate="", mask_timeline="", **kw):
+        calls["src"] = fm.os.path.basename(str(src))
+        calls["trim"] = kw.get("switch_trim", "")
+        open(dst, "wb").write(b"1" * 2000)
+        return ""
+
+    monkeypatch.setattr(plugin, "_find_args", lambda args: (0, 1))
+    monkeypatch.setattr(plugin, "_mp4_duration",
+                        lambda target: durs.get(fm.os.path.basename(str(target)), 0.0))
+    monkeypatch.setattr(plugin, "_wait_ready", lambda target, timeout=30.0: True)
+    monkeypatch.setattr(plugin, "_process_video", process)
+    monkeypatch.setattr(plugin, "_resend", lambda method, saved: None)
+    monkeypatch.setattr(fm, "run_on_ui_thread", lambda fn: fn())
+    monkeypatch.setattr(plugin, "_log", lambda msg: None)
+    monkeypatch.setattr(plugin, "_info", lambda msg: None)
+    monkeypatch.setattr(plugin, "_error", lambda msg: None)
+    monkeypatch.setattr(plugin, "_bg", lambda fn: fn())
+
+    plugin._on_prepare_video(_Param([_Info(), str(p2)]))
+    assert calls == {"src": p2.name, "trim": "1500;2.000"}

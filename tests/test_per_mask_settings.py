@@ -326,6 +326,14 @@ def test_smooth_switch_setting_is_shown_for_all_modes(plugin):
     assert "всех режимах" in item.subtext
 
 
+def test_switch_cut_setting_is_a_numeric_input(plugin):
+    items = {getattr(it, "key", None): it for it in plugin.create_settings()}
+    item = items["switch_cut"]
+    assert item.default == "1.5"
+    assert "смены камеры" in item.text
+    assert "статичная" in item.subtext
+
+
 def test_camera_allowed_respects_settings(plugin):
     plugin._front = True
     assert plugin._camera_allowed(plugin._effective_front())

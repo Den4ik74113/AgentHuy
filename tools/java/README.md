@@ -1,9 +1,9 @@
 # Java helpers for the embedded dex
 
 `LivePreview.java`, `EncoderMaskOverlay.java`, `MaskPose.java`,
-`MaskGate.java`, `MaskTimeline.java`, `LandmarkTrace.java`, `TrackSignals.java`,
-`GestureTracker.java`, `AudioSync.java`, `Diag.java` and `SettingsPreview.java`
-are the helper classes
+`MaskGate.java`, `MaskTimeline.java`, `SwitchTrim.java`, `LandmarkTrace.java`,
+`TrackSignals.java`, `GestureTracker.java`, `AudioSync.java`, `Diag.java` and
+`SettingsPreview.java` are the helper classes
 that are not present in the original decompiled dex (or replace patched core
 classes). Their compiled smali lives in `tools/dex-extra/wq/facemask/` and is
 merged by `tools/rebuild_dex.py`.
@@ -21,6 +21,12 @@ MediaPipe `GestureRecognizer` on the raw square sample every ~90 ms.
 sampling playback frames and clear the stale pose on resume; the worker and
 Camera2 session stay alive because `RoundVideoSession.resumeRecording()` does
 not call `showCamera()`.
+
+`SwitchTrim` handles a recorded camera switch that leaves a frozen picture:
+`VideoPipeline` calls `observe` on decoded luma after each switch, `keepVideo`
+and `keepAudio` drop the static interval and shift the kept timestamps, and a
+sync frame is requested on the encoder when the picture changes so the trimmed
+stream stays decodable.
 
 `EncoderMaskOverlay` is not attached to the encoder: the mask is drawn only by
 the live preview, so the recorded file stays clean and the mask is rendered

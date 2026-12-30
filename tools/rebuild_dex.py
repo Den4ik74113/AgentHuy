@@ -38,12 +38,12 @@ TEST_BLOBS = ROOT / "tests" / "test_blobs.py"
 BUILD = ROOT / "build" / "dex-rebuild"
 EXTRA_SMALI = ROOT / "tools" / "dex-extra"
 
-# 1.14.10 / dex 2.28: keep the last masked frame visible during camera
-# switches and drop only stale-generation frames without hiding the layer.
-OLD_VERSION = "1.14.9"
-NEW_VERSION = "1.14.10"
-OLD_DEX_VERSION = "2.27"
-NEW_DEX_VERSION = "2.28"
+# 1.14.11 / dex 2.29: trim the frozen picture after recorded camera switches
+# and shift video/audio timestamps by the same removed intervals.
+OLD_VERSION = "1.14.10"
+NEW_VERSION = "1.14.11"
+OLD_DEX_VERSION = "2.28"
+NEW_DEX_VERSION = "2.29"
 
 
 def fail(msg):
@@ -567,6 +567,84 @@ def patch_video_pipeline(path):
             "    .line 153\n"
         )
         text = replace_once(text, old, new, "VideoPipeline fruit ninja overlay")
+
+    # A camera switch can leave a frozen picture in the recorded file.
+    # SwitchTrim observes decoded luma, drops identical frames inside the
+    # configured post-switch window, requests a sync frame when the picture
+    # changes and shifts the remaining timestamps.
+    observe_old = (
+        "    invoke-static {v8, v0}, Lwq/facemask/SwitchTrim;->observe"
+        "(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;)V\n"
+    )
+    observe_new = (
+        "    invoke-static {v8, v0, v2}, Lwq/facemask/SwitchTrim;->observe"
+        "(Landroid/media/Image;Landroid/media/MediaCodec$BufferInfo;"
+        "Landroid/media/MediaCodec;)V\n"
+    )
+    if observe_old in text:
+        text = text.replace(observe_old, observe_new, 1)
+    elif observe_new not in text:
+        old = (
+            "    if-eqz v8, :cond_492\n\n"
+            "    move/from16 p3, v5\n"
+        )
+        new = (
+            "    if-eqz v8, :cond_492\n\n"
+            + observe_new + "\n"
+            "    move/from16 p3, v5\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline switch trim observe")
+
+    if "Lwq/facemask/SwitchTrim;->keepVideo" not in text:
+        old = (
+            "    :cond_3d\n"
+            "    iget v4, p2, Landroid/media/MediaCodec$BufferInfo;->size:I\n\n"
+            "    if-lez v4, :cond_59\n\n"
+            "    iget-boolean v4, p0, Lwq/facemask/VideoPipeline;->muxStarted:Z\n\n"
+            "    if-eqz v4, :cond_59\n\n"
+            "    .line 246\n"
+        )
+        new = (
+            "    :cond_3d\n"
+            "    iget v4, p2, Landroid/media/MediaCodec$BufferInfo;->size:I\n\n"
+            "    if-lez v4, :cond_59\n\n"
+            "    iget-boolean v4, p0, Lwq/facemask/VideoPipeline;->muxStarted:Z\n\n"
+            "    if-eqz v4, :cond_59\n\n"
+            "    invoke-static {p2}, Lwq/facemask/SwitchTrim;->keepVideo"
+            "(Landroid/media/MediaCodec$BufferInfo;)Z\n\n"
+            "    move-result v4\n\n"
+            "    if-eqz v4, :cond_59\n\n"
+            "    .line 246\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline switch trim video")
+
+    if "Lwq/facemask/SwitchTrim;->keepAudio" not in text:
+        old = (
+            "    move-object v1, v7\n\n"
+            "    invoke-virtual/range {v1 .. v6}, Landroid/media/MediaCodec$BufferInfo;->set(IIJI)V\n\n"
+            "    .line 264\n"
+            "    iget-object v1, p0, Lwq/facemask/VideoPipeline;->mux:Landroid/media/MediaMuxer;\n\n"
+            "    iget v2, p0, Lwq/facemask/VideoPipeline;->audioTrack:I\n\n"
+            "    invoke-virtual {v1, v2, v0, v7}, Landroid/media/MediaMuxer;->writeSampleData"
+            "(ILjava/nio/ByteBuffer;Landroid/media/MediaCodec$BufferInfo;)V\n\n"
+            "    .line 265\n"
+        )
+        new = (
+            "    move-object v1, v7\n\n"
+            "    invoke-virtual/range {v1 .. v6}, Landroid/media/MediaCodec$BufferInfo;->set(IIJI)V\n\n"
+            "    invoke-static {v7}, Lwq/facemask/SwitchTrim;->keepAudio"
+            "(Landroid/media/MediaCodec$BufferInfo;)Z\n\n"
+            "    move-result v1\n\n"
+            "    if-eqz v1, :cond_skip_audio\n\n"
+            "    .line 264\n"
+            "    iget-object v1, p0, Lwq/facemask/VideoPipeline;->mux:Landroid/media/MediaMuxer;\n\n"
+            "    iget v2, p0, Lwq/facemask/VideoPipeline;->audioTrack:I\n\n"
+            "    invoke-virtual {v1, v2, v0, v7}, Landroid/media/MediaMuxer;->writeSampleData"
+            "(ILjava/nio/ByteBuffer;Landroid/media/MediaCodec$BufferInfo;)V\n\n"
+            "    :cond_skip_audio\n"
+            "    .line 265\n"
+        )
+        text = replace_once(text, old, new, "VideoPipeline switch trim audio")
     path.write_text(text, encoding="utf-8")
 
 
